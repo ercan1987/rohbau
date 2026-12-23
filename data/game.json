@@ -1,0 +1,2254 @@
+{
+ "blocks": [
+  {
+   "id": 1,
+   "key": "fels",
+   "name": "Fels",
+   "tex": [
+    "fels",
+    "fels",
+    "fels",
+    "fels"
+   ],
+   "kind": "cube",
+   "hard": 5,
+   "lvl": 2,
+   "cls": "",
+   "drop": "fels",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "Braucht den Presslufthammer",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 2,
+   "key": "grund",
+   "name": "Fundament der Welt",
+   "tex": [
+    "grund",
+    "grund",
+    "grund",
+    "grund"
+   ],
+   "kind": "cube",
+   "hard": -1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "grund",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "Hier hat sogar der Konzern aufgegeben",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 3,
+   "key": "erde",
+   "name": "Erde",
+   "tex": [
+    "erde",
+    "erde",
+    "erde",
+    "erde"
+   ],
+   "kind": "cube",
+   "hard": 0.7,
+   "lvl": 0,
+   "cls": "",
+   "drop": "erde",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 4,
+   "key": "gras",
+   "name": "Bauerwartungsland",
+   "tex": [
+    "gras",
+    "gras_seite",
+    "gras_seite",
+    "erde"
+   ],
+   "kind": "cube",
+   "hard": 0.8,
+   "lvl": 0,
+   "cls": "",
+   "drop": "erde",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 5,
+   "key": "kies",
+   "name": "Kies",
+   "tex": [
+    "kies",
+    "kies",
+    "kies",
+    "kies"
+   ],
+   "kind": "cube",
+   "hard": 0.8,
+   "lvl": 0,
+   "cls": "",
+   "drop": "kies",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "Zutat für Beton",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 6,
+   "key": "sand",
+   "name": "Sand",
+   "tex": [
+    "sand",
+    "sand",
+    "sand",
+    "sand"
+   ],
+   "kind": "cube",
+   "hard": 0.7,
+   "lvl": 0,
+   "cls": "",
+   "drop": "sand",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "Zutat für Beton und Glas",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 7,
+   "key": "lehm",
+   "name": "Lehm",
+   "tex": [
+    "lehm",
+    "lehm",
+    "lehm",
+    "lehm"
+   ],
+   "kind": "cube",
+   "hard": 0.9,
+   "lvl": 0,
+   "cls": "",
+   "drop": "lehm",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "Zutat für Beton und Ziegel",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 8,
+   "key": "asphalt",
+   "name": "Asphalt",
+   "tex": [
+    "asphalt",
+    "asphalt",
+    "asphalt",
+    "asphalt"
+   ],
+   "kind": "cube",
+   "hard": 2.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "asphalt",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 9,
+   "key": "linie_x",
+   "name": "Fahrbahn",
+   "tex": [
+    "linie_x",
+    "asphalt",
+    "asphalt",
+    "asphalt"
+   ],
+   "kind": "cube",
+   "hard": 2.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "asphalt",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 10,
+   "key": "linie_z",
+   "name": "Fahrbahn",
+   "tex": [
+    "linie_z",
+    "asphalt",
+    "asphalt",
+    "asphalt"
+   ],
+   "kind": "cube",
+   "hard": 2.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "asphalt",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 11,
+   "key": "gehweg",
+   "name": "Gehwegplatte",
+   "tex": [
+    "gehweg",
+    "gehweg",
+    "gehweg",
+    "gehweg"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "",
+   "drop": "gehweg",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 12,
+   "key": "beton",
+   "name": "Beton",
+   "tex": [
+    "beton",
+    "beton",
+    "beton",
+    "beton"
+   ],
+   "kind": "cube",
+   "hard": 4,
+   "lvl": 1,
+   "cls": "hammer",
+   "drop": "beton",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "Trägt alles. Am schnellsten gegossen",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 13,
+   "key": "frischbeton",
+   "name": "Frischbeton",
+   "tex": [
+    "frischbeton",
+    "frischbeton",
+    "frischbeton",
+    "frischbeton"
+   ],
+   "kind": "cube",
+   "hard": 1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "Trocknet noch",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 14,
+   "key": "schalung",
+   "name": "Schalung",
+   "tex": [
+    "schalung_rand",
+    "schalung",
+    "schalung",
+    "schalung_rand"
+   ],
+   "kind": "cube",
+   "hard": 0.35,
+   "lvl": 0,
+   "cls": "",
+   "drop": "schalung",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Form für Frischbeton",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 15,
+   "key": "ziegel",
+   "name": "Ziegelmauer",
+   "tex": [
+    "ziegel",
+    "ziegel",
+    "ziegel",
+    "ziegel"
+   ],
+   "kind": "cube",
+   "hard": 2.6,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "ziegel",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 16,
+   "key": "porenbeton",
+   "name": "Porenbeton",
+   "tex": [
+    "porenbeton",
+    "porenbeton",
+    "porenbeton",
+    "porenbeton"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "porenbeton",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 17,
+   "key": "stahl",
+   "name": "Stahlträger",
+   "tex": [
+    "stahl",
+    "stahl",
+    "stahl",
+    "stahl"
+   ],
+   "kind": "cube",
+   "hard": 4.5,
+   "lvl": 1,
+   "cls": "hammer",
+   "drop": "stahl",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Leitet Strom",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 18,
+   "key": "kranstahl",
+   "name": "Krangitter",
+   "tex": [
+    "kranstahl",
+    "kranstahl",
+    "kranstahl",
+    "kranstahl"
+   ],
+   "kind": "cut",
+   "hard": 2.2,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "kranstahl",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": false,
+   "snd": "metall",
+   "info": "Zum Hochklettern: Leertaste halten",
+   "climb": true,
+   "boxes": []
+  },
+  {
+   "id": 19,
+   "key": "geruest",
+   "name": "Baugerüst",
+   "tex": [
+    "geruest_oben",
+    "geruest",
+    "geruest",
+    "geruest_oben"
+   ],
+   "kind": "cut",
+   "hard": 0.5,
+   "lvl": 0,
+   "cls": "",
+   "drop": "geruest",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": false,
+   "snd": "metall",
+   "info": "Zum Hochklettern: Leertaste halten",
+   "climb": true,
+   "boxes": []
+  },
+  {
+   "id": 20,
+   "key": "glas",
+   "name": "Fensterglas",
+   "tex": [
+    "glas",
+    "glas",
+    "glas",
+    "glas"
+   ],
+   "kind": "blend",
+   "hard": 0.5,
+   "lvl": 0,
+   "cls": "",
+   "drop": "glas",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": false,
+   "snd": "glas",
+   "info": "Lässt Licht durch",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 21,
+   "key": "wellblech",
+   "name": "Wellblech",
+   "tex": [
+    "wellblech",
+    "wellblech",
+    "wellblech",
+    "wellblech"
+   ],
+   "kind": "cube",
+   "hard": 1.4,
+   "lvl": 0,
+   "cls": "",
+   "drop": "wellblech",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 22,
+   "key": "cont_rot",
+   "name": "Roter Container",
+   "tex": [
+    "cont_dach_rot",
+    "cont_rot",
+    "cont_rot",
+    "cont_dach_rot"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "",
+   "drop": "cont_rot",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 23,
+   "key": "cont_blau",
+   "name": "Blauer Container",
+   "tex": [
+    "cont_dach_blau",
+    "cont_blau",
+    "cont_blau",
+    "cont_dach_blau"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "",
+   "drop": "cont_blau",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 24,
+   "key": "cont_gelb",
+   "name": "Gelber Container",
+   "tex": [
+    "cont_dach_gelb",
+    "cont_gelb",
+    "cont_gelb",
+    "cont_dach_gelb"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "",
+   "drop": "cont_gelb",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 25,
+   "key": "cont_gruen",
+   "name": "Grüner Container",
+   "tex": [
+    "cont_dach_gruen",
+    "cont_gruen",
+    "cont_gruen",
+    "cont_dach_gruen"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "",
+   "drop": "cont_gruen",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 26,
+   "key": "daemmung",
+   "name": "Dämmplatte",
+   "tex": [
+    "daemmung",
+    "daemmung",
+    "daemmung",
+    "daemmung"
+   ],
+   "kind": "cube",
+   "hard": 0.5,
+   "lvl": 0,
+   "cls": "",
+   "drop": "daemmung",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "Hält warm und dämpft Krach",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 27,
+   "key": "bretter",
+   "name": "Schalbretter",
+   "tex": [
+    "bretter",
+    "bretter",
+    "bretter",
+    "bretter"
+   ],
+   "kind": "cube",
+   "hard": 1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "bretter",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 28,
+   "key": "stamm",
+   "name": "Baumstamm",
+   "tex": [
+    "stamm_oben",
+    "stamm",
+    "stamm",
+    "stamm_oben"
+   ],
+   "kind": "cube",
+   "hard": 1.4,
+   "lvl": 0,
+   "cls": "",
+   "drop": "stamm",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Ergibt Schalbretter",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 29,
+   "key": "laub",
+   "name": "Laub",
+   "tex": [
+    "laub",
+    "laub",
+    "laub",
+    "laub"
+   ],
+   "kind": "cut",
+   "hard": 0.3,
+   "lvl": 0,
+   "cls": "",
+   "drop": "laub",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": false,
+   "snd": "erde",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 30,
+   "key": "schrott",
+   "name": "Altmetall-Nest",
+   "tex": [
+    "schrott",
+    "schrott",
+    "schrott",
+    "schrott"
+   ],
+   "kind": "cube",
+   "hard": 1.8,
+   "lvl": 0,
+   "cls": "",
+   "drop": "altmetall",
+   "n": 2,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Steckt überall im Boden",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 31,
+   "key": "kabelsalat",
+   "name": "Kabelsalat",
+   "tex": [
+    "kabelsalat",
+    "kabelsalat",
+    "kabelsalat",
+    "kabelsalat"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "",
+   "drop": "kupferdraht",
+   "n": 2,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "Kupfer aus vergessenen Leitungen",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 32,
+   "key": "quarz",
+   "name": "Quarzader",
+   "tex": [
+    "quarz",
+    "quarz",
+    "quarz",
+    "quarz"
+   ],
+   "kind": "cube",
+   "hard": 3.5,
+   "lvl": 1,
+   "cls": "hammer",
+   "drop": "quarzsplitter",
+   "n": 2,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "Für Solarzellen",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 33,
+   "key": "rohr",
+   "name": "Leitungsrohr",
+   "tex": [
+    "rohr",
+    "rohr",
+    "rohr",
+    "rohr"
+   ],
+   "kind": "cube",
+   "hard": 1.4,
+   "lvl": 0,
+   "cls": "",
+   "drop": "altmetall",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 34,
+   "key": "fliese",
+   "name": "Fliesen",
+   "tex": [
+    "fliese",
+    "fliese",
+    "fliese",
+    "fliese"
+   ],
+   "kind": "cube",
+   "hard": 1.4,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "fliese",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 35,
+   "key": "absperrung",
+   "name": "Absperrbake",
+   "tex": [
+    "absperrung",
+    "absperrung",
+    "absperrung",
+    "absperrung"
+   ],
+   "kind": "model",
+   "hard": 0.4,
+   "lvl": 0,
+   "cls": "",
+   "drop": "absperrung",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": false,
+   "snd": "holz",
+   "info": "",
+   "climb": false,
+   "boxes": [
+    [
+     0,
+     9,
+     6,
+     16,
+     15,
+     10
+    ],
+    [
+     1,
+     0,
+     6,
+     4,
+     9,
+     10
+    ],
+    [
+     12,
+     0,
+     6,
+     15,
+     9,
+     10
+    ]
+   ]
+  },
+  {
+   "id": 36,
+   "key": "dachziegel",
+   "name": "Dachziegel",
+   "tex": [
+    "dachziegel",
+    "dachziegel",
+    "dachziegel",
+    "dachziegel"
+   ],
+   "kind": "cube",
+   "hard": 1.4,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "dachziegel",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 37,
+   "key": "putz",
+   "name": "Putz weiß",
+   "tex": [
+    "putz",
+    "putz",
+    "putz",
+    "putz"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "putz",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 38,
+   "key": "putz_gelb",
+   "name": "Putz sonnengelb",
+   "tex": [
+    "putz_gelb",
+    "putz_gelb",
+    "putz_gelb",
+    "putz_gelb"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "putz_gelb",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 39,
+   "key": "putz_blau",
+   "name": "Putz himmelblau",
+   "tex": [
+    "putz_blau",
+    "putz_blau",
+    "putz_blau",
+    "putz_blau"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "putz_blau",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 40,
+   "key": "kuehlschrank",
+   "name": "Kühlschrank",
+   "tex": [
+    "weissblech",
+    "weissblech",
+    "kuehlschrank",
+    "weissblech"
+   ],
+   "kind": "cube",
+   "hard": 2.4,
+   "lvl": 0,
+   "cls": "schrauber",
+   "drop": "",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Zerlegen bringt Motor und Baupläne",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 41,
+   "key": "waschmaschine",
+   "name": "Waschmaschine",
+   "tex": [
+    "weissblech",
+    "weissblech",
+    "waschmaschine",
+    "weissblech"
+   ],
+   "kind": "cube",
+   "hard": 2.4,
+   "lvl": 0,
+   "cls": "schrauber",
+   "drop": "",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Zerlegen bringt Motor und Baupläne",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 42,
+   "key": "automat",
+   "name": "Kaffeeautomat",
+   "tex": [
+    "dunkelblech",
+    "dunkelblech",
+    "automat",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 2.4,
+   "lvl": 0,
+   "cls": "schrauber",
+   "drop": "",
+   "n": 1,
+   "light": 7,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Zerlegen bringt Platine und Baupläne",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 43,
+   "key": "schaltschrank",
+   "name": "Schaltschrank",
+   "tex": [
+    "graublech",
+    "graublech",
+    "schaltschrank",
+    "graublech"
+   ],
+   "kind": "cube",
+   "hard": 2.4,
+   "lvl": 0,
+   "cls": "schrauber",
+   "drop": "",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Zerlegen bringt Platine und Baupläne",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 44,
+   "key": "kiste",
+   "name": "Werkzeugkiste",
+   "tex": [
+    "kiste_oben",
+    "kiste",
+    "kiste",
+    "kiste_oben"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Rechtsklick öffnet sie",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 45,
+   "key": "generator",
+   "name": "Stromgenerator",
+   "tex": [
+    "generator_oben",
+    "generator",
+    "generator",
+    "generator_oben"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "generator",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Rechtsklick mit Benzin füllt nach. Versorgt 12 Geräte",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 46,
+   "key": "solar",
+   "name": "Solarpanel",
+   "tex": [
+    "solar",
+    "graublech",
+    "graublech",
+    "graublech"
+   ],
+   "kind": "cube",
+   "hard": 1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "solar",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "glas",
+   "info": "Versorgt tagsüber 4 Geräte, braucht freien Himmel",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 47,
+   "key": "kabel",
+   "name": "Stromkabel",
+   "tex": [
+    "kabel",
+    "kabel",
+    "kabel",
+    "kabel"
+   ],
+   "kind": "kabel",
+   "hard": 0.15,
+   "lvl": 0,
+   "cls": "",
+   "drop": "kabel",
+   "n": 1,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "erde",
+   "info": "Verbindet sich mit allem, was Strom führt",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 48,
+   "key": "strahler",
+   "name": "Baustrahler",
+   "tex": [
+    "strahler_oben",
+    "strahler",
+    "strahler",
+    "strahler_oben"
+   ],
+   "kind": "cube",
+   "hard": 0.5,
+   "lvl": 0,
+   "cls": "",
+   "drop": "strahler",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "glas",
+   "info": "Hält Bodenmaschinen fern, braucht Strom",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 49,
+   "key": "strahler_an",
+   "name": "Baustrahler",
+   "tex": [
+    "strahler_oben",
+    "strahler_an",
+    "strahler_an",
+    "strahler_oben"
+   ],
+   "kind": "cube",
+   "hard": 0.5,
+   "lvl": 0,
+   "cls": "",
+   "drop": "strahler",
+   "n": 1,
+   "light": 15,
+   "solid": true,
+   "opaque": true,
+   "snd": "glas",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 50,
+   "key": "schalter",
+   "name": "Schalter",
+   "tex": [
+    "graublech",
+    "schalter",
+    "schalter",
+    "graublech"
+   ],
+   "kind": "cube",
+   "hard": 0.5,
+   "lvl": 0,
+   "cls": "",
+   "drop": "schalter",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Rechtsklick oder per Handy",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 51,
+   "key": "schalter_an",
+   "name": "Schalter",
+   "tex": [
+    "graublech",
+    "schalter_an",
+    "schalter_an",
+    "graublech"
+   ],
+   "kind": "cube",
+   "hard": 0.5,
+   "lvl": 0,
+   "cls": "",
+   "drop": "schalter",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 52,
+   "key": "tor",
+   "name": "Schiebetor",
+   "tex": [
+    "tor",
+    "tor",
+    "tor",
+    "tor"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "tor",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Öffnet sich mit Strom",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 53,
+   "key": "tor_auf",
+   "name": "Schiebetor",
+   "tex": [
+    "tor",
+    "tor",
+    "tor",
+    "tor"
+   ],
+   "kind": "model",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "tor",
+   "n": 1,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": [
+    [
+     0,
+     14,
+     6,
+     16,
+     16,
+     10
+    ]
+   ]
+  },
+  {
+   "id": 54,
+   "key": "sensor",
+   "name": "Bewegungsmelder",
+   "tex": [
+    "graublech",
+    "sensor",
+    "sensor",
+    "graublech"
+   ],
+   "kind": "cube",
+   "hard": 0.5,
+   "lvl": 0,
+   "cls": "",
+   "drop": "sensor",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Leitet Strom, sobald sich jemand nähert",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 55,
+   "key": "werkbank",
+   "name": "Werkbank",
+   "tex": [
+    "werkbank_oben",
+    "werkbank",
+    "werkbank",
+    "werkbank_oben"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "werkbank",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Schaltet große Baupläne frei, wenn du daneben stehst",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 56,
+   "key": "wasser",
+   "name": "Wasser",
+   "tex": [
+    "wasser",
+    "wasser",
+    "wasser",
+    "wasser"
+   ],
+   "kind": "blend",
+   "hard": -1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "",
+   "n": 1,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "wasser",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 57,
+   "key": "richtkranz",
+   "name": "Richtkranz",
+   "tex": [
+    "richtkranz",
+    "richtkranz",
+    "richtkranz",
+    "richtkranz"
+   ],
+   "kind": "cut",
+   "hard": 0.4,
+   "lvl": 0,
+   "cls": "",
+   "drop": "richtkranz",
+   "n": 1,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "erde",
+   "info": "Hoch oben aufhängen: Richtfest!",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 58,
+   "key": "bewehrung",
+   "name": "Bewehrungsstahl",
+   "tex": [
+    "bewehrung",
+    "bewehrung",
+    "bewehrung",
+    "bewehrung"
+   ],
+   "kind": "cross",
+   "hard": 0.8,
+   "lvl": 0,
+   "cls": "",
+   "drop": "altmetall",
+   "n": 1,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 59,
+   "key": "notlicht",
+   "name": "Notleuchte",
+   "tex": [
+    "notlicht",
+    "notlicht",
+    "notlicht",
+    "notlicht"
+   ],
+   "kind": "cube",
+   "hard": 0.6,
+   "lvl": 0,
+   "cls": "",
+   "drop": "notlicht",
+   "n": 1,
+   "light": 13,
+   "solid": true,
+   "opaque": true,
+   "snd": "glas",
+   "info": "Leuchtet seit Jahren ohne Strom. Frag nicht",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 60,
+   "key": "gleis",
+   "name": "Gleis",
+   "tex": [
+    "gleis",
+    "kies",
+    "kies",
+    "kies"
+   ],
+   "kind": "cube",
+   "hard": 1.8,
+   "lvl": 0,
+   "cls": "",
+   "drop": "altmetall",
+   "n": 2,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 61,
+   "key": "bunker",
+   "name": "Bunkerbeton",
+   "tex": [
+    "bunker",
+    "bunker",
+    "bunker",
+    "bunker"
+   ],
+   "kind": "cube",
+   "hard": 7,
+   "lvl": 2,
+   "cls": "hammer",
+   "drop": "bunker",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 62,
+   "key": "server",
+   "name": "Vergessener Server",
+   "tex": [
+    "dunkelblech",
+    "dunkelblech",
+    "server",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 2.4,
+   "lvl": 0,
+   "cls": "schrauber",
+   "drop": "",
+   "n": 1,
+   "light": 6,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Rechnet immer noch die Bilanz des Konzerns",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 63,
+   "key": "unkraut",
+   "name": "Unkraut",
+   "tex": [
+    "unkraut",
+    "unkraut",
+    "unkraut",
+    "unkraut"
+   ],
+   "kind": "cross",
+   "hard": 0.1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "",
+   "n": 1,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "erde",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 64,
+   "key": "blume",
+   "name": "Baulückenblume",
+   "tex": [
+    "blume",
+    "blume",
+    "blume",
+    "blume"
+   ],
+   "kind": "cross",
+   "hard": 0.1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "blume",
+   "n": 1,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "erde",
+   "info": "War schon vor dem Konzern da",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 65,
+   "key": "schild",
+   "name": "Bauschild",
+   "tex": [
+    "bretter",
+    "bretter",
+    "schild",
+    "bretter"
+   ],
+   "kind": "cube",
+   "hard": 0.8,
+   "lvl": 0,
+   "cls": "",
+   "drop": "schild",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Fertigstellung: demnächst",
+   "climb": false,
+   "boxes": []
+  },
+  {
+   "id": 66,
+   "key": "teppich",
+   "name": "Holzdielen",
+   "tex": [
+    "dielen",
+    "dielen",
+    "dielen",
+    "dielen"
+   ],
+   "kind": "cube",
+   "hard": 1.1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "teppich",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "",
+   "climb": false,
+   "boxes": []
+  }
+ ],
+ "items": [
+  {
+   "id": 256,
+   "key": "hammer",
+   "name": "Hammer",
+   "info": "Schlägt Beton, Stahl und Ziegel ab",
+   "stack": 1,
+   "tool": "hammer",
+   "speed": 3.2,
+   "lvl": 1
+  },
+  {
+   "id": 257,
+   "key": "schrauber",
+   "name": "Akkuschrauber",
+   "info": "Zerlegt Geräte blitzschnell und ohne Verlust",
+   "stack": 1,
+   "tool": "schrauber",
+   "speed": 4.5,
+   "lvl": 1
+  },
+  {
+   "id": 258,
+   "key": "presslufthammer",
+   "name": "Presslufthammer",
+   "info": "Frisst sich durch Fels und Bunker",
+   "stack": 1,
+   "tool": "hammer",
+   "speed": 9.0,
+   "lvl": 2
+  },
+  {
+   "id": 259,
+   "key": "scanner",
+   "name": "Fertigteil-Scanner",
+   "info": "Zwei Ecken markieren, dann den Bau als Modul setzen",
+   "stack": 1,
+   "tool": "scanner",
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 260,
+   "key": "betonsack",
+   "name": "Fertigbeton",
+   "info": "Rechtsklick in eine Schalung: gießt bis zu 8 Blöcke",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 261,
+   "key": "hackmodul",
+   "name": "Hackmodul",
+   "info": "Rechtsklick auf eine Baumaschine: arbeitet dann für dich",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 262,
+   "key": "altmetall",
+   "name": "Altmetall",
+   "info": "Rohstoff für alles aus Metall",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 263,
+   "key": "schrauben",
+   "name": "Schrauben",
+   "info": "Hält die Welt zusammen",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 264,
+   "key": "kupferdraht",
+   "name": "Kupferdraht",
+   "info": "Für Kabel und Elektrik",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 265,
+   "key": "blech",
+   "name": "Blech",
+   "info": "Für Gehäuse und Maschinen",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 266,
+   "key": "quarzsplitter",
+   "name": "Quarzsplitter",
+   "info": "Für Solarzellen",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 267,
+   "key": "motor",
+   "name": "Elektromotor",
+   "info": "Aus Kühlschrank, Waschmaschine oder Bagger",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 268,
+   "key": "platine",
+   "name": "Platine",
+   "info": "Aus Automaten, Schaltschränken und Drohnen",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 269,
+   "key": "benzin",
+   "name": "Benzinkanister",
+   "info": "Drei Minuten Generatorstrom",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 270,
+   "key": "ravioli",
+   "name": "Dosenravioli",
+   "info": "Heilt 4 Helme. Kalt am besten",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  },
+  {
+   "id": 271,
+   "key": "kaffee",
+   "name": "Baustellenkaffee",
+   "info": "Heilt 2 Helme und macht 30 Sekunden schnell",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0
+  }
+ ],
+ "recipes": [
+  {
+   "out": "bretter",
+   "n": 4,
+   "inp": {
+    "stamm": 1
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "schrauben",
+   "n": 4,
+   "inp": {
+    "altmetall": 1
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Teile"
+  },
+  {
+   "out": "werkbank",
+   "n": 1,
+   "inp": {
+    "bretter": 4,
+    "schrauben": 4
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Werkzeug"
+  },
+  {
+   "out": "hammer",
+   "n": 1,
+   "inp": {
+    "bretter": 2,
+    "altmetall": 2
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Werkzeug"
+  },
+  {
+   "out": "schalung",
+   "n": 6,
+   "inp": {
+    "bretter": 3,
+    "schrauben": 1
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "geruest",
+   "n": 8,
+   "inp": {
+    "altmetall": 1,
+    "bretter": 1
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "kabel",
+   "n": 6,
+   "inp": {
+    "kupferdraht": 1
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Strom"
+  },
+  {
+   "out": "absperrung",
+   "n": 2,
+   "inp": {
+    "bretter": 1
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "betonsack",
+   "n": 2,
+   "inp": {
+    "kies": 3,
+    "sand": 2,
+    "lehm": 1
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "blech",
+   "n": 3,
+   "inp": {
+    "altmetall": 2
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Teile"
+  },
+  {
+   "out": "glas",
+   "n": 3,
+   "inp": {
+    "sand": 3
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "ziegel",
+   "n": 6,
+   "inp": {
+    "lehm": 3
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "porenbeton",
+   "n": 6,
+   "inp": {
+    "kies": 1,
+    "sand": 2,
+    "lehm": 1
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "dachziegel",
+   "n": 6,
+   "inp": {
+    "lehm": 3
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "putz",
+   "n": 4,
+   "inp": {
+    "sand": 2,
+    "lehm": 1
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "putz_gelb",
+   "n": 4,
+   "inp": {
+    "putz": 4,
+    "blume": 1
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "putz_blau",
+   "n": 4,
+   "inp": {
+    "putz": 4,
+    "quarzsplitter": 1
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "fliese",
+   "n": 6,
+   "inp": {
+    "lehm": 2,
+    "sand": 1
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "teppich",
+   "n": 4,
+   "inp": {
+    "bretter": 3
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "daemmung",
+   "n": 4,
+   "inp": {
+    "laub": 3
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "stahl",
+   "n": 2,
+   "inp": {
+    "altmetall": 3
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "wellblech",
+   "n": 6,
+   "inp": {
+    "blech": 2
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "strahler",
+   "n": 2,
+   "inp": {
+    "glas": 1,
+    "blech": 1,
+    "kupferdraht": 2
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Strom"
+  },
+  {
+   "out": "schalter",
+   "n": 1,
+   "inp": {
+    "blech": 1,
+    "kupferdraht": 1
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Strom"
+  },
+  {
+   "out": "generator",
+   "n": 1,
+   "inp": {
+    "motor": 1,
+    "blech": 4,
+    "kupferdraht": 4
+   },
+   "bench": true,
+   "unlock": "waschmaschine",
+   "cat": "Strom"
+  },
+  {
+   "out": "solar",
+   "n": 1,
+   "inp": {
+    "quarzsplitter": 3,
+    "platine": 1,
+    "blech": 2
+   },
+   "bench": true,
+   "unlock": "automat",
+   "cat": "Strom"
+  },
+  {
+   "out": "sensor",
+   "n": 1,
+   "inp": {
+    "platine": 1,
+    "blech": 1
+   },
+   "bench": true,
+   "unlock": "schaltschrank",
+   "cat": "Strom"
+  },
+  {
+   "out": "tor",
+   "n": 2,
+   "inp": {
+    "blech": 3,
+    "motor": 1
+   },
+   "bench": true,
+   "unlock": "kuehlschrank",
+   "cat": "Strom"
+  },
+  {
+   "out": "schrauber",
+   "n": 1,
+   "inp": {
+    "motor": 1,
+    "blech": 2,
+    "schrauben": 4
+   },
+   "bench": true,
+   "unlock": "",
+   "cat": "Werkzeug"
+  },
+  {
+   "out": "presslufthammer",
+   "n": 1,
+   "inp": {
+    "motor": 2,
+    "blech": 5,
+    "schrauben": 8
+   },
+   "bench": true,
+   "unlock": "waschmaschine",
+   "cat": "Werkzeug"
+  },
+  {
+   "out": "scanner",
+   "n": 1,
+   "inp": {
+    "platine": 2,
+    "glas": 1,
+    "blech": 2
+   },
+   "bench": true,
+   "unlock": "schaltschrank",
+   "cat": "Werkzeug"
+  },
+  {
+   "out": "hackmodul",
+   "n": 2,
+   "inp": {
+    "platine": 1,
+    "kupferdraht": 2
+   },
+   "bench": true,
+   "unlock": "automat",
+   "cat": "Werkzeug"
+  },
+  {
+   "out": "richtkranz",
+   "n": 1,
+   "inp": {
+    "laub": 6,
+    "bretter": 2,
+    "blume": 2
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Bauen"
+  }
+ ],
+ "devices": {
+  "kuehlschrank": {
+   "motor": 1,
+   "blech": 2,
+   "ravioli": 2
+  },
+  "waschmaschine": {
+   "motor": 1,
+   "blech": 3,
+   "schrauben": 4
+  },
+  "automat": {
+   "platine": 1,
+   "glas": 2,
+   "kaffee": 3
+  },
+  "schaltschrank": {
+   "platine": 2,
+   "kupferdraht": 5
+  },
+  "server": {
+   "platine": 4,
+   "kupferdraht": 6,
+   "blech": 2
+  }
+ },
+ "tex": [
+  "fels",
+  "grund",
+  "erde",
+  "gras",
+  "gras_seite",
+  "kies",
+  "sand",
+  "lehm",
+  "asphalt",
+  "linie_x",
+  "linie_z",
+  "gehweg",
+  "beton",
+  "frischbeton",
+  "schalung_rand",
+  "schalung",
+  "ziegel",
+  "porenbeton",
+  "stahl",
+  "kranstahl",
+  "geruest_oben",
+  "geruest",
+  "glas",
+  "wellblech",
+  "cont_dach_rot",
+  "cont_rot",
+  "cont_dach_blau",
+  "cont_blau",
+  "cont_dach_gelb",
+  "cont_gelb",
+  "cont_dach_gruen",
+  "cont_gruen",
+  "daemmung",
+  "bretter",
+  "stamm_oben",
+  "stamm",
+  "laub",
+  "schrott",
+  "kabelsalat",
+  "quarz",
+  "rohr",
+  "fliese",
+  "absperrung",
+  "dachziegel",
+  "putz",
+  "putz_gelb",
+  "putz_blau",
+  "weissblech",
+  "kuehlschrank",
+  "waschmaschine",
+  "dunkelblech",
+  "automat",
+  "graublech",
+  "schaltschrank",
+  "kiste_oben",
+  "kiste",
+  "generator_oben",
+  "generator",
+  "solar",
+  "kabel",
+  "strahler_oben",
+  "strahler",
+  "strahler_an",
+  "schalter",
+  "schalter_an",
+  "tor",
+  "sensor",
+  "werkbank_oben",
+  "werkbank",
+  "wasser",
+  "richtkranz",
+  "bewehrung",
+  "notlicht",
+  "gleis",
+  "bunker",
+  "server",
+  "unkraut",
+  "blume",
+  "schild",
+  "dielen"
+ ]
+}

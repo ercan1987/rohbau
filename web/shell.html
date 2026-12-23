@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rohbau</title>
+<meta name="claude:search" content="Rohbau ist ein spielbares 3D-Aufbauspiel im Browser. Man baut Blöcke ab, setzt sie, gießt Beton in Schalungen, verlegt Strom und hackt nachts Baumaschinen in einer halb fertigen Großstadt. Blockwelt im Stil eines Voxel-Sandbox-Spiels mit Kränen, Rohbauten und Containern.">
+<style>
+html,body{margin:0;height:100%;background:#17212c;overflow:hidden;touch-action:none}
+canvas{display:block;outline:0;width:100%;height:100%}
+#l{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#17212c;color:#f7f5ee;font:18px/1.4 "Barlow","Segoe UI",sans-serif;text-align:left;padding:24px}
+#l b{font:800 clamp(56px,14vw,120px)/.9 "Barlow Condensed","Arial Narrow",sans-serif}
+#b{width:min(420px,80vw);height:14px;border-radius:7px;background:#2c3a48;overflow:hidden}
+#b i{display:block;height:100%;width:0;background:#f2b01e;border-radius:7px}
+#m{min-height:3em;max-width:min(420px,80vw)}
+</style>$GODOT_HEAD_INCLUDE</head><body>
+<canvas id="canvas" tabindex="0">Dein Browser unterstützt kein Canvas.</canvas>
+<div id="l"><b>ROHBAU</b><div id="b"><i></i></div><div id="m">Material wird angeliefert</div></div>
+<script src="$GODOT_URL"></script>
+<script>
+{
+const cfg=$GODOT_CONFIG, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
+document.addEventListener('contextmenu',e=>e.preventDefault());
+const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e&&e.message||e)};
+const start=()=>{
+  const missing=Engine.getMissingFeatures({threads:false}).filter(f=>!/Secure|Cross/.test(f));
+  if(missing.length) return fail('Es fehlt '+missing.join(', '));
+  const eng=new Engine(cfg);
+  eng.startGame({onProgress:(a,t)=>{const p=t>0?a/t:Math.min(.95,a/48e6);bar.style.width=(p*100).toFixed(1)+'%';msg.textContent=p<.999?'Material wird angeliefert: '+(a/1e6).toFixed(0)+' MB':'Baustelle wird aufgeschlossen'}})
+    .then(()=>{box.remove();document.getElementById('canvas').focus()},fail);
+};
+start();
+}
+</script></body></html>

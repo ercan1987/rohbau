@@ -1,0 +1,165 @@
+class_name Phone
+extends Control
+## Inventar links, Baustellen-Handy rechts (Baupläne, Aufträge, Geräte)
+var game: Main
+var tab := 0
+var cat := "Alle"
+var hand := [0, 0]
+var grid: Control
+var screen: VBoxContainer
+var scroll: ScrollContainer
+var tabs: Array[Button] = []
+var info: Label
+var hover := -1
+const C := 58.0
+const CATS := ["Alle", "Bauen", "Strom", "Werkzeug", "Teile"]
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false
+	var dim := ColorRect.new(); dim.color = Color(.04, .07, .1, .6); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(dim)
+	var row := HBoxContainer.new(); row.set_anchors_and_offsets_preset(PRESET_CENTER); row.grow_horizontal = GROW_DIRECTION_BOTH; row.grow_vertical = GROW_DIRECTION_BOTH; row.add_theme_constant_override("separation", 26); add_child(row)
+	var left := PanelContainer.new(); left.add_theme_stylebox_override("panel", UI.box(UI.PAPER, 10, 18)); row.add_child(left)
+	var lv := VBoxContainer.new(); lv.add_theme_constant_override("separation", 10); left.add_child(lv)
+	lv.add_child(UI.label("Dein Material", 30, UI.INK, UI.bold))
+	grid = Control.new(); grid.custom_minimum_size = Vector2(C * 9, C * 4 + 14); lv.add_child(grid)
+	grid.draw.connect(_draw_grid); grid.gui_input.connect(_grid_input); grid.mouse_exited.connect(func() -> void: hover = -1; grid.queue_redraw())
+	info = UI.label("", 16, Color("4c5865")); info.custom_minimum_size = Vector2(C * 9, 66); info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lv.add_child(info)
+	var ph := PanelContainer.new(); var ps := UI.box(Color("10161d"), 30, 14); ps.set_border_width_all(3); ps.border_color = Color("39434e"); ph.add_theme_stylebox_override("panel", ps); row.add_child(ph)
+	var pv := VBoxContainer.new(); pv.custom_minimum_size = Vector2(430, 560); pv.add_theme_constant_override("separation", 10); ph.add_child(pv)
+	var tb := HBoxContainer.new(); tb.add_theme_constant_override("separation", 6); pv.add_child(tb)
+	for i in 3:
+		var b := UI.button(["Aufträge", "Baupläne", "Geräte"][i], UI.BLUE, 20); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: tab = i; refresh()); tb.add_child(b); tabs.append(b)
+	scroll = ScrollContainer.new(); scroll.size_flags_vertical = SIZE_EXPAND_FILL; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; pv.add_child(scroll)
+	screen = VBoxContainer.new(); screen.size_flags_horizontal = SIZE_EXPAND_FILL; screen.add_theme_constant_override("separation", 6); scroll.add_child(screen)
+	Bus.inventory_changed.connect(func() -> void: if visible: refresh())
+	Bus.power_changed.connect(func() -> void: if visible and tab == 2: refresh())
+
+func open(t := 1) -> void: tab = t; visible = true; refresh()
+
+func close() -> void:
+	visible = false
+	if hand[0]: game.fx.drop(game.player.eye(), hand[0], game.player.inv.add(hand[0], hand[1])); hand = [0, 0]
+
+func _r(i: int) -> Rect2:
+	var y := 3 if i < 9 else (i / 9 - 1)
+	return Rect2((i % 9) * C, y * C + (14 if i < 9 else 0), C - 5, C - 5)
+
+func _draw_grid() -> void:
+	for i in 36:
+		var r := _r(i)
+		grid.draw_style_box(UI.box(UI.YELLOW if i == hover else Color("d5dade") if i >= 9 else Color("b9c6d3"), 7), r)
+		Hud.slot(grid, r, game.player.inv.slots[i])
+	if hand[0]: Hud.slot(grid, Rect2(grid.get_local_mouse_position() - Vector2(28, 28), Vector2(56, 56)), hand)
+
+func _grid_input(e: InputEvent) -> void:
+	if e is InputEventMouse:
+		hover = -1
+		for i in 36: if _r(i).has_point(e.position): hover = i
+		if hover >= 0 and game.player.inv.slots[hover][0]:
+			var it: Dictionary = DB.items[game.player.inv.slots[hover][0]]
+			info.text = "%s\n%s" % [it.name, it.info]
+	if e is InputEventMouseButton and e.pressed and hover >= 0:
+		var s: Array = game.player.inv.slots[hover]
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			if e.shift_pressed and s[0] and hand[0] == 0: _quick(hover)
+			elif hand[0] == s[0] and hand[0]:
+				var k: int = mini(hand[1], int(DB.items[s[0]].get("stack", 99)) - s[1]); s[1] += k; hand[1] -= k
+				if hand[1] <= 0: hand = [0, 0]
+			else: game.player.inv.slots[hover] = hand; hand = s
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			if hand[0] == 0 and s[0]:
+				var k: int = ceili(s[1] / 2.0); hand = [s[0], k]; s[1] -= k
+				if s[1] == 0: s[0] = 0
+			elif hand[0] and (s[0] == 0 or s[0] == hand[0]):
+				s[0] = hand[0]; s[1] += 1; hand[1] -= 1
+				if hand[1] <= 0: hand = [0, 0]
+		Bus.inventory_changed.emit()
+	grid.queue_redraw()
+
+func _quick(i: int) -> void:
+	var sl := game.player.inv.slots; var a := range(9, 36) if i < 9 else range(0, 9)
+	for j: int in a:
+		if sl[j][0] == 0: var t: Array = sl[j]; sl[j] = sl[i]; sl[i] = t; return
+
+func _process(_d: float) -> void:
+	if visible and hand[0]: grid.queue_redraw()
+
+func refresh() -> void:
+	grid.queue_redraw()
+	for i in 3: tabs[i].modulate = Color.WHITE if i == tab else Color(.55, .6, .68)
+	var keep := scroll.scroll_vertical
+	for c in screen.get_children(): screen.remove_child(c); c.queue_free()
+	match tab:
+		0: _quests()
+		1: _recipes()
+		2: _devices()
+	await get_tree().process_frame
+	scroll.scroll_vertical = keep
+
+func _recipes() -> void:
+	var bench := game.near_bench()
+	var cr := HBoxContainer.new(); cr.add_theme_constant_override("separation", 4); screen.add_child(cr)
+	for c: String in CATS:
+		var b := UI.button(c, UI.ORANGE if c == cat else Color("2a3642"), 16); b.pressed.connect(func() -> void: cat = c; refresh()); cr.add_child(b)
+	if not bench: screen.add_child(UI.label("Mehr geht direkt neben einer Werkbank.", 15, Color("9fb0bf")))
+	var ok: Array = []; var no: Array = []; var locked := 0
+	for r: Dictionary in DB.recipes:
+		if cat != "Alle" and r.cat != cat: continue
+		if not game.player.inv.is_known(r): locked += 1; continue
+		if game.player.inv.can_craft(r, bench): ok.append(r)
+		elif not r.bench or bench: no.append(r)
+	for r: Dictionary in ok + no: screen.add_child(_recipe(r, bench))
+	if locked: 
+		var l := UI.label("%d Baupläne sind noch unbekannt. Zerlege Geräte, um sie zu lernen." % locked, 15, Color("9fb0bf")); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; screen.add_child(l)
+
+func _recipe(r: Dictionary, bench: bool) -> Control:
+	var id := DB.id(r.out); var can := game.player.inv.can_craft(r, bench)
+	var b := Button.new(); b.custom_minimum_size = Vector2(0, 62); b.disabled = not can; b.focus_mode = Control.FOCUS_NONE
+	for st: Array in [["normal", Color("24405a")], ["hover", Color("2f5679")], ["pressed", Color("1b3146")], ["disabled", Color("1a222b")]]: b.add_theme_stylebox_override(st[0], UI.box(st[1], 9))
+	b.tooltip_text = DB.items[id].info
+	b.pressed.connect(func() -> void: Sfx.play("fertig", .5); game.player.inv.craft(r))
+	b.draw.connect(func() -> void:
+		var a := 1.0 if can else .5
+		b.draw_texture_rect(DB.icons[id], Rect2(8, 7, 48, 48), false, Color(1, 1, 1, a))
+		b.draw_string(UI.semi, Vector2(66, 26), "%s%s" % [DB.item_name(id), "  ×%d" % int(r.n) if r.n > 1 else ""], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UI.PAPER, a))
+		var x := 66.0
+		for k: String in r.inp:
+			var iid := DB.id(k); var have := game.player.inv.count(iid); var need := int(r.inp[k])
+			b.draw_texture_rect(DB.icons[iid], Rect2(x, 32, 24, 24), false, Color(1, 1, 1, .95))
+			var t := "%d/%d" % [have, need]
+			b.draw_string(UI.semi, Vector2(x + 27, 50), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("8fe0a4") if have >= need else Color("ff9d85"))
+			x += 36 + UI.semi.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+	return b
+
+func _quests() -> void:
+	for i in Quests.LIST.size():
+		var q := Quests.LIST[i]; var done := i < game.quests.idx; var cur := i == game.quests.idx
+		if i > game.quests.idx + 1: break
+		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PAPER if cur else Color("1a222b"), 9, 12)); screen.add_child(p)
+		var v := VBoxContainer.new(); p.add_child(v)
+		v.add_child(UI.label(q.title + ("  erledigt" if done else "" if cur else "  danach"), 21, UI.BLUE if cur else Color("8fe0a4") if done else UI.GREY, UI.bold))
+		if cur:
+			var l := UI.label(q.text, 16, UI.INK); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
+			v.add_child(UI.label("Fortschritt %d von %d" % [game.quests.progress, q.n], 16, UI.ORANGE.darkened(.2), UI.semi))
+	if game.quests.idx >= Quests.LIST.size(): screen.add_child(UI.label("Alle Aufträge erledigt. Ab jetzt bestimmst du den Bauplan.", 17))
+
+func _devices() -> void:
+	var pw := game.power; var n := {"gen": 0, "lamp": 0, "on": 0}
+	for p: Vector3i in pw.parts:
+		var id: int = pw.parts[p]
+		if id in [45, 46]: n.gen += 1
+		if id in [48, 49]: n.lamp += 1
+		if id == 49: n.on += 1
+	screen.add_child(UI.label("%d Stromquellen, %d von %d Strahlern leuchten" % [n.gen, n.on, n.lamp], 17, Color("cfd9e2")))
+	if pw.overload: screen.add_child(UI.label("Überlast: mehr Quellen anschließen", 17, Color("ff9d85")))
+	var any := false
+	for p: Vector3i in pw.parts.keys():
+		var id: int = pw.parts[p]
+		if id == 45:
+			any = true; screen.add_child(UI.label("Generator bei %d, %d: noch %d s Benzin" % [p.x, p.z, int(pw.fuel.get(p, 0.0))], 16))
+		if id in [50, 51]:
+			any = true
+			var b := UI.button("Schalter bei %d, %d ist %s" % [p.x, p.z, "an" if id == 51 else "aus"], Color("2b8a57") if id == 51 else Color("3a4753"), 18)
+			b.pressed.connect(func() -> void: pw.toggle(p); refresh()); screen.add_child(b)
+	if not any:
+		var l := UI.label("Noch keine Geräte. Schalter und Generatoren tauchen hier auf und lassen sich von überall bedienen.", 16, Color("9fb0bf")); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; screen.add_child(l)
