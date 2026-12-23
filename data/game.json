@@ -22,7 +22,8 @@
    "snd": "stein",
    "info": "Braucht den Presslufthammer",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 2,
@@ -46,7 +47,8 @@
    "snd": "stein",
    "info": "Hier hat sogar der Konzern aufgegeben",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 3,
@@ -70,7 +72,8 @@
    "snd": "erde",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 4,
@@ -94,7 +97,8 @@
    "snd": "erde",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 5,
@@ -118,7 +122,8 @@
    "snd": "erde",
    "info": "Zutat für Beton",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Grauer Haufen neben deinem Container"
   },
   {
    "id": 6,
@@ -142,7 +147,8 @@
    "snd": "erde",
    "info": "Zutat für Beton und Glas",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Heller Haufen neben deinem Container"
   },
   {
    "id": 7,
@@ -166,7 +172,8 @@
    "snd": "erde",
    "info": "Zutat für Beton und Ziegel",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Rotbrauner Haufen hinter deinem Container"
   },
   {
    "id": 8,
@@ -190,7 +197,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 9,
@@ -214,7 +222,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 10,
@@ -238,7 +247,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 11,
@@ -262,7 +272,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 12,
@@ -286,7 +297,8 @@
    "snd": "stein",
    "info": "Trägt alles. Am schnellsten gegossen",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Fertigbeton mischen, ein Sack zählt wie 8 Beton"
   },
   {
    "id": 13,
@@ -310,7 +322,8 @@
    "snd": "erde",
    "info": "Trocknet noch",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 14,
@@ -334,7 +347,8 @@
    "snd": "holz",
    "info": "Form für Frischbeton",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 15,
@@ -358,7 +372,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 16,
@@ -382,7 +397,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 17,
@@ -406,7 +422,8 @@
    "snd": "metall",
    "info": "Leitet Strom",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "An der Werkbank aus Altmetall oder mit dem Hammer aus Hallen"
   },
   {
    "id": 18,
@@ -430,7 +447,8 @@
    "snd": "metall",
    "info": "Zum Hochklettern: Leertaste halten",
    "climb": true,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 19,
@@ -454,7 +472,8 @@
    "snd": "metall",
    "info": "Zum Hochklettern: Leertaste halten",
    "climb": true,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 20,
@@ -478,7 +497,8 @@
    "snd": "glas",
    "info": "Lässt Licht durch",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "An der Werkbank aus Sand"
   },
   {
    "id": 21,
@@ -502,7 +522,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 22,
@@ -526,7 +547,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 23,
@@ -550,7 +572,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 24,
@@ -574,7 +597,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 25,
@@ -598,7 +622,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 26,
@@ -622,7 +647,8 @@
    "snd": "erde",
    "info": "Hält warm und dämpft Krach",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 27,
@@ -646,7 +672,8 @@
    "snd": "holz",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Aus Baumstämmen"
   },
   {
    "id": 28,
@@ -670,7 +697,8 @@
    "snd": "holz",
    "info": "Ergibt Schalbretter",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Bäume abbauen"
   },
   {
    "id": 29,
@@ -694,7 +722,8 @@
    "snd": "erde",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Baumkronen abbauen"
   },
   {
    "id": 30,
@@ -718,7 +747,8 @@
    "snd": "metall",
    "info": "Steckt überall im Boden",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 31,
@@ -742,7 +772,8 @@
    "snd": "erde",
    "info": "Kupfer aus vergessenen Leitungen",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 32,
@@ -766,7 +797,8 @@
    "snd": "stein",
    "info": "Für Solarzellen",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 33,
@@ -790,7 +822,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 34,
@@ -814,7 +847,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 35,
@@ -863,7 +897,8 @@
      9,
      10
     ]
-   ]
+   ],
+   "src": ""
   },
   {
    "id": 36,
@@ -887,7 +922,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 37,
@@ -911,7 +947,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 38,
@@ -935,7 +972,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 39,
@@ -959,7 +997,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 40,
@@ -983,7 +1022,8 @@
    "snd": "metall",
    "info": "Zerlegen bringt Motor und Baupläne",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 41,
@@ -1007,7 +1047,8 @@
    "snd": "metall",
    "info": "Zerlegen bringt Motor und Baupläne",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 42,
@@ -1031,7 +1072,8 @@
    "snd": "metall",
    "info": "Zerlegen bringt Platine und Baupläne",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 43,
@@ -1055,7 +1097,8 @@
    "snd": "metall",
    "info": "Zerlegen bringt Platine und Baupläne",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 44,
@@ -1079,7 +1122,8 @@
    "snd": "holz",
    "info": "Rechtsklick öffnet sie",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 45,
@@ -1103,7 +1147,8 @@
    "snd": "metall",
    "info": "Rechtsklick mit Benzin füllt nach. Versorgt 12 Geräte",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 46,
@@ -1127,7 +1172,8 @@
    "snd": "glas",
    "info": "Versorgt tagsüber 4 Geräte, braucht freien Himmel",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 47,
@@ -1151,7 +1197,8 @@
    "snd": "erde",
    "info": "Verbindet sich mit allem, was Strom führt",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 48,
@@ -1175,7 +1222,8 @@
    "snd": "glas",
    "info": "Hält Bodenmaschinen fern, braucht Strom",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "An der Werkbank aus Glas, Blech und Draht"
   },
   {
    "id": 49,
@@ -1199,7 +1247,8 @@
    "snd": "glas",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 50,
@@ -1223,7 +1272,8 @@
    "snd": "metall",
    "info": "Rechtsklick oder per Handy",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 51,
@@ -1247,7 +1297,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 52,
@@ -1271,7 +1322,8 @@
    "snd": "metall",
    "info": "Öffnet sich mit Strom",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 53,
@@ -1304,7 +1356,8 @@
      16,
      10
     ]
-   ]
+   ],
+   "src": ""
   },
   {
    "id": 54,
@@ -1328,7 +1381,8 @@
    "snd": "metall",
    "info": "Leitet Strom, sobald sich jemand nähert",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 55,
@@ -1352,7 +1406,8 @@
    "snd": "holz",
    "info": "Schaltet große Baupläne frei, wenn du daneben stehst",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 56,
@@ -1376,7 +1431,8 @@
    "snd": "wasser",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 57,
@@ -1400,7 +1456,8 @@
    "snd": "erde",
    "info": "Hoch oben aufhängen: Richtfest!",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Aus Laub, Brettern und Blumen"
   },
   {
    "id": 58,
@@ -1424,7 +1481,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 59,
@@ -1448,7 +1506,8 @@
    "snd": "glas",
    "info": "Leuchtet seit Jahren ohne Strom. Frag nicht",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 60,
@@ -1472,7 +1531,8 @@
    "snd": "metall",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 61,
@@ -1496,7 +1556,8 @@
    "snd": "stein",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 62,
@@ -1520,7 +1581,8 @@
    "snd": "metall",
    "info": "Rechnet immer noch die Bilanz des Konzerns",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 63,
@@ -1544,7 +1606,8 @@
    "snd": "erde",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 64,
@@ -1568,7 +1631,8 @@
    "snd": "erde",
    "info": "War schon vor dem Konzern da",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": "Wächst auf den Wiesen"
   },
   {
    "id": 65,
@@ -1592,7 +1656,8 @@
    "snd": "holz",
    "info": "Fertigstellung: demnächst",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
   },
   {
    "id": 66,
@@ -1616,7 +1681,117 @@
    "snd": "holz",
    "info": "",
    "climb": false,
-   "boxes": []
+   "boxes": [],
+   "src": ""
+  },
+  {
+   "id": 67,
+   "key": "laterne",
+   "name": "Straßenlaterne",
+   "tex": [
+    "dunkelblech",
+    "laterne",
+    "laterne",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "strahler",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "glas",
+   "info": "Wartet auf das Umspannwerk",
+   "climb": false,
+   "boxes": [],
+   "src": ""
+  },
+  {
+   "id": 68,
+   "key": "laterne_an",
+   "name": "Straßenlaterne",
+   "tex": [
+    "dunkelblech",
+    "laterne_an",
+    "laterne_an",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "strahler",
+   "n": 1,
+   "light": 14,
+   "solid": true,
+   "opaque": true,
+   "snd": "glas",
+   "info": "",
+   "climb": false,
+   "boxes": [],
+   "src": ""
+  },
+  {
+   "id": 69,
+   "key": "pfosten",
+   "name": "Laternenmast",
+   "tex": [
+    "mast",
+    "mast",
+    "mast",
+    "mast"
+   ],
+   "kind": "model",
+   "hard": 1,
+   "lvl": 0,
+   "cls": "",
+   "drop": "altmetall",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": false,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": [
+    [
+     6,
+     0,
+     6,
+     10,
+     16,
+     10
+    ]
+   ],
+   "src": ""
+  },
+  {
+   "id": 70,
+   "key": "bett",
+   "name": "Feldbett",
+   "tex": [
+    "bett_oben",
+    "bett",
+    "bett",
+    "bett_oben"
+   ],
+   "kind": "cube",
+   "hard": 0.8,
+   "lvl": 0,
+   "cls": "",
+   "drop": "bett",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Nachts per Rechtsklick bis zum Morgen schlafen",
+   "climb": false,
+   "boxes": [],
+   "src": ""
   }
  ],
  "items": [
@@ -1628,7 +1803,8 @@
    "stack": 1,
    "tool": "hammer",
    "speed": 3.2,
-   "lvl": 1
+   "lvl": 1,
+   "src": ""
   },
   {
    "id": 257,
@@ -1638,7 +1814,8 @@
    "stack": 1,
    "tool": "schrauber",
    "speed": 4.5,
-   "lvl": 1
+   "lvl": 1,
+   "src": ""
   },
   {
    "id": 258,
@@ -1648,7 +1825,8 @@
    "stack": 1,
    "tool": "hammer",
    "speed": 9.0,
-   "lvl": 2
+   "lvl": 2,
+   "src": ""
   },
   {
    "id": 259,
@@ -1658,7 +1836,8 @@
    "stack": 1,
    "tool": "scanner",
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": ""
   },
   {
    "id": 260,
@@ -1668,7 +1847,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "An der Werkbank aus Kies, Sand und Lehm"
   },
   {
    "id": 261,
@@ -1678,7 +1858,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "An der Werkbank aus Platine und Draht"
   },
   {
    "id": 262,
@@ -1688,7 +1869,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "Metallnester im Boden, Rohre unter der Straße"
   },
   {
    "id": 263,
@@ -1698,7 +1880,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "Aus Altmetall"
   },
   {
    "id": 264,
@@ -1708,7 +1891,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "Kabelsalat im Boden"
   },
   {
    "id": 265,
@@ -1718,7 +1902,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "An der Werkbank aus Altmetall"
   },
   {
    "id": 266,
@@ -1728,7 +1913,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "Quarzadern tief im Fels"
   },
   {
    "id": 267,
@@ -1738,7 +1924,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "Kühlschrank oder Waschmaschine zerlegen"
   },
   {
    "id": 268,
@@ -1748,7 +1935,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "Kaffeeautomat oder Schaltschrank zerlegen"
   },
   {
    "id": 269,
@@ -1758,7 +1946,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": "In Werkzeugkisten"
   },
   {
    "id": 270,
@@ -1768,7 +1957,8 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": ""
   },
   {
    "id": 271,
@@ -1778,7 +1968,52 @@
    "stack": 99,
    "tool": null,
    "speed": 1.0,
-   "lvl": 0
+   "lvl": 0,
+   "src": ""
+  },
+  {
+   "id": 272,
+   "key": "schluessel_rot",
+   "name": "Roter Autoschlüssel",
+   "info": "Öffnet und startet jeden roten Wagen",
+   "stack": 1,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "src": "In deiner Werkzeugkiste"
+  },
+  {
+   "id": 273,
+   "key": "schluessel_blau",
+   "name": "Blauer Autoschlüssel",
+   "info": "Öffnet und startet jeden blauen Wagen",
+   "stack": 1,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "src": "Leute helfen"
+  },
+  {
+   "id": 274,
+   "key": "schluessel_gelb",
+   "name": "Gelber Autoschlüssel",
+   "info": "Öffnet und startet jeden gelben Wagen",
+   "stack": 1,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "src": "Leute helfen"
+  },
+  {
+   "id": 275,
+   "key": "schluessel_gruen",
+   "name": "Grüner Autoschlüssel",
+   "info": "Öffnet und startet jeden grünen Wagen",
+   "stack": 1,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "src": "Leute helfen"
   }
  ],
  "recipes": [
@@ -2249,6 +2484,11 @@
   "unkraut",
   "blume",
   "schild",
-  "dielen"
+  "dielen",
+  "laterne",
+  "laterne_an",
+  "mast",
+  "bett_oben",
+  "bett"
  ]
 }

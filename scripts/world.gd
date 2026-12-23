@@ -46,6 +46,28 @@ func gb(x: int, y: int, z: int) -> int:
 	var p := plot_at(x, z)
 	return p.blocks[((x & 31) * 32 + (z & 31)) * 96 + y] if p else 0
 
+## Wie gv, kennt aber auch gespeicherte Änderungen in nicht geladenen Grundstücken
+func at_any(v: Vector3i) -> int:
+	var k := Vector2i(v.x >> 5, v.z >> 5)
+	if plots.has(k): return gv(v)
+	return edits.get(k, {}).get(((v.x & 31) * 32 + (v.z & 31)) * 96 + v.y, 0)
+
+## Nächster Block einer Sorte in den Nachbargrundstücken
+func nearest(id: int, from: Vector3, ymin := 1) -> Vector3:
+	var best := INF; var at := Vector3.INF
+	var c := Vector2i(floori(from.x / 32), floori(from.z / 32))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var p: Plot = plots.get(c + Vector2i(dx, dz))
+			if not p: continue
+			var i := p.blocks.find(id)
+			while i >= 0:
+				var v := Vector3((c.x + dx) * 32 + i / 3072 + .5, i % 96 + .5, (c.y + dz) * 32 + ((i / 96) & 31) + .5)
+				var d := v.distance_squared_to(from)
+				if d < best and v.y > ymin: best = d; at = v
+				i = p.blocks.find(id, i + 1)
+	return at
+
 func gv(v: Vector3i) -> int: return gb(v.x, v.y, v.z)
 func is_loaded(x: int, z: int) -> bool: return plot_at(x, z) != null
 func solid(x: int, y: int, z: int) -> bool: return DB.solid[gb(x, y, z)] == 1
@@ -167,6 +189,7 @@ func load_plot(k: Vector2i) -> void:
 	plots[k] = p
 	_last_key = Vector2i(99999, 99999)
 	Lighting.join_neighbours(self, p)
+	Bus.plot_loaded.emit(k)
 
 # ---------- Ändern ----------
 func set_block(v: Vector3i, id: int, by_player := true, now := false) -> void:

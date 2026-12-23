@@ -23,7 +23,7 @@ func play(n: String, vol := 1.0, pan_pitch := 1.0) -> void:
 	var p := _pool[_i]; _i = (_i + 1) % _pool.size()
 	p.stream = s; p.volume_db = linear_to_db(vol); p.pitch_scale = pan_pitch * randf_range(.94, 1.06); p.play()
 
-func at(n: String, pos: Vector3, vol := 1.0) -> void:
+func at(n: String, pos: Vector3, vol := 1.0, pitch := 1.0) -> void:
 	var c := get_viewport().get_camera_3d()
 	var d := c.global_position.distance_to(pos) if c else 0.0
-	play(n, vol * clampf(1.0 - d / 34.0, 0, 1))
+	play(n, vol * clampf(1.0 - d / 34.0, 0, 1), pitch)

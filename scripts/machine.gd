@@ -77,7 +77,7 @@ func _physics_process(dt: float) -> void:
 	var dist := p.distance_to(pp)
 	if dist > 95 and not hacked: queue_free(); return
 	if not game.world.is_loaded(floori(p.x), floori(p.z)): return
-	asleep = not hacked and not game.sky.is_night
+	asleep = not hacked and (not game.sky.is_night or game.quests.finished())
 	_act -= dt; _light_t -= dt
 	var want := Vector3.ZERO; var fast := 1.0
 	if rider: pass

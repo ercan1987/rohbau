@@ -15,7 +15,9 @@ var sel := 0
 var hp := 10
 var coffee := 0.0
 var active := false
-var riding: Machine = null
+var riding: Node3D = null      # Walze oder Auto
+var _chase := 0.0
+var _cam_d := 5.5
 var cam := Camera3D.new()
 var hand := Node3D.new()
 var hand_mesh := MeshInstance3D.new()
@@ -77,6 +79,7 @@ func heal(n: int) -> void:
 	hp = mini(10, hp + n); Bus.health_changed.emit(hp)
 
 func _process(dt: float) -> void:
+	if game.intro > 0: target.visible = false; return
 	if not active:
 		if game.active: _view(dt)
 		return
@@ -139,15 +142,19 @@ func _sound_step(vol: float) -> void:
 	if id: Sfx.play("schritt_" + str(DB.blocks[id].snd), vol)
 
 func _ride(dt: float) -> void:
-	riding.drive(Input.get_vector("left", "right", "fwd", "back") if game.playing() else Vector2.ZERO, Input.is_action_pressed("run"), dt)
-	body.pos = riding.body.pos + Vector3(0, 1.25, 0) - Vector3(sin(riding.yaw), 0, cos(riding.yaw)) * .35; body.vel = Vector3.ZERO; _fall_from = body.pos.y
-	if Input.is_action_just_pressed("jump") or not is_instance_valid(riding) or riding.hp <= 0: dismount()
+	if not is_instance_valid(riding): riding = null; return
+	riding.drive(Input.get_vector("left", "right", "fwd", "back") if game.playing() else Vector2.ZERO, Input.is_action_pressed("jump") if riding is Vehicle else Input.is_action_pressed("run"), dt)
+	body.pos = riding.body.pos; body.vel = Vector3.ZERO; _fall_from = body.pos.y
+	if game.playing() and (Input.is_action_just_pressed("leave") or (riding is Vehicle and Input.is_action_just_pressed("use")) or (riding is Machine and Input.is_action_just_pressed("jump"))) or riding.hp <= 0: _place_cool = .4; dismount()
+
+func mount(v: Node3D) -> void:
+	riding = v; yaw = v.yaw; pitch = -.18; hand.visible = false; _place_cool = .5; _dig = 0
 
 func dismount() -> void:
-	var r := riding; riding = null
+	var r := riding; riding = null; hand.visible = true
 	if is_instance_valid(r):
 		r.rider = null
-		for o: Vector3 in [Vector3(1.4, .1, 0), Vector3(-1.4, .1, 0), Vector3(0, .1, 1.6), Vector3(0, 1.9, 0)]:
+		for o: Vector3 in [Vector3(-1.5, .1, 0), Vector3(1.5, .1, 0), Vector3(0, .1, 2.6), Vector3(0, .1, -2.6), Vector3(0, 2.0, 0)].map(func(q: Vector3) -> Vector3: return q.rotated(Vector3.UP, r.yaw)):
 			if not world.box_hits(r.body.pos + o, HW, HEIGHT): body.pos = r.body.pos + o; break
 
 func _view(dt: float) -> void:
@@ -155,6 +162,13 @@ func _view(dt: float) -> void:
 	position = body.pos
 	cam.position = Vector3(0, EYE - _step_smooth + sin(_bob * 2.6) * .035, 0)
 	cam.rotation = Vector3(pitch, yaw, sin(_shake * 20) * _shake * .06)
+	if riding and is_instance_valid(riding):
+		# Verfolgerkamera, weicht Wänden aus
+		var up := Vector3(0, 1.9, 0); var back := cam.global_transform.basis.z; var want := 6.2
+		var h := world.ray(riding.body.pos + up, back, want + .4)
+		if not h.is_empty(): want = maxf(1.2, h.t - .4)
+		_cam_d = lerpf(_cam_d, want, 1 - exp(-(20.0 if want < _cam_d else 4.0) * dt))
+		cam.position = up + back * _cam_d
 	var l := world.light_at(cam.global_position) if world else Vector2(1, 0)
 	var bright := maxf(l.x * (.45 if game.sky.is_night else 1.0), l.y)
 	_lamp_v = move_toward(_lamp_v, (1.0 if game.sky.is_night or bright < .3 else .55 if bright < .5 else 0.0) if lamp else 0.0, dt * 2.0)
@@ -183,7 +197,7 @@ func _set_hand(id: int) -> void:
 		if DB.items[id].key == "scanner": hand_mesh.rotation = Vector3(-.35, 0, 0)
 		if DB.items[id].key == "presslufthammer": hand_mesh.rotation = Vector3(1.15, 0, 0)
 	else:
-		var q := QuadMesh.new(); q.size = Vector2(.36, .36); hand_mesh.mesh = q
+		var q := QuadMesh.new(); q.size = Vector2(.27, .27); hand_mesh.mesh = q
 		var m := StandardMaterial3D.new(); m.albedo_texture = DB.icon3d(id); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		hand_mesh.material_override = m
 
@@ -221,6 +235,7 @@ func _digging(dt: float) -> void:
 	if hit.pos != _dig_pos: _dig = 0; _dig_pos = hit.pos
 	if _swing <= 0: _swing = 1.0; Sfx.at("hieb_" + str(DB.blocks[hit.id].snd), Vector3(hit.pos), .5); game.fx.chips(Vector3(hit.pos) + Vector3.ONE * .5 + Vector3(hit.normal) * .5, hit.id, 3)
 	var tt := dig_time(hit.id)
+	if game.sites.sign_at(hit.pos) != "": Bus.toast.emit("Das Bauschild bleibt stehen. Rechtsklick baut Material ein", "schild"); return
 	_dig += dt / tt
 	tmat.set_shader_parameter("progress", _dig)
 	if _dig >= 1:
@@ -243,7 +258,7 @@ func break_block(p: Vector3i, id: int, drops: bool) -> void:
 		for k: String in DB.devices[bl.key]:
 			var n := int(DB.devices[bl.key][k])
 			game.fx.drop(c, DB.id(k), n if full else maxi(1, n / 2))
-		game.learn(bl.key); Bus.quest_event.emit("zerlegt", 1)
+		game.learn(bl.key); Bus.quest_event.emit("zerlegt", 1); Bus.quest_event.emit("zerlegt_" + str(bl.key), 1)
 	elif bl.key == "kiste": game.loot(p)
 	elif not can_harvest(id): Bus.toast.emit("Dafür brauchst du " + ("einen Presslufthammer" if int(bl.lvl) > 1 else "einen Hammer"), "presslufthammer" if int(bl.lvl) > 1 else "hammer")
 	elif bl.drop != "":
@@ -258,10 +273,14 @@ func _use(fresh: bool) -> void:
 		if m:
 			_place_cool = .4; _swing = 1.0
 			if key == "hackmodul" and not m.hacked: inv.take_slot(sel); m.hack()
-			elif m.hacked and m.kind == "walze": riding = m; m.rider = self; Bus.toast.emit("WASD fahren, Umschalt Gas, Leertaste absteigen", "motor")
+			elif m.hacked and m.kind == "walze": mount(m); m.rider = self; Bus.toast.emit("WASD fahren, Umschalt Gas, Leertaste absteigen", "motor")
 			elif m.hacked: m.toggle_stay()
 			else: Bus.toast.emit("Mit einem Hackmodul arbeitet sie für dich", "hackmodul")
 			return
+		var far := 4.2 if hit.is_empty() else minf(4.2, hit.t)
+		var who := game.people.hit(eye(), look(), far); var car := game.traffic.hit(eye(), look(), far)
+		if who: _place_cool = .5; game.people.talk(who); return
+		if car: _place_cool = .5; game.traffic.enter(car); return
 		match key:
 			"ravioli", "kaffee":
 				if key == "kaffee" or hp < 10:
@@ -278,9 +297,12 @@ func _use(fresh: bool) -> void:
 		match str(DB.blocks[id].key):
 			"kiste": world.set_block(p, 0, true, true); game.loot(p); Sfx.at("kiste", Vector3(p)); return
 			"werkbank": game.open_phone(1); return
+			"bett": game.sleep(); return
+			"schild":
+				if game.sites.sign_at(p) != "": game.sites.deliver(); return
 			"schalter", "schalter_an": game.power.toggle(p); return
 			"generator":
-				if key == "benzin": inv.take_slot(sel); game.power.add_fuel(p, 180); Sfx.at("motor_an", Vector3(p)); Bus.toast.emit("Generator läuft", "generator")
+				if key == "benzin": inv.take_slot(sel); game.power.add_fuel(p, 180); Bus.quest_event.emit("getankt", 1); Sfx.at("motor_an", Vector3(p)); Bus.toast.emit("Generator läuft", "generator")
 				else:
 					var f: float = game.power.fuel.get(p, 0.0)
 					Bus.toast.emit("Noch %d Sekunden Benzin" % int(f) if f > 0 else "Braucht Benzin: Kanister in die Hand nehmen", "benzin")
@@ -291,6 +313,11 @@ func _use(fresh: bool) -> void:
 		if not fresh and _place_cool > 0: return
 		var cell: Vector3i = p + Vector3i(hit.normal)
 		var cells := game.concrete.plan(cell, 8)
+		if cells.is_empty():
+			# Auch der Rand der Schalung zählt: Hohlraum direkt daneben suchen
+			for o: Vector3i in [Vector3i(0, -1, -1), Vector3i(0, -1, 1), Vector3i(-1, -1, 0), Vector3i(1, -1, 0), Vector3i(0, 0, -1), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(1, 0, 0)]:
+				for from: Vector3i in [cell, p]:
+					if cells.is_empty(): cells = game.concrete.plan(from + o, 8)
 		_place_cool = .3
 		if cells.is_empty(): Bus.toast.emit("Hier läuft der Beton weg. Bau erst eine dichte Schalung", "schalung"); return
 		inv.take_slot(sel); game.concrete.start(cells); _swing = 1

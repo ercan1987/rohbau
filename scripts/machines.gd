@@ -22,7 +22,7 @@ func _process(dt: float) -> void:
 	var foes := 0
 	for m: Machine in all():
 		if not m.hacked: foes += 1
-	if foes >= mini(MAX, 1 + night_no): return
+	if foes >= (0 if game.quests.finished() else mini(MAX, night_no)): return
 	var pp := game.player.pos()
 	for i in 14:
 		var a := randf() * TAU; var r := randf_range(20, 38)
@@ -39,6 +39,17 @@ func _process(dt: float) -> void:
 
 func spawn(k: String, p: Vector3) -> Machine:
 	var m := Machine.make(k, game, p); add_child(m); return m
+
+## Nächste ungehackte Maschine. Steht keine herum, schläft eine in der Baugrube
+func nearest_prey(pp: Vector3) -> Vector3:
+	var best := Vector3.INF
+	for m: Machine in all():
+		if not m.hacked and m.body.pos.distance_to(pp) < best.distance_to(pp): best = m.body.pos + Vector3(0, 2.2, 0)
+	if best == Vector3.INF:
+		var at := Vector3(29.5, 41.1, 22.5)
+		if at.distance_to(pp) < 70 and game.world.is_loaded(29, 21): spawn("walze", at)
+		return at
+	return best
 
 func hit(from: Vector3, dir: Vector3, reach: float) -> Machine:
 	var best: Machine = null

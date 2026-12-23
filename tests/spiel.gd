@@ -24,7 +24,7 @@ func _ready() -> void:
 	seed(5)
 	g = load("res://scenes/main.tscn").instantiate(); add_child(g); get_tree().root.size = Vector2i(1280, 720)
 	while g.world.pending() > 0: g.world.work(200000); await get_tree().process_frame
-	g.begin(); var pl := g.player; var inv := pl.inv
+	g.skip_intro = true; g.begin(); var pl := g.player; var inv := pl.inv
 	await wait(.5)
 	ok(pl.body.on_floor and absf(pl.pos().y - 41) < .05, "steht auf dem Boden y=%.2f" % pl.pos().y)
 	# in den Container laufen
@@ -35,7 +35,7 @@ func _ready() -> void:
 	pl.body.pos = Vector3(19.5, 41, 17.5); await wait(1.5)
 	ok(inv.count(DB.id("generator")) == 1 and inv.count(DB.id("bretter")) == 6, "Werkzeugkiste geplündert"); ok(g.quests.idx == 1, "Auftrag 1 erledigt")
 	# Baum fällen
-	pl.body.pos = Vector3(11.5, 41, 12.5); look_at_cell(Vector3(10.5, 42.5, 12.5)); await wait(.2)
+	pl.body.pos = Vector3(9.5, 41, 11.2); look_at_cell(Vector3(9.5, 42.5, 13.5)); await wait(.2)
 	Input.action_press("dig"); await wait(2.2); Input.action_release("dig"); await wait(1.5)
 	ok(inv.count(DB.id("stamm")) >= 1, "Holz gesammelt: %d" % inv.count(DB.id("stamm")))
 	inv.addk("stamm", 6); inv.addk("altmetall", 30); inv.addk("schrauben", 20)

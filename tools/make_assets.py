@@ -491,6 +491,20 @@ def _schild():
         for i,(w,col) in enumerate(((94,"#1f5fae"),(70,"#8b949c"),(82,"#8b949c"))): rect(c,12,42+i*13,w,6,col)
         rect(c,14,88,20,28,"#e8a23c"); rect(c,38,78,20,38,"#d8432f"); rect(c,62,96,20,20,"#3a9a5b"); line(c,96,116,96,74,5,"#f2b01e"); line(c,84,78,122,78,5,"#f2b01e"); rect(c,10,8,60,12,"#f7f5ee",1,2)
     return t.draw(f)
+def lat(on):
+    t=panel("#33363f"); t.draw(lambda c:rect(c,14,18,100,92,"#ffe9ae" if on else "#7f8790",1,10),1 if on else 0)
+    return t.draw(lambda c:(rect(c,60,18,8,92,"#33363f"),rect(c,14,60,100,6,"#33363f")))
+@tex
+def _laterne(): return lat(False)
+@tex
+def _laterne_an(): return lat(True)
+@tex
+def _mast():
+    t=panel("#4b545c"); t.a[...,3]=1; return t
+@tex
+def _bett_oben(): return T("#2f7fb8",mid=.03).draw(lambda c:(rect(c,0,0,S,40,"#f7f5ee"),rect(c,10,6,108,28,"#ffffff",1,8),rect(c,0,40,S,8,"#1b5580"),[line(c,0,y,S,y,2,"#1b5580",.5) for y in(70,92,114)]))
+@tex
+def _bett(): return planks("#a86f38",4).draw(lambda c:(rect(c,0,0,S,48,"#2f7fb8"),rect(c,0,44,S,5,"#1b5580"),rect(c,0,80,S,48,"#000000",.45)))
 arr=[]
 for name in D["tex"]:
     random.seed(hash(name)%1 or len(name)*13); rng=np.random.default_rng(sum(map(ord,name))); arr.append(np.clip(X[name]().a,0,1))
@@ -541,7 +555,12 @@ def i_platine(c): rect(c,16,20,64,56,"#1f8f62",1,4); rect(c,36,34,24,24,"#22252b
 def i_benzin(c): rect(c,22,30,50,56,"#d8432f",1,6); rect(c,22,30,50,8,"#f06a52",1,5); rect(c,28,14,30,10,"#d8432f",1,4); rect(c,34,20,6,12,"#d8432f"); rect(c,48,20,6,12,"#d8432f"); line(c,66,28,78,14,8,"#f2b01e"); line(c,32,48,62,78,4,"#8d2114"); line(c,62,48,32,78,4,"#8d2114")
 def i_ravioli(c): rect(c,22,18,52,64,"#c9d3d8",1,8); rect(c,22,30,52,40,"#d8432f"); c.save(); c.translate(48,50); c.scale(1,.75); circ(c,0,0,19,"#f7f0dc"); c.restore(); [rect(c,x,y,11,10,"#f2c14e",1,2) for x,y in((36,42),(50,44),(42,54))]; rect(c,24,22,48,3,"#ffffff",.6)
 def i_kaffee(c): c.set_source_rgb(*hexc("#f7f5ee")); c.move_to(26,30); c.line_to(70,30); c.line_to(64,86); c.line_to(32,86); c.fill(); rect(c,22,22,52,11,"#5b2d17",1,4); c.set_source_rgb(*hexc("#b9794a")); c.move_to(28,46); c.line_to(68,46); c.line_to(66,68); c.line_to(30,68); c.fill(); line(c,40,14,40,8,3,"#bfc7ca"); line(c,54,14,54,6,3,"#bfc7ca")
-IF=dict(hammer=i_hammer,schrauber=i_schrauber,presslufthammer=i_press,scanner=i_scanner,betonsack=i_sack,hackmodul=i_hack,altmetall=i_alt,schrauben=i_schr,kupferdraht=i_draht,blech=i_blech,quarzsplitter=i_quarz,motor=i_motor,platine=i_platine,benzin=i_benzin,ravioli=i_ravioli,kaffee=i_kaffee)
+def i_key(col):
+    def f(c):
+        c.set_source_rgb(*hexc("#8c99a5")); c.set_line_width(6); c.arc(28,26,12,0,7); c.stroke()
+        c.save(); c.translate(40,38); c.rotate(.78); rect(c,-2,-14,36,28,"#17212c",1,8); rect(c,1,-11,30,22,col,1,6); circ(c,16,0,6,"#ffffff",.85); rect(c,34,-4,30,8,"#c9d3d8",1,2); [rect(c,42+i*8,3,4,5,"#c9d3d8") for i in range(3)]; c.restore()
+    return f
+IF=dict(schluessel_rot=i_key("#d8432f"),schluessel_blau=i_key("#2a73c4"),schluessel_gelb=i_key("#f2b11d"),schluessel_gruen=i_key("#3a9a5b"),hammer=i_hammer,schrauber=i_schrauber,presslufthammer=i_press,scanner=i_scanner,betonsack=i_sack,hackmodul=i_hack,altmetall=i_alt,schrauben=i_schr,kupferdraht=i_draht,blech=i_blech,quarzsplitter=i_quarz,motor=i_motor,platine=i_platine,benzin=i_benzin,ravioli=i_ravioli,kaffee=i_kaffee)
 ic=[]; keys=[]
 for b in D["blocks"]:
     k=b["kind"]

@@ -31,6 +31,7 @@ save("autsch",sine(np.linspace(320,130,int(R*.22)),.22)*env(.22,.003,12)+bp(nz(.
 save("mampf",np.concatenate([bp(nz(.1),500,3000)*env(.1,.004,30),np.zeros(1200),bp(nz(.12),400,2400)*env(.12,.004,28)]),.5)
 save("platsch",bp(nz(.2),180,900)*env(.2,.01,18)+sine(np.linspace(240,110,int(R*.2)),.2)*env(.2,.005,20)*.4,.6)
 save("kiste",ring([260,410],.12,22)+np.pad(ring([1200,1900],.08,30)*.5,(int(R*.04),0)),.7)
+save("hallo",np.concatenate([sine(np.linspace(a,b,int(R*.07)),.07)*np.hanning(int(R*.07)) for a,b in((260,330),(330,250),(290,360))]),.5)
 def motor(d,f): x=t(d); return np.tanh(2.2*(np.sin(2*np.pi*f*x)+.6*np.sin(4*np.pi*f*x+.4)+.35*np.sin(2*np.pi*f*.5*x)))*(.8+.2*np.sin(2*np.pi*f/2*x))+lp(nz(d),700)*.35
 w=np.hanning(int(R*1.1))**.4; save("brumm",lp(motor(1.1,46),900)*w,.45)
 save("motor_an",np.concatenate([lp(motor(.12,18),900),np.zeros(1000),lp(motor(.12,20),900),np.zeros(800),lp(motor(.8,42),1000)*np.linspace(1,.2,int(R*.8))]),.6)

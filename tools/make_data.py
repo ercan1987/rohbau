@@ -75,6 +75,11 @@ b(64,"blume","Baulückenblume","blume",kind="cross",hard=.1,solid=False,snd="erd
 b(65,"schild","Bauschild",["bretter","bretter","schild"],hard=.8,snd="holz",info="Fertigstellung: demnächst")
 b(66,"teppich","Holzdielen","dielen",hard=1.1,snd="holz")
 
+b(67,"laterne","Straßenlaterne",["dunkelblech","laterne"],hard=1.2,drop="strahler",snd="glas",info="Wartet auf das Umspannwerk")
+b(68,"laterne_an","Straßenlaterne",["dunkelblech","laterne_an"],hard=1.2,drop="strahler",light=14,snd="glas")
+b(69,"pfosten","Laternenmast","mast",kind="model",hard=1,drop="altmetall",snd="metall",boxes=[[6,0,6,10,16,10]])
+b(70,"bett","Feldbett",["bett_oben","bett"],hard=.8,snd="holz",info="Nachts per Rechtsklick bis zum Morgen schlafen")
+
 I = []
 def it(key, name, info="", stack=99, tool=None, speed=1.0, lvl=0):
     I.append(dict(id=256+len(I), key=key, name=name, info=info, stack=stack, tool=tool, speed=speed, lvl=lvl))
@@ -94,6 +99,11 @@ it("platine","Platine","Aus Automaten, Schaltschränken und Drohnen")
 it("benzin","Benzinkanister","Drei Minuten Generatorstrom")
 it("ravioli","Dosenravioli","Heilt 4 Helme. Kalt am besten")
 it("kaffee","Baustellenkaffee","Heilt 2 Helme und macht 30 Sekunden schnell")
+
+it("schluessel_rot","Roter Autoschlüssel","Öffnet und startet jeden roten Wagen",1)
+it("schluessel_blau","Blauer Autoschlüssel","Öffnet und startet jeden blauen Wagen",1)
+it("schluessel_gelb","Gelber Autoschlüssel","Öffnet und startet jeden gelben Wagen",1)
+it("schluessel_gruen","Grüner Autoschlüssel","Öffnet und startet jeden grünen Wagen",1)
 
 R = []
 def r(out, n, inp, bench=False, unlock="", cat="Bauen"):
@@ -125,5 +135,10 @@ tex = []
 for x in B:
     for t in x["tex"]:
         if t not in tex: tex.append(t)
+SRC = {"stamm":"Bäume abbauen","bretter":"Aus Baumstämmen","altmetall":"Metallnester im Boden, Rohre unter der Straße","schrauben":"Aus Altmetall","kupferdraht":"Kabelsalat im Boden","blech":"An der Werkbank aus Altmetall",
+ "sand":"Heller Haufen neben deinem Container","kies":"Grauer Haufen neben deinem Container","lehm":"Rotbrauner Haufen hinter deinem Container","glas":"An der Werkbank aus Sand","beton":"Fertigbeton mischen, ein Sack zählt wie 8 Beton",
+ "betonsack":"An der Werkbank aus Kies, Sand und Lehm","stahl":"An der Werkbank aus Altmetall oder mit dem Hammer aus Hallen","motor":"Kühlschrank oder Waschmaschine zerlegen","platine":"Kaffeeautomat oder Schaltschrank zerlegen",
+ "strahler":"An der Werkbank aus Glas, Blech und Draht","richtkranz":"Aus Laub, Brettern und Blumen","laub":"Baumkronen abbauen","blume":"Wächst auf den Wiesen","hackmodul":"An der Werkbank aus Platine und Draht","quarzsplitter":"Quarzadern tief im Fels","benzin":"In Werkzeugkisten","schluessel_rot":"In deiner Werkzeugkiste","schluessel_blau":"Leute helfen","schluessel_gelb":"Leute helfen","schluessel_gruen":"Leute helfen"}
+for x in B+I: x["src"]=SRC.get(x["key"],"")
 json.dump(dict(blocks=B,items=I,recipes=R,devices=DEV,tex=tex), open(OUT,"w"), ensure_ascii=False, indent=1)
 print(len(B),"Blöcke",len(I),"Items",len(R),"Rezepte",len(tex),"Texturen")

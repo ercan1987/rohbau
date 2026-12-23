@@ -9,3 +9,5 @@ signal day_changed(is_night: bool)
 signal unlocked(key: String)
 signal power_changed
 signal quest_changed
+signal plot_loaded(key: Vector2i)
+signal say(who: String, text: String, look: Dictionary)

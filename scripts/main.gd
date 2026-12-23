@@ -12,6 +12,11 @@ var machines := Machines.new()
 var fx := Fx.new()
 var quests := Quests.new()
 var ghost := ModuleTool.new()
+var sites := Sites.new()
+var people := People.new()
+var traffic := Traffic.new()
+var beam := MeshInstance3D.new()
+var intro := 0            # 0 = aus, sonst Tafel 1..3
 var hud := Hud.new()
 var phone := Phone.new()
 var ui := CanvasLayer.new()
@@ -30,15 +35,16 @@ var sens := 1.0
 var _hum := 0.0
 var _locked := false
 
-func playing() -> bool: return active and not paused and not phone.visible
+func playing() -> bool: return active and not paused and not phone.visible and intro == 0
 
 func _ready() -> void:
 	_inputs()
 	saved = _read()
-	for n: Node in [world, sky, player, power, concrete, machines, fx, quests, ghost]: add_child(n)
+	for n: Node in [world, sky, player, power, concrete, machines, fx, quests, ghost, sites, people, traffic]: add_child(n)
+	_make_beam()
 	add_child(ui)
 	player.world = world; player.game = self; player.ghost = ghost; ghost.world = world; ghost.game = self
-	power.world = world; power.sky = sky; concrete.world = world; machines.game = self; fx.game = self; quests.game = self; hud.game = self; phone.game = self
+	power.world = world; power.sky = sky; concrete.world = world; machines.game = self; fx.game = self; quests.game = self; hud.game = self; phone.game = self; sites.game = self; people.game = self; traffic.game = self
 	fade.color = Color(.05, .08, .12, 0); fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for n: Node in [hud, phone]: ui.add_child(n)
 	_menu(); ui.add_child(fade)
@@ -52,7 +58,7 @@ func _ready() -> void:
 
 func _inputs() -> void:
 	var keys := {"fwd": [KEY_W], "back": [KEY_S], "left": [KEY_A], "right": [KEY_D], "jump": [KEY_SPACE], "run": [KEY_SHIFT], "crouch": [KEY_C, KEY_CTRL],
-		"look_left": [KEY_LEFT], "look_right": [KEY_RIGHT], "look_up": [KEY_UP], "look_down": [KEY_DOWN], "dig": [KEY_Q], "use": [KEY_F]}
+		"look_left": [KEY_LEFT], "look_right": [KEY_RIGHT], "look_up": [KEY_UP], "look_down": [KEY_DOWN], "dig": [KEY_Q], "use": [KEY_F], "leave": [KEY_X]}
 	for a: String in keys:
 		if InputMap.has_action(a): return
 		InputMap.add_action(a)
@@ -74,7 +80,9 @@ func _process(dt: float) -> void:
 		player.cam.look_at(c)
 		sky.dome.position = c
 		return
-	world.budget_us = 12000 if world.pending() > 60 else 6000
+	if intro > 0: _intro_cam(dt); return
+	world.budget_us = 12000 if world.pending() > 60 else 10000 if player.riding else 6000
+	_place_beam()
 	world.update_center(player.pos())
 	RenderingServer.global_shader_parameter_set("g_far", world.radius * 16.0 + 4)
 	if not paused and not phone.visible or active: sky.advance(dt if not paused else 0.0)
@@ -101,6 +109,9 @@ func _ambient(dt: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	if not active: return
+	if intro > 0:
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_E]): next_card()
+		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and playing(): player.turn(e.screen_relative * sens)
 	elif e is InputEventMouseButton and e.pressed and playing():
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -146,9 +157,9 @@ func loot(p: Vector3i) -> void:
 	var c := Vector3(p) + Vector3.ONE * .5
 	Bus.quest_event.emit("kiste", 1)
 	if p == Vector3i(20, 41, 18):
-		for e: Array in [["bretter", 6], ["schrauben", 8], ["generator", 1], ["strahler", 2], ["kabel", 12], ["benzin", 1], ["ravioli", 2]]: fx.drop(c, DB.id(e[0]), e[1])
+		for e: Array in [["schluessel_rot", 1], ["bretter", 6], ["schrauben", 8], ["altmetall", 4], ["sand", 2], ["generator", 1], ["strahler", 2], ["kabel", 12], ["benzin", 1], ["ravioli", 2]]: fx.drop(c, DB.id(e[0]), e[1])
 		return
-	var pool := [["bretter", 6], ["schrauben", 8], ["kupferdraht", 5], ["altmetall", 5], ["blech", 4], ["glas", 4], ["benzin", 1], ["benzin", 2], ["ravioli", 2], ["kaffee", 2], ["betonsack", 3], ["kabel", 8], ["motor", 1], ["platine", 1], ["schalung", 10], ["strahler", 1], ["hackmodul", 1]]
+	var pool := [["bretter", 6], ["schrauben", 8], ["kupferdraht", 5], ["altmetall", 5], ["blech", 4], ["glas", 4], ["benzin", 1], ["benzin", 2], ["ravioli", 2], ["kaffee", 2], ["betonsack", 3], ["kabel", 8], ["motor", 1], ["platine", 1], ["schalung", 10], ["strahler", 1], ["hackmodul", 1], ["schluessel_blau", 1], ["schluessel_gruen", 1], ["schluessel_gelb", 1]]
 	if p.y < 20: pool = [["platine", 3], ["hackmodul", 2], ["motor", 2], ["quarzsplitter", 6]]
 	pool.shuffle()
 	for i in 3: fx.drop(c, DB.id(pool[i][0]), pool[i][1])
@@ -164,6 +175,68 @@ func respawn() -> void:
 	Bus.health_changed.emit(10)
 	Bus.toast.emit("Arbeitsunfall! Der Betriebsarzt hat dich heimgebracht", "ravioli")
 	create_tween().tween_property(fade, "color:a", 0.0, 1.2)
+
+# ---------- Führung ----------
+var skip_intro := false
+var _intro_t := 0.0
+func next_card() -> void:
+	if _intro_t < .4: return
+	_intro_t = 0; intro += 1; Sfx.play("klick")
+	if intro > 3:
+		intro = 0; player.hand.visible = true; hud.chapter("Etappe 1 von 4", Quests.CHAPTERS[0]); quests.begin()
+
+func _intro_cam(dt: float) -> void:
+	_intro_t += dt; world.update_center(player.pos())
+	var a: Array = {1: [Vector3(36, 52, 30), Vector3(18, 43, 16), 1.2], 2: [Vector3(29, 54, 12), Vector3(51.5, 62, -12.5), 1.0], 3: [Vector3(24, 45.5, 4), Vector3(19, 42.5, 14), .5]}[intro]
+	var o: Vector3 = Vector3(sin(_intro_t * .25) * 2.5, _intro_t * .12, cos(_intro_t * .25) * 2.5) * a[2]
+	player.position = Vector3.ZERO; player.cam.global_position = a[0] + o; player.cam.look_at(a[1]); sky.dome.position = player.cam.global_position
+	RenderingServer.global_shader_parameter_set("g_far", world.radius * 16.0 + 4)
+
+func _make_beam() -> void:
+	var c := CylinderMesh.new(); c.top_radius = .55; c.bottom_radius = .55; c.height = 60; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 16; c.rings = 1
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/beam.gdshader"); beam.mesh = c; beam.material_override = m; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; beam.visible = false; add_child(beam)
+
+func _place_beam() -> void:
+	beam.visible = quests.mark != Vector3.INF
+	if beam.visible: beam.position = quests.mark + Vector3(0, 29.5, 0)
+
+## Gegenstand direkt ins Inventar, was nicht passt fällt vor die Füße
+func give(id: int, n: int) -> void:
+	hud.gained(id, n)
+	var rest := player.inv.add(id, n)
+	if rest > 0: fx.drop(player.pos() + Vector3(0, 1.2, 0), id, rest)
+
+func sleep() -> void:
+	if not sky.is_night and sky.t < .62: Bus.toast.emit("Noch nicht müde. Ab dem Abend kannst du hier schlafen", "bett"); return
+	fade.color.a = 1; sky.t = .975; sky.advance(.01); player.heal(10); player.body.pos = HOME + Vector3(-1, 0, 5)
+	for m: Machine in machines.all(): if not m.hacked and m.body.pos.distance_to(HOME) < 20: m.queue_free()
+	Bus.toast.emit("Guten Morgen! Die Maschinen schlafen jetzt", "kaffee")
+	create_tween().tween_property(fade, "color:a", 0.0, 1.5)
+
+func site_done(n: String) -> void:
+	var at := Vector3(Sites.SIGNS[Sites.SIGN_OF[n]]) + Vector3(.5, 2, .5)
+	fx.confetti(at); Sfx.play("fanfare")
+	Bus.toast.emit("%s ist fertig!" % Sites.NAMES[n], "richtkranz")
+	if n == "werk": _lanterns()
+	for p: Person in people.all(): if p.body.pos.distance_to(player.pos()) < 30: p.shout(["Super!", "Wow!", "Endlich!", "Klasse Arbeit!"].pick_random(), 4)
+
+## Laternen gehen nacheinander an
+func _lanterns() -> void:
+	for d in 3:
+		for x in range(-2, 3):
+			for z in range(-2, 3):
+				if maxi(absi(x), absi(z)) != d or world.gen.biome(Vector2i(x, z)) == "wild": continue
+				for lz: int in [12, 27]:
+					var p := Vector3i(x * 32 + 8, 44, z * 32 + lz)
+					if world.at_any(p) == 67 or not world.plots.has(Vector2i(x, z)): world.set_block(p, 68, false)
+					await get_tree().create_timer(.18).timeout
+
+func finale() -> void:
+	sites.show_site(""); hud.chapter("Geschafft!", "Die Stadt gehört dir")
+	for i in 6:
+		fx.confetti(Vector3(Sites.TOWER) + Vector3(randf_range(-9, 9), 6 + i * 3, randf_range(-9, 9))); Sfx.play("fanfare" if i % 3 == 0 else "auftrag")
+		await get_tree().create_timer(.7).timeout
+	Bus.say.emit("Rita", "Der Turm sendet! Der alte Schichtplan ist gelöscht, die Maschinen bleiben ab jetzt ruhig. Du bist die Bauleitung. Bau die Stadt weiter, wie du willst!", People.RITA_LOOK)
 
 # ---------- Menü ----------
 func _menu() -> void:
@@ -203,23 +276,27 @@ func _pause_menu() -> void:
 
 func begin() -> void:
 	menu.visible = false; active = true; player.active = true; player.hand.visible = true; world.budget_us = 6000
-	if saved.is_empty(): player.body.pos = HOME; player.yaw = PI
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	concrete.game_ready()
+	concrete.game_ready(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if saved.is_empty():
+		player.body.pos = HOME; player.yaw = PI
+		sites.show_site("schaft")
+		if skip_intro: quests.begin()
+		else: intro = 1; _intro_t = 0; player.hand.visible = false
+	else: quests.begin()
 
 func pause() -> void:
 	_locked = false; paused = true; pmenu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; save()
-	for n: Node in [player, machines, concrete, power, ghost, quests]: n.process_mode = Node.PROCESS_MODE_DISABLED
+	for n: Node in [player, machines, concrete, power, ghost, quests, sites, people, traffic]: n.process_mode = Node.PROCESS_MODE_DISABLED
 
 func resume() -> void:
 	paused = false; pmenu.visible = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for n: Node in [player, machines, concrete, power, ghost, quests]: n.process_mode = Node.PROCESS_MODE_INHERIT
+	for n: Node in [player, machines, concrete, power, ghost, quests, sites, people, traffic]: n.process_mode = Node.PROCESS_MODE_INHERIT
 
 # ---------- Speichern ----------
 func save() -> void:
 	if not active: return
-	var d := {"v": 1, "seed": world.world_seed, "edits": world.edits, "placed": world.placed.keys(), "pos": player.pos(), "yaw": player.yaw, "hp": player.hp, "inv": player.inv.slots, "known": player.inv.known,
-		"t": sky.t, "day": sky.day, "fuel": power.fuel, "q": quests.idx, "qp": quests.progress, "bots": machines.save(), "night": machines.night_no, "mod": ghost.data, "msize": ghost.size}
+	var d := {"v": 2, "seed": world.world_seed, "edits": world.edits, "placed": world.placed.keys(), "pos": player.pos(), "yaw": player.yaw, "hp": player.hp, "inv": player.inv.slots, "known": player.inv.known,
+		"t": sky.t, "day": sky.day, "fuel": power.fuel, "q": quests.idx, "qc": quests.count, "sites": sites.done, "cars": traffic.save(), "bots": machines.save(), "night": machines.night_no, "mod": ghost.data, "msize": ghost.size}
 	var f := FileAccess.open_compressed(SAVE, FileAccess.WRITE, FileAccess.COMPRESSION_DEFLATE)
 	if f: f.store_var(d); f.close()
 
@@ -228,7 +305,7 @@ func _read() -> Dictionary:
 	var f := FileAccess.open_compressed(SAVE, FileAccess.READ, FileAccess.COMPRESSION_DEFLATE)
 	if not f: return {}
 	var d: Variant = f.get_var()
-	return d if d is Dictionary and d.get("v") == 1 else {}
+	return d if d is Dictionary and d.get("v") == 2 else {}
 
 func _apply_save() -> void:
 	if saved.is_empty(): return
@@ -237,6 +314,6 @@ func _apply_save() -> void:
 	for p: Vector3i in s.placed: world.placed[p] = true
 	player.body.pos = s.pos; player.yaw = s.yaw; player.hp = s.hp; hud._hp = s.hp; player.inv.slots = s.inv; player.inv.known = s.known; player._fall_from = s.pos.y
 	sky.t = s.t; sky.day = s.day; sky.is_night = sky.t > SkyCycle.NIGHT_START and sky.t < SkyCycle.NIGHT_END; sky.apply()
-	power.rebuild(); power.fuel = s.fuel; quests.idx = s.q; quests.progress = s.qp; machines.night_no = s.night; machines.restore(s.bots)
+	power.rebuild(); power.fuel = s.fuel; quests.idx = s.q; quests.count = s.qc; sites.done = s.sites; traffic.recs.merge(s.cars, true); machines.night_no = s.night; machines.restore(s.bots)
 	ghost.data = s.mod; ghost.size = s.msize
 	if not ghost.data.is_empty(): ghost._build()

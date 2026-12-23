@@ -77,7 +77,9 @@ func build(p: Plot) -> void:
 		var v := rng.randf()
 		if p.key == Vector2i(1, 0): _tower(5, true)
 		elif p.key == Vector2i(-1, 0): _containers()
-		elif p.key == Vector2i(0, 1): _houses()
+		elif p.key == Vector2i(0, 1): _houses(true)
+		elif p.key == Vector2i(-1, 1): _substation()
+		elif p.key == Vector2i(1, -1): _tv_tower()
 		elif p.key == Vector2i(0, -1): _pit()
 		elif bio == "stadt":
 			if v < .5: _tower(rng.randi_range(3, 7), rng.randf() < .55)
@@ -94,6 +96,7 @@ func build(p: Plot) -> void:
 			else: _wild(true)
 		else: _wild(false)
 	if subway: _subway(p.key)
+	_open_sites(p.key)
 	p.blocks = b; p.ht = ht; p.low = low; p.lamps = lamps
 
 func put(x: int, y: int, z: int, id: int) -> void:
@@ -158,7 +161,10 @@ func _roads(k: Vector2i) -> void:
 		for z in range(1, 7, 2): put(31, G + 1, z, ABSP)
 	if biome(k + Vector2i(-1, 0)) == "wild":
 		for z in range(1, 7, 2): put(0, G + 1, z, ABSP)
-	if rng.randf() < .3: put(ri(9, 30), G + 1, ri(1, 6), ABSP)
+	if rng.randf() < .3: put(ri(9, 30), G + 1, 7, ABSP)
+	# Laternen warten auf Strom
+	for z: int in [12, 27]:
+		fill(8, G + 1, z, 8, G + 3, z, DB.id("pfosten")); put(8, G + 4, z, DB.id("laterne"))
 
 func _tree(x: int, z: int) -> void:
 	var h := ri(4, 6)
@@ -190,13 +196,14 @@ func _spawn() -> void:
 	fill(13, G, 15, 20, G, 18, DIEL)
 	fill(16, G + 1, 14, 17, G + 2, 14, 0)          # Tür zur Straße
 	put(19, G + 2, 14, GLAS); put(14, G + 2, 14, GLAS); put(12, G + 2, 16, GLAS); put(12, G + 2, 17, GLAS); put(21, G + 2, 17, GLAS)
-	put(20, G + 1, 18, KISTE); put(13, G + 1, 18, KUEHL)
+	put(20, G + 1, 18, KISTE); put(13, G + 1, 18, KUEHL); put(13, G + 1, 16, DB.id("bett")); put(16, G + 4, 16, NOT)
 	put(23, G + 1, 14, SCHILD); put(23, G + 2, 14, SCHILD)
-	_heap(26, 11, 3, KIES); _heap(27, 18, 3, SAND); _heap(10, 27, 3, LEHM)
+	fill(14, G, 8, 31, G, 12, ASPH); fill(16, G, 13, 17, G, 13, GEHW)
+	_heap(5, 16, 3, KIES); _heap(27, 18, 3, SAND); _heap(10, 27, 3, LEHM)
 	fill(24, G + 1, 23, 27, G + 1, 24, BRETT); put(25, G + 2, 23, BRETT); put(26, G + 2, 24, BRETT)
 	# Eine fertige Schalung, die nur noch auf Beton wartet
 	walls(14, G + 1, 25, 21, G + 3, 27, SCHAL); fill(15, G + 1, 26, 20, G + 3, 26, 0)
-	for t: Vector2i in [Vector2i(10, 12), Vector2i(24, 29), Vector2i(29, 27), Vector2i(10, 21), Vector2i(29, 23)]: _tree(t.x, t.y)
+	for t: Vector2i in [Vector2i(9, 13), Vector2i(24, 29), Vector2i(29, 27), Vector2i(10, 21)]: _tree(t.x, t.y)
 	_green(60)
 
 func _tower(floors: int, crane: bool) -> void:
@@ -351,17 +358,48 @@ func _hall() -> void:
 	put(19, G + 1, 28, BENCH); put(20, G + 1, 28, device()); put(21, G + 1, 28, SCHR); put(22, G + 1, 28, WASCH if rng.randf() < .5 else AUTOM)
 	put(12, G + 4, 29, NOT); put(28, G + 4, 29, NOT); put(20, G + 5, 29, NOT)
 
-func _houses() -> void:
+## Bauplätze freiräumen: was der Bauplan verlangt, fehlt noch
+func _open_sites(k: Vector2i) -> void:
+	for n: String in {Vector2i(0, 1): ["haus"], Vector2i(-1, 1): ["werk"], Vector2i(1, -1): ["schaft", "kanzel", "antenne"]}.get(k, []):
+		var c := Sites.cells(n)
+		for p: Vector3i in c: put(p.x - k.x * 32, p.y, p.z - k.y * 32, 0)
+		var s: Vector3i = Sites.SIGNS[Sites.SIGN_OF[n]]
+		for y in 2: put(s.x - k.x * 32, s.y + y, s.z - k.y * 32, SCHILD)
+
+func _substation() -> void:
+	fill(9, G, 9, 30, G, 30, KIES); fill(12, G, 14, 20, G, 20, BETON)
+	walls(12, G + 1, 14, 20, G + 1, 20, BETON); fill(15, G + 1, 14, 17, G + 1, 14, 0)
+	fill(13, G + 1, 18, 19, G + 1, 19, SCHR); put(16, G + 1, 17, SCHR)
+	for q: Vector2i in [Vector2i(13, 15), Vector2i(19, 15), Vector2i(13, 19), Vector2i(19, 19)]: fill(q.x, G + 1, q.y, q.x, G + 4, q.y, STAHL)
+	for i in range(9, 31, 3): put(i, G + 1, 30, ABSP); put(30, G + 1, i, ABSP)
+	_heap(26, 25, 3, KIES); put(24, G + 1, 12, KISTE); fill(25, G + 1, 16, 27, G + 2, 17, STAHL)
+
+func _tv_tower() -> void:
+	fill(9, G, 9, 31, G, 31, GEHW)
+	for x in range(-6, 7):
+		for z in range(-6, 7):
+			var d := Vector2(x, z).length()
+			if d < 6.2: put(19 + x, G, 19 + z, BETON)
+			for y in range(1, 18):
+				var r := 2.9 + maxf(0, 5 - y) * .6
+				if d >= r - 1.0 and d <= r: put(19 + x, G + y, 19 + z, BETON)
+	fill(19, G + 1, 22, 19, G + 2, 26, 0); fill(19, G + 1, 19, 19, G + 17, 19, GER)
+	for y in range(5, 17, 4): put(19, G + y, 21, NOT)
+	for i in range(10, 30, 4): put(i, G + 1, 29, ABSP)
+	fill(26, G + 1, 25, 28, G + 1, 26, STAHL); put(27, G + 1, 23, KISTE); _heap(27, 12, 2, KIES)
+
+func _houses(start := false) -> void:
 	for ix in 2:
 		for iz in 2:
 			var x := 9 + ix * 12; var z := 9 + iz * 12
-			_house(x, z, rng.randf() < .65)
+			_house(x, z, rng.randf() < .65 or (start and ix + iz == 0), start and ix + iz == 0)
 	for i in range(8, 32):
 		if at(i, G + 1, 20) == 0 and i % 12 != 0: put(i, G + 1, 20, LAUB)
 	_green(26)
 
-func _house(x: int, z: int, done: bool) -> void:
+func _house(x: int, z: int, done: bool, rita := false) -> void:
 	var w: int = pick(PUTZ) if done else pick([POR, ZIEG, DAEMM])
+	if rita: w = PUTZ[1]
 	var x1 := x + 8; var z1 := z + 8
 	fill(x, G, z, x1, G, z1, DIEL if done else BETON)
 	walls(x, G + 1, z, x1, G + 4, z1, w)

@@ -11,6 +11,8 @@ var _hp := 10
 var _flash_q := 0.0
 var _place := ""
 var _place_t := 0.0
+var _look_t := 0
+var _look := ""
 const S := 54.0
 
 func _ready() -> void:
@@ -23,6 +25,8 @@ func _ready() -> void:
 	Bus.health_changed.connect(func(v: int) -> void:
 		if v < _hp: _red = 1
 		_hp = v)
+	Bus.say.connect(say)
+	Bus.quest_event.connect(func(k: String, _n: int) -> void: if k.begins_with("ab_"): _digs += 1)
 	Bus.quest_changed.connect(func() -> void: _flash_q = 1.0)
 
 func gained(id: int, n: int) -> void:
@@ -36,7 +40,7 @@ func _process(dt: float) -> void:
 	for e: Array in gains: e[2] += dt
 	toasts = toasts.filter(func(e: Array) -> bool: return e[2] < 4.5)
 	gains = gains.filter(func(e: Array) -> bool: return e[2] < 2.6)
-	_red = maxf(0, _red - dt * 1.6); _name_t -= dt; _flash_q = maxf(0, _flash_q - dt * .7); _place_t -= dt
+	_red = maxf(0, _red - dt * 1.6); _name_t -= dt; _flash_q = maxf(0, _flash_q - dt * .7); _place_t -= dt; _ch_t -= dt; _say_t -= dt; _say_n = minf(_say.length(), _say_n + dt * 48)
 	if game.active:
 		var b := game.world.biome_name(game.player.pos())
 		if b != _place: _place = b; _place_t = 3.5
@@ -49,6 +53,7 @@ func _txt(f: Font, p: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALI
 func _draw() -> void:
 	if not game.active: return
 	var sz := size; var pl := game.player; var cx := sz.x * .5
+	if game.intro > 0: _card(sz); return
 	if _red > 0: draw_rect(Rect2(Vector2.ZERO, sz), Color(.85, .12, .05, _red * .3))
 	# Fadenkreuz
 	if game.playing():
@@ -66,13 +71,19 @@ func _draw() -> void:
 	var h := pl.held()
 	if h != _last: _last = h; _name_t = 2.4
 	var tip := _hint()
-	if tip != "": _txt(UI.body, Vector2(0, y0 - 46), tip, 17, UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, sz.x)
+	if _say_t > 0 and tip == "": pass
+	elif tip != "": _txt(UI.body, Vector2(0, y0 - 46), tip, 17, UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, sz.x)
 	elif h and _name_t > 0: _txt(UI.semi, Vector2(0, y0 - 46), DB.item_name(h), 22, Color(UI.PAPER, minf(1, _name_t * 2)), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
 	# Helme
 	for i in 5:
 		var v := clampi(pl.hp - i * 2, 0, 2); helm(Vector2(x0 + 14 + i * 29, y0 - 24), v)
 	if pl.coffee > 0: _txt(UI.semi, Vector2(x0 + S * 9, y0 - 16), "Koffein %d s" % int(pl.coffee), 17, UI.YELLOW, HORIZONTAL_ALIGNMENT_RIGHT, 32 + 0)
-	_clock(sz); _compass(cx); _quest(sz)
+	_clock(sz); _compass(cx); _quest(sz); _marker(sz); _dialog(sz)
+	if _ch_t > 0:
+		var ca := minf(1, minf(_ch_t, (5 - _ch_t) * 3)); draw_rect(Rect2(0, sz.y * .3 - 62, sz.x, 128), Color(UI.INK, .72 * ca))
+		_txt(UI.semi, Vector2(0, sz.y * .3 - 22), _ch[0], 26, Color(UI.YELLOW, ca), HORIZONTAL_ALIGNMENT_CENTER, sz.x); _txt(UI.bold, Vector2(0, sz.y * .3 + 38), _ch[1], 58, Color(UI.PAPER, ca), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
+	if pl.riding is Vehicle:
+		draw_style_box(UI.box(Color(UI.INK, .82), 9), Rect2(sz.x - 176, 68, 160, 44)); draw_string(UI.bold, Vector2(sz.x - 164, 99), "%d km/h" % int(absf(pl.riding.speed) * 5), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.PAPER)
 	# Meldungen
 	for i in toasts.size():
 		var e: Array = toasts[i]; var a := minf(1, minf(e[2] * 6, (4.5 - e[2]) * 2))
@@ -86,7 +97,7 @@ func _draw() -> void:
 		var g: Array = gains[i]; var a := minf(1, (2.6 - g[2]) * 2); var y := sz.y - 110 - (gains.size() - i) * 34
 		draw_texture_rect(DB.icons[g[0]], Rect2(sz.x - 52, y - 22, 30, 30), false, Color(1, 1, 1, a))
 		_txt(UI.semi, Vector2(sz.x - 360, y), "%s  +%d" % [DB.item_name(g[0]), g[1]], 19, Color(UI.PAPER, a), HORIZONTAL_ALIGNMENT_RIGHT, 300)
-	if _place_t > 0: _txt(UI.bold, Vector2(0, sz.y * .3), _place, 46, Color(UI.PAPER, minf(1, minf(_place_t, (3.5 - _place_t) * 2))), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
+	if _place_t > 0 and _ch_t <= 0: _txt(UI.bold, Vector2(0, sz.y * .3), _place, 46, Color(UI.PAPER, minf(1, minf(_place_t, (3.5 - _place_t) * 2))), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
 
 static func slot(c: Control, r: Rect2, s: Array) -> void:
 	if s[0] == 0: return
@@ -129,23 +140,113 @@ func _compass(cx: float) -> void:
 	var dist := Vector2(to.x, to.z).length()
 	if dist > 24: _txt(UI.semi, Vector2(hx - 40, 62), "%d m" % int(dist), 15, UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 80)
 
-func _quest(sz: Vector2) -> void:
-	var q := game.quests.current()
+func _wrap(t: String, f: Font, sz: int, w: float) -> float: return f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, w, sz).y
+
+## Auftrag mit Etappe und Schritten. Der aktuelle Schritt ist hervorgehoben
+func _quest(_sz: Vector2) -> void:
+	var qs := game.quests; var q := qs.current(); var w := 336.0
 	if q.is_empty(): return
-	var w := 306.0; var r := Rect2(16, 16, w, 108)
-	draw_style_box(UI.box(UI.PAPER, 6), r)
-	draw_style_box(UI.box(UI.BLUE.lerp(UI.YELLOW, _flash_q), 6), Rect2(16, 16, w, 32)); draw_rect(Rect2(16, 40, w, 8), UI.BLUE.lerp(UI.YELLOW, _flash_q))
-	draw_string(UI.bold, Vector2(28, 39), "%s" % q.title, HORIZONTAL_ALIGNMENT_LEFT, w - 24, 21, UI.PAPER)
-	draw_multiline_string(UI.body, Vector2(28, 68), q.text, HORIZONTAL_ALIGNMENT_LEFT, w - 24, 15, 2, UI.INK)
-	var k := clampf(float(game.quests.progress) / q.n, 0, 1)
-	draw_style_box(UI.box(Color("d9d5c8"), 4), Rect2(28, 106, w - 74, 8))
-	if k > 0: draw_style_box(UI.box(UI.ORANGE, 4), Rect2(28, 106, maxf(8, (w - 74) * k), 8))
-	draw_string(UI.semi, Vector2(16 + w - 60, 116), "%d/%d" % [mini(game.quests.progress, q.n), q.n], HORIZONTAL_ALIGNMENT_RIGHT, 50, 16, UI.INK)
+	var now := qs.step(); var hs: Array[float] = []; var h := 62.0
+	for s: Array in q.steps:
+		var t := maxf(24, _wrap(s[0], UI.body, 16, w - 92) + 6); hs.append(t); h += t
+	var src := ""
+	if not now.is_empty() and now[1].begins_with("mat:"): src = DB.items[DB.id(now[1].substr(4))].src
+	if src != "": h += _wrap(src, UI.body, 14, w - 56) + 6
+	draw_style_box(UI.box(UI.PAPER, 6), Rect2(16, 16, w, h))
+	var hc := UI.BLUE.lerp(UI.YELLOW, _flash_q)
+	draw_style_box(UI.box(hc, 6), Rect2(16, 16, w, 48)); draw_rect(Rect2(16, 56, w, 8), hc)
+	draw_string(UI.semi, Vector2(28, 33), "Etappe %d von 4: %s" % [q.ch + 1, Quests.CHAPTERS[q.ch]], HORIZONTAL_ALIGNMENT_LEFT, w - 24, 15, Color(UI.PAPER, .85))
+	draw_string(UI.bold, Vector2(28, 55), q.title, HORIZONTAL_ALIGNMENT_LEFT, w - 24, 23, UI.PAPER)
+	var y := 72.0
+	for i in q.steps.size():
+		var s: Array = q.steps[i]; var st := qs.state(s); var ok := st[0] >= st[1]; var cur: bool = s == now
+		if cur: draw_style_box(UI.box(Color("ffe9b0"), 5), Rect2(20, y - 3, w - 8, hs[i] - 1 + ((_wrap(src, UI.body, 14, w - 56) + 6) if src != "" else 0.0)))
+		var c := Vector2(35, y + 10)
+		draw_circle(c, 8, Color("3a9a5b") if ok else UI.ORANGE if cur else Color("c9c5b8"))
+		if ok: draw_polyline(PackedVector2Array([c + Vector2(-4, 0), c + Vector2(-1, 3.5), c + Vector2(4.5, -3.5)]), UI.PAPER, 2.4)
+		draw_multiline_string(UI.body, Vector2(50, y + 16), s[0], HORIZONTAL_ALIGNMENT_LEFT, w - 92, 16, -1, Color(UI.INK, .5) if ok and not cur else UI.INK)
+		if st[1] > 1: draw_string(UI.bold, Vector2(16 + w - 62, y + 16), "%d %%" % st[0] if s[1] == "site" else "%d/%d" % [st[0], st[1]], HORIZONTAL_ALIGNMENT_RIGHT, 52, 17, Color("2b8a57") if ok else UI.ORANGE.darkened(.15))
+		y += hs[i]
+		if cur and src != "":
+			draw_multiline_string(UI.body, Vector2(50, y + 10), src, HORIZONTAL_ALIGNMENT_LEFT, w - 56, 14, -1, Color("7a5a12")); y += _wrap(src, UI.body, 14, w - 56) + 6
+
+## Wegweiser: Pfeil über dem Ziel, am Bildrand wenn es außerhalb liegt
+func _marker(sz: Vector2) -> void:
+	var m := game.quests.mark
+	if m == Vector3.INF or not game.playing(): return
+	var cam := game.player.cam; var d := game.player.pos().distance_to(m); var behind := cam.is_position_behind(m)
+	var p := cam.unproject_position(m); var c := sz * .5
+	if behind: p = c - (p - c); if p.distance_to(c) < 1: p = c + Vector2(0, 1)
+	var r := Rect2(70, 110, sz.x - 140, sz.y - 270); var out := behind or not r.has_point(p)
+	if out:
+		var v := (p - c).normalized()
+		if behind and absf(v.x) < .3: v = Vector2(signf(v.x + .001), .2).normalized()
+		var k := minf((r.size.x * .5) / maxf(absf(v.x), .001), (r.size.y * .5) / maxf(absf(v.y), .001)); p = r.get_center() + v * k
+		var n := v.orthogonal(); draw_colored_polygon(PackedVector2Array([p + v * 34, p + v * 20 + n * 11, p + v * 20 - n * 11]), UI.YELLOW)
+	elif d < 2.6: return
+	var b := 0.0 if out else sin(Time.get_ticks_msec() * .005) * 4; p.y += b
+	draw_circle(p, 18, Color(UI.INK, .85)); draw_arc(p, 18, 0, TAU, 28, UI.YELLOW, 3, true)
+	if not out: draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -5), p + Vector2(8, -5), p + Vector2(0, 8)]), UI.YELLOW)
+	else: draw_circle(p, 5, UI.YELLOW)
+	_txt(UI.bold, p + Vector2(-50, 38), "%d m" % int(d), 18, UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 100)
+
+## Kopf mit Frisur oder Helm
+func face(at: Vector2, l: Dictionary, k: float) -> void:
+	var hel: bool = l.get("helmet", "") != ""
+	draw_style_box(UI.box(Color(l.shirt), int(8 * k)), Rect2(at + Vector2(-26, 24) * k, Vector2(52, 20) * k))
+	draw_style_box(UI.box(Color(l.hair), int(12 * k)), Rect2(at + Vector2(-21, -22) * k, Vector2(42, 44) * k))
+	draw_style_box(UI.box(Color(l.skin), int(9 * k)), Rect2(at + Vector2(-17, -16) * k, Vector2(34, 40) * k))
+	var blink := 1.0 if fmod(Time.get_ticks_msec() * .001, 3.4) > .14 else .15
+	for x: float in [-7.0, 7.0]: draw_rect(Rect2(at + Vector2(x - 2.5, 1 - 4 * blink) * k, Vector2(5, 8 * blink) * k), UI.INK)
+	var open := absf(sin(Time.get_ticks_msec() * .014)) * 5 if _say_n < _say.length() else 0.0
+	draw_style_box(UI.box(Color("8a3b30"), int(2 * k)), Rect2(at + Vector2(-6, 13) * k, Vector2(12, 3 + open) * k))
+	if hel: draw_style_box(UI.box(Color(l.helmet), int(12 * k)), Rect2(at + Vector2(-21, -28) * k, Vector2(42, 22) * k)); draw_rect(Rect2(at + Vector2(-24, -10) * k, Vector2(48, 5) * k), Color(l.helmet).darkened(.15))
+
+var _who := ""
+var _say := ""
+var _say_n := 0.0
+var _say_t := 0.0
+var _say_look := {}
+var _ch := ["", ""]
+var _ch_t := 0.0
+func say(who: String, t: String, l: Dictionary) -> void: _who = who; _say = t; _say_n = 0; _say_t = 5.0 + t.length() * .055; _say_look = l
+func chapter(a: String, b: String) -> void: _ch = [a, b]; _ch_t = 5.0; Sfx.play("fanfare", .5)
+
+func _dialog(sz: Vector2) -> void:
+	if _say_t <= 0: return
+	var a := minf(1, _say_t * 2); var w := minf(620, sz.x - 60); var tw := w - 118
+	var h := maxf(92, _wrap(_say, UI.body, 18, tw) + 48); var r := Rect2(sz.x * .5 - w * .5, sz.y - 158 - h, w, h)
+	draw_style_box(UI.box(Color(UI.INK, .92 * a), 10), r)
+	if a > .6: face(r.position + Vector2(52, h * .5 - 6), _say_look, 1.0)
+	draw_string(UI.bold, r.position + Vector2(100, 28), _who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UI.YELLOW, a))
+	draw_multiline_string(UI.body, r.position + Vector2(100, 52), _say.substr(0, int(_say_n)), HORIZONTAL_ALIGNMENT_LEFT, tw, 18, -1, Color(UI.PAPER, a))
+
+const CARDS: Array[Array] = [
+	["Willkommen auf der Baustelle", "Ein Konzern wollte hier eine ganze Stadt bauen und ging mittendrin pleite. Die Leute sind geblieben. Der grüne Container ist ab heute dein Zuhause."],
+	["Dein Ziel: der Fernsehturm", "Von hier kommt nachts der alte Schichtplan. Dann fahren die Baumaschinen los und reißen alles ein. Bau den Turm fertig, dann übernimmst du die Bauleitung und die Stadt erwacht."],
+	["So kommst du hin", "Vier Etappen: ankommen, Ritas Haus fertig bauen, Strom in die Straße bringen, den Turm vollenden. Oben links steht immer, was dran ist. Das gelbe Licht zeigt dir den Weg."]]
+func _card(sz: Vector2) -> void:
+	var c: Array = CARDS[game.intro - 1]; var w := minf(680, sz.x - 60); var h := _wrap(c[1], UI.body, 21, w - 64) + 138
+	var r := Rect2(sz.x * .5 - w * .5, sz.y - h - 46, w, h)
+	draw_style_box(UI.box(Color(UI.INK, .93), 12), r)
+	draw_string(UI.bold, r.position + Vector2(32, 54), c[0], HORIZONTAL_ALIGNMENT_LEFT, w - 64, 38, UI.PAPER)
+	draw_multiline_string(UI.body, r.position + Vector2(32, 90), c[1], HORIZONTAL_ALIGNMENT_LEFT, w - 64, 21, -1, UI.PAPER)
+	for i in 3: draw_circle(r.position + Vector2(40 + i * 20, h - 28), 6, UI.YELLOW if i == game.intro - 1 else Color(1, 1, 1, .25))
+	draw_string(UI.semi, r.position + Vector2(0, h - 20), "Klick oder Leertaste: weiter" if game.intro < 3 else "Klick oder Leertaste: loslegen", HORIZONTAL_ALIGNMENT_RIGHT, w - 32, 20, UI.YELLOW)
 
 func _hint() -> String:
 	var pl := game.player
 	if not game.playing(): return ""
+	if pl.riding is Vehicle: return "WASD fahren, Leertaste bremsen, X aussteigen" if game.quests.count.get("einsteigen", 0) < 4 or absf(pl.riding.speed) < .3 else ""
 	if pl.riding: return "WASD fahren, Umschalt Gas, Leertaste absteigen"
+	if _look_t <= 0:
+		_look_t = 6
+		var far := 4.2 if pl.hit.is_empty() else minf(4.2, pl.hit.t); _look = ""
+		var who := game.people.hit(pl.eye(), pl.look(), far); var car := game.traffic.hit(pl.eye(), pl.look(), far)
+		if who: _look = "Rechtsklick: mit %s sprechen" % who.who
+		elif car and not car.ai: _look = "Rechtsklick: %s fahren" % car.title() if pl.inv.count(DB.id("schluessel_" + car.color)) > 0 else "%s, abgeschlossen. Dir fehlt der Schlüssel" % car.title()
+	_look_t -= 1
+	if _look != "": return _look
 	if pl.held_key() == "scanner": return pl.ghost.hint()
 	var h := pl.hit
 	if h.is_empty(): return ""
@@ -153,9 +254,16 @@ func _hint() -> String:
 	match k:
 		"kiste": return "Rechtsklick: Werkzeugkiste öffnen"
 		"werkbank": return "Rechtsklick: an der Werkbank bauen"
+		"bett": return "Rechtsklick: schlafen (ab dem Abend)"
+		"schild":
+			if game.sites.sign_at(h.pos) != "": return "Rechtsklick: Material einbauen" if game.quests.current().has("site") else "Hier entsteht etwas Großes. Folge erst deinem Auftrag"
 		"schalter", "schalter_an": return "Rechtsklick: umschalten"
 		"generator": return "Rechtsklick mit Benzinkanister: auftanken"
 		"kuehlschrank", "waschmaschine", "automat", "schaltschrank", "server": return "%s: abbauen zerlegt das Gerät" % DB.blocks[h.id].name
 		"geruest", "kranstahl": return "Leertaste halten: hochklettern"
 	if pl.held_key() == "betonsack": return "Rechtsklick: Beton in die Schalung gießen"
+	if pl.held_key() == "hackmodul": return "Rechtsklick auf eine Baumaschine: hacken"
+	if pl.held() and DB.is_block(pl.held()) and game.world.placed.size() < 5: return "Rechtsklick: %s setzen" % DB.item_name(pl.held())
+	if _digs < 6: return "Linke Maustaste gedrückt halten: abbauen"
 	return ""
+var _digs := 0

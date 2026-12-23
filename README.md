@@ -6,6 +6,8 @@
 
 3D-Aufbauspiel in Godot 4.8. Ein Konzern wollte die ganze Welt bebauen und ging pleite. Du baust sie fertig.
 
+**Ziel:** Vom Fernsehturm kommt nachts der alte Schichtplan für die Baumaschinen. Wer ihn fertig baut, übernimmt die Bauleitung. Vier Etappen führen dahin: ankommen, das erste Haus, Strom für die Straße, der Turm.
+
 ## Starten
 Projektordner in Godot 4.8 öffnen, F5. Web-Export: Voreinstellung „Web“ schreibt nach `docs/`, das ist die
 GitHub-Pages-Seite. Danach macht
@@ -17,7 +19,11 @@ GitHub-Pages-Seite. Danach macht
 - `scripts/world.gd`, `mesher.gd`, `lighting.gd`: Blockwelt, Netze, Licht
 - `scripts/concrete.gd`, `power.gd`, `module_tool.gd`: Beton, Strom, Fertigteile
 - `scripts/machine.gd`, `machines.gd`: Walze, Bagger, Drohne
-- `scripts/quests.gd`: Bauaufträge
-- `tests/spiel.tscn`: spielt die Abläufe automatisch durch (`-- --test` anhängen)
+- `scripts/quests.gd`: Etappen, Aufträge, Wegweiser, Ritas Texte
+- `scripts/sites.gd`: Bauplätze mit blauem Bauplan und Materialliste
+- `scripts/people.gd`, `person.gd`: Passanten, Gespräche, Gefallen
+- `scripts/vehicle.gd`, `traffic.gd`: Autos, Schlüssel, Verkehr
+- `tests/weg.tscn`: läuft die ganze Geschichte ab, zweite Hälfte mit `-- --test teil2`
+- `tests/spiel.tscn`: prüft die einzelnen Systeme (`-- --test` anhängen)
 
 Texturen, Icons und Klänge sind selbst erzeugt. Schriften: Barlow (OFL).

@@ -34,7 +34,7 @@ func _free(v: Vector3i) -> bool:
 	return (id == 0 or (DB.solid[id] == 0 and DB.kind[id] == DB.K_CROSS)) and not v in pour
 
 func start(cells: Array[Vector3i]) -> void:
-	pour.append_array(cells); batch += cells.size()
+	pour.append_array(cells); batch += cells.size(); Bus.quest_event.emit("gegossen", cells.size())
 
 func _process(dt: float) -> void:
 	_t += dt

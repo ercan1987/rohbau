@@ -57,7 +57,7 @@ func _grid_input(e: InputEvent) -> void:
 		for i in 36: if _r(i).has_point(e.position): hover = i
 		if hover >= 0 and game.player.inv.slots[hover][0]:
 			var it: Dictionary = DB.items[game.player.inv.slots[hover][0]]
-			info.text = "%s\n%s" % [it.name, it.info]
+			info.text = "%s\n%s%s" % [it.name, it.info, (" · " if it.info != "" else "") + "Woher: " + it.src if it.get("src", "") != "" else ""]
 	if e is InputEventMouseButton and e.pressed and hover >= 0:
 		var s: Array = game.player.inv.slots[hover]
 		if e.button_index == MOUSE_BUTTON_LEFT:
@@ -102,6 +102,12 @@ func _recipes() -> void:
 	for c: String in CATS:
 		var b := UI.button(c, UI.ORANGE if c == cat else Color("2a3642"), 16); b.pressed.connect(func() -> void: cat = c; refresh()); cr.add_child(b)
 	if not bench: screen.add_child(UI.label("Mehr geht direkt neben einer Werkbank.", 15, Color("9fb0bf")))
+	var pin: Array = game.quests.current().get("craft", [])
+	if pin.size() and cat == "Alle":
+		screen.add_child(UI.label("Für deinen Auftrag", 20, UI.YELLOW, UI.bold))
+		for k: String in pin:
+			for r: Dictionary in DB.recipes: if r.out == k: screen.add_child(_recipe(r, bench, true))
+		screen.add_child(UI.label("Alle Baupläne", 20, UI.PAPER, UI.bold))
 	var ok: Array = []; var no: Array = []; var locked := 0
 	for r: Dictionary in DB.recipes:
 		if cat != "Alle" and r.cat != cat: continue
@@ -112,16 +118,22 @@ func _recipes() -> void:
 	if locked: 
 		var l := UI.label("%d Baupläne sind noch unbekannt. Zerlege Geräte, um sie zu lernen." % locked, 15, Color("9fb0bf")); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; screen.add_child(l)
 
-func _recipe(r: Dictionary, bench: bool) -> Control:
+func _recipe(r: Dictionary, bench: bool, pinned := false) -> Control:
 	var id := DB.id(r.out); var can := game.player.inv.can_craft(r, bench)
 	var b := Button.new(); b.custom_minimum_size = Vector2(0, 62); b.disabled = not can; b.focus_mode = Control.FOCUS_NONE
 	for st: Array in [["normal", Color("24405a")], ["hover", Color("2f5679")], ["pressed", Color("1b3146")], ["disabled", Color("1a222b")]]: b.add_theme_stylebox_override(st[0], UI.box(st[1], 9))
+	if pinned:
+		for st: String in ["normal", "hover", "pressed", "disabled"]:
+			var bx := b.get_theme_stylebox(st).duplicate() as StyleBoxFlat; bx.set_border_width_all(2); bx.border_color = UI.YELLOW; b.add_theme_stylebox_override(st, bx)
+	var why := ""
+	if not can: why = "unbekannter Bauplan, zerlege Geräte" if not game.player.inv.is_known(r) else "nur an der Werkbank" if r.bench and not bench else ""
 	b.tooltip_text = DB.items[id].info
 	b.pressed.connect(func() -> void: Sfx.play("fertig", .5); game.player.inv.craft(r))
 	b.draw.connect(func() -> void:
 		var a := 1.0 if can else .5
 		b.draw_texture_rect(DB.icons[id], Rect2(8, 7, 48, 48), false, Color(1, 1, 1, a))
 		b.draw_string(UI.semi, Vector2(66, 26), "%s%s" % [DB.item_name(id), "  ×%d" % int(r.n) if r.n > 1 else ""], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UI.PAPER, a))
+		if why != "": b.draw_string(UI.semi, Vector2(0, 26), why, HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 12, 15, Color("ffb59d"))
 		var x := 66.0
 		for k: String in r.inp:
 			var iid := DB.id(k); var have := game.player.inv.count(iid); var need := int(r.inp[k])
@@ -132,16 +144,22 @@ func _recipe(r: Dictionary, bench: bool) -> Control:
 	return b
 
 func _quests() -> void:
-	for i in Quests.LIST.size():
-		var q := Quests.LIST[i]; var done := i < game.quests.idx; var cur := i == game.quests.idx
-		if i > game.quests.idx + 1: break
-		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PAPER if cur else Color("1a222b"), 9, 12)); screen.add_child(p)
+	var g := UI.label("Dein Ziel: Bau den Fernsehturm fertig und übernimm die Bauleitung.", 19, UI.YELLOW, UI.semi); g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; screen.add_child(g)
+	var qs := game.quests; var cur := qs.current()
+	for c in 4:
+		var state := 1 if not cur.is_empty() and cur.ch == c else 2 if cur.is_empty() or cur.ch > c else 0
+		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PAPER if state == 1 else Color("1a222b"), 9, 12)); screen.add_child(p)
 		var v := VBoxContainer.new(); p.add_child(v)
-		v.add_child(UI.label(q.title + ("  erledigt" if done else "" if cur else "  danach"), 21, UI.BLUE if cur else Color("8fe0a4") if done else UI.GREY, UI.bold))
-		if cur:
-			var l := UI.label(q.text, 16, UI.INK); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
-			v.add_child(UI.label("Fortschritt %d von %d" % [game.quests.progress, q.n], 16, UI.ORANGE.darkened(.2), UI.semi))
-	if game.quests.idx >= Quests.LIST.size(): screen.add_child(UI.label("Alle Aufträge erledigt. Ab jetzt bestimmst du den Bauplan.", 17))
+		v.add_child(UI.label("%d. %s%s" % [c + 1, Quests.CHAPTERS[c], "  geschafft" if state == 2 else ""], 21, UI.BLUE if state == 1 else Color("8fe0a4") if state == 2 else UI.GREY, UI.bold))
+		if state != 1: continue
+		for i in Quests.LIST.size():
+			var q := Quests.LIST[i]
+			if q.ch != c: continue
+			v.add_child(UI.label(("Fertig: " if i < qs.idx else "Jetzt: " if i == qs.idx else "Danach: ") + q.title, 17, Color("2b8a57") if i < qs.idx else UI.INK if i == qs.idx else UI.GREY))
+			if i == qs.idx:
+				for s: Array in q.steps:
+					var st := qs.state(s); var l := UI.label("   %s%s" % [s[0], "  (%d/%d)" % [st[0], st[1]] if st[1] > 1 else "  (erledigt)" if st[0] >= st[1] else ""], 15, Color("4c5865")); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
+	screen.add_child(UI.label("Gefallen erledigt: %d   Bauplätze fertig: %d von 5" % [qs.count.get("gefallen", 0), game.sites.done.size()], 16, Color("cfd9e2")))
 
 func _devices() -> void:
 	var pw := game.power; var n := {"gen": 0, "lamp": 0, "on": 0}
