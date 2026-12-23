@@ -68,6 +68,17 @@ func nearest(id: int, from: Vector3, ymin := 1) -> Vector3:
 				i = p.blocks.find(id, i + 1)
 	return at
 
+## Freie Sicht zwischen zwei Punkten? Glas, Gerüst und Laub lassen Blicke durch
+func sees(a: Vector3, b: Vector3) -> bool:
+	var d := b - a; var n := maxi(1, ceili(d.length() / .4)); var st := d / n; var p := a; var lc := Vector3i(0, -99, 0)
+	for i in n - 1:
+		p += st
+		var c := Vector3i(floori(p.x), floori(p.y), floori(p.z))
+		if c == lc: continue
+		lc = c
+		if DB.opaque[gb(c.x, c.y, c.z)] == 1: return false
+	return true
+
 func gv(v: Vector3i) -> int: return gb(v.x, v.y, v.z)
 func is_loaded(x: int, z: int) -> bool: return plot_at(x, z) != null
 func solid(x: int, y: int, z: int) -> bool: return DB.solid[gb(x, y, z)] == 1

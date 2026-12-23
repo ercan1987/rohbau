@@ -12,6 +12,7 @@ var body := {"pos": Vector3.ZERO, "vel": Vector3.ZERO, "on_floor": false, "hit_w
 var yaw := 0.0
 var hacked := false
 var stay := false
+var cop := false
 var asleep := false
 var rider: Player = null
 var loot := 0
@@ -39,6 +40,7 @@ static func make(k: String, g: Main, p: Vector3) -> Machine:
 
 func _ready() -> void:
 	add_child(root)
+	if cop: Toon.swap = {"e8632c": "24509c", "f08a4b": "f7f5ee", "3b424c": "24509c", "2a87a8": "f7f5ee"}
 	position = body.pos
 	var W := "f7f5ee"; var D := "2f343c"
 	match kind:
@@ -64,6 +66,7 @@ func _ready() -> void:
 			for q: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 				spin.append(Toon.node([["b", Vector3.ZERO, Vector3(.5, .015, .06), "c9d3d8"]], mat, root, Vector3(q.x * .39, .38, q.y * .39)))
 			root.add_child(cargo); cargo.position = Vector3(0, -.2, 0); cargo.scale = Vector3.ONE * .45
+	Toon.swap = {}
 
 var eye_nodes: Array[MeshInstance3D] = []
 func _eyes(at: Array, r: float) -> void:
@@ -77,7 +80,7 @@ func _physics_process(dt: float) -> void:
 	var dist := p.distance_to(pp)
 	if dist > 95 and not hacked: queue_free(); return
 	if not game.world.is_loaded(floori(p.x), floori(p.z)): return
-	asleep = not hacked and (not game.sky.is_night or game.quests.finished())
+	asleep = not hacked and not cop and (not game.sky.is_night or game.quests.finished())
 	_act -= dt; _light_t -= dt
 	var want := Vector3.ZERO; var fast := 1.0
 	if rider: pass
@@ -85,6 +88,19 @@ func _physics_process(dt: float) -> void:
 	elif hacked:
 		if not stay and dist > 4.5: want = pp - p; fast = 1.5 if dist > 9 else 1.0
 		if kind == "drohne": _give_gift(dt)
+	elif cop:
+		var g: Vector3 = game.police.goal()
+		if kind == "drohne": want = g + Vector3(sin(_t * .4) * 5, 10, cos(_t * .4) * 5) - p
+		else:
+			want = g - p
+			if body.hit_wall and _act < 0:
+				# Polizeibagger gräbt sich zum Versteck durch
+				_act = .9; var f := want; f.y = 0; f = f.normalized()
+				for o: float in [-.6, .6]:
+					var c := Vector3i((p + f * 1.5 + f.cross(Vector3.UP) * o + Vector3(0, .3, 0)).floor())
+					for y in 3:
+						var q := c + Vector3i(0, y, 0); var id := game.world.gv(q)
+						if id and DB.blocks[id].hard >= 0 and DB.blocks[id].hard < 6: game.world.set_block(q, 0); game.fx.chips(Vector3(q) + Vector3.ONE * .5, id, 8); Sfx.at("weg_stein", Vector3(q), .9)
 	else:
 		match kind:
 			"walze": if dist < 34: want = pp - p
@@ -92,7 +108,7 @@ func _physics_process(dt: float) -> void:
 			"drohne": want = _drone(pp, dist)
 	if kind == "drohne": _fly(want, fast, dt)
 	elif not rider: _roll(want, fast, dt)
-	if not hacked and not asleep and not rider and dist < 1.75 + (.2 if kind == "walze" else 0.0) and kind != "drohne" and absf(p.y - pp.y) < 1.8 and pl.riding == null:
+	if not hacked and not cop and not asleep and not rider and dist < 1.75 + (.2 if kind == "walze" else 0.0) and kind != "drohne" and absf(p.y - pp.y) < 1.8 and pl.riding == null:
 		pl.hurt(2, p)
 	_view(dt)
 
@@ -107,7 +123,7 @@ func _roll(want: Vector3, fast: float, dt: float) -> void:
 		yaw = rotate_toward(yaw, ty, dt * (1.5 if kind == "walze" else 2.2))
 		sp = STATS[kind].speed * fast * clampf(cos(angle_difference(yaw, ty)) + .25, .1, 1)
 		var f := Vector3(-sin(yaw), 0, -cos(yaw))
-		if not hacked:
+		if not hacked and not cop:
 			# Bodenmaschinen meiden Lampenlicht
 			var ahead := body.pos + f * 1.6 + Vector3(0, .5, 0) as Vector3
 			if w.light_at(ahead).y > .5 and w.light_at(ahead).y >= w.light_at(body.pos + Vector3(0, .5, 0)).y:

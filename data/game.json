@@ -1792,6 +1792,131 @@
    "climb": false,
    "boxes": [],
    "src": ""
+  },
+  {
+   "id": 71,
+   "key": "kamera",
+   "name": "Überwachungskamera",
+   "tex": [
+    "graublech",
+    "kamera",
+    "kamera",
+    "graublech"
+   ],
+   "kind": "cube",
+   "hard": 0.8,
+   "lvl": 0,
+   "cls": "",
+   "drop": "platine",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Sieht 14 Meter weit. Kaputt sieht sie nichts mehr",
+   "climb": false,
+   "boxes": [],
+   "src": ""
+  },
+  {
+   "id": 72,
+   "key": "geldkoffer",
+   "name": "Geldkoffer",
+   "tex": [
+    "koffer_oben",
+    "koffer",
+    "koffer",
+    "koffer_oben"
+   ],
+   "kind": "cube",
+   "hard": 1.0,
+   "lvl": 0,
+   "cls": "",
+   "drop": "beute",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Der Lohn, den der Konzern nie ausgezahlt hat",
+   "climb": false,
+   "boxes": [],
+   "src": ""
+  },
+  {
+   "id": 73,
+   "key": "spind",
+   "name": "Kleiderspind",
+   "tex": [
+    "dunkelblech",
+    "spind",
+    "spind",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "spind",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Rechtsklick: umziehen",
+   "climb": false,
+   "boxes": [],
+   "src": ""
+  },
+  {
+   "id": 74,
+   "key": "marmor",
+   "name": "Marmor",
+   "tex": [
+    "marmor",
+    "marmor",
+    "marmor",
+    "marmor"
+   ],
+   "kind": "cube",
+   "hard": 3,
+   "lvl": 0,
+   "cls": "hammer",
+   "drop": "marmor",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "stein",
+   "info": "",
+   "climb": false,
+   "boxes": [],
+   "src": ""
+  },
+  {
+   "id": 75,
+   "key": "tresen",
+   "name": "Tresen",
+   "tex": [
+    "dielen",
+    "tresen",
+    "tresen",
+    "dielen"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "cls": "",
+   "drop": "tresen",
+   "n": 1,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "",
+   "climb": false,
+   "boxes": [],
+   "src": ""
   }
  ],
  "items": [
@@ -1947,7 +2072,7 @@
    "tool": null,
    "speed": 1.0,
    "lvl": 0,
-   "src": "In Werkzeugkisten"
+   "src": "In Werkzeugkisten oder bei Manni"
   },
   {
    "id": 270,
@@ -2014,6 +2139,28 @@
    "speed": 1.0,
    "lvl": 0,
    "src": "Leute helfen"
+  },
+  {
+   "id": 276,
+   "key": "dietrich",
+   "name": "Dietrich",
+   "info": "Rechtsklick auf ein abgeschlossenes Auto. Hält, bis er abbricht",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "src": "Aus Altmetall oder bei Manni"
+  },
+  {
+   "id": 277,
+   "key": "beute",
+   "name": "Lohngelder",
+   "info": "Gehört den Leuten hier. Bring es zu Rita",
+   "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "src": "Im Tresor der Konzernbank"
   }
  ],
  "recipes": [
@@ -2078,6 +2225,26 @@
     "bretter": 1
    },
    "bench": false,
+   "unlock": "",
+   "cat": "Bauen"
+  },
+  {
+   "out": "dietrich",
+   "n": 3,
+   "inp": {
+    "altmetall": 1
+   },
+   "bench": false,
+   "unlock": "",
+   "cat": "Werkzeug"
+  },
+  {
+   "out": "spind",
+   "n": 1,
+   "inp": {
+    "blech": 3
+   },
+   "bench": true,
    "unlock": "",
    "cat": "Bauen"
   },
@@ -2489,6 +2656,12 @@
   "laterne_an",
   "mast",
   "bett_oben",
-  "bett"
+  "bett",
+  "kamera",
+  "koffer_oben",
+  "koffer",
+  "spind",
+  "marmor",
+  "tresen"
  ]
 }

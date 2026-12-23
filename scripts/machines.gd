@@ -21,7 +21,7 @@ func _process(dt: float) -> void:
 	_t = randf_range(9, 16)
 	var foes := 0
 	for m: Machine in all():
-		if not m.hacked: foes += 1
+		if not m.hacked and not m.cop: foes += 1
 	if foes >= (0 if game.quests.finished() else mini(MAX, night_no)): return
 	var pp := game.player.pos()
 	for i in 14:
@@ -44,7 +44,7 @@ func spawn(k: String, p: Vector3) -> Machine:
 func nearest_prey(pp: Vector3) -> Vector3:
 	var best := Vector3.INF
 	for m: Machine in all():
-		if not m.hacked and m.body.pos.distance_to(pp) < best.distance_to(pp): best = m.body.pos + Vector3(0, 2.2, 0)
+		if not m.hacked and not m.cop and m.body.pos.distance_to(pp) < best.distance_to(pp): best = m.body.pos + Vector3(0, 2.2, 0)
 	if best == Vector3.INF:
 		var at := Vector3(29.5, 41.1, 22.5)
 		if at.distance_to(pp) < 70 and game.world.is_loaded(29, 21): spawn("walze", at)

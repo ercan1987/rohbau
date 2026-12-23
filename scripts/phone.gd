@@ -25,10 +25,10 @@ func _ready() -> void:
 	grid.draw.connect(_draw_grid); grid.gui_input.connect(_grid_input); grid.mouse_exited.connect(func() -> void: hover = -1; grid.queue_redraw())
 	info = UI.label("", 16, Color("4c5865")); info.custom_minimum_size = Vector2(C * 9, 66); info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lv.add_child(info)
 	var ph := PanelContainer.new(); var ps := UI.box(Color("10161d"), 30, 14); ps.set_border_width_all(3); ps.border_color = Color("39434e"); ph.add_theme_stylebox_override("panel", ps); row.add_child(ph)
-	var pv := VBoxContainer.new(); pv.custom_minimum_size = Vector2(430, 560); pv.add_theme_constant_override("separation", 10); ph.add_child(pv)
+	var pv := VBoxContainer.new(); pv.custom_minimum_size = Vector2(520, 560); pv.add_theme_constant_override("separation", 10); ph.add_child(pv)
 	var tb := HBoxContainer.new(); tb.add_theme_constant_override("separation", 6); pv.add_child(tb)
-	for i in 3:
-		var b := UI.button(["Aufträge", "Baupläne", "Geräte"][i], UI.BLUE, 20); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: tab = i; refresh()); tb.add_child(b); tabs.append(b)
+	for i in 6:
+		var b := UI.button(["Ziel", "Bauen", "Geräte", "Jobs", "Manni", "Feed"][i], UI.BLUE, 17); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: tab = i; refresh()); tb.add_child(b); tabs.append(b)
 	scroll = ScrollContainer.new(); scroll.size_flags_vertical = SIZE_EXPAND_FILL; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; pv.add_child(scroll)
 	screen = VBoxContainer.new(); screen.size_flags_horizontal = SIZE_EXPAND_FILL; screen.add_theme_constant_override("separation", 6); scroll.add_child(screen)
 	Bus.inventory_changed.connect(func() -> void: if visible: refresh())
@@ -86,13 +86,16 @@ func _process(_d: float) -> void:
 
 func refresh() -> void:
 	grid.queue_redraw()
-	for i in 3: tabs[i].modulate = Color.WHITE if i == tab else Color(.55, .6, .68)
+	for i in 6: tabs[i].modulate = Color.WHITE if i == tab else Color(.55, .6, .68)
 	var keep := scroll.scroll_vertical
 	for c in screen.get_children(): screen.remove_child(c); c.queue_free()
 	match tab:
 		0: _quests()
 		1: _recipes()
 		2: _devices()
+		3: _jobs()
+		4: _manni()
+		5: _feed()
 	await get_tree().process_frame
 	scroll.scroll_vertical = keep
 
@@ -146,7 +149,7 @@ func _recipe(r: Dictionary, bench: bool, pinned := false) -> Control:
 func _quests() -> void:
 	var g := UI.label("Dein Ziel: Bau den Fernsehturm fertig und übernimm die Bauleitung.", 19, UI.YELLOW, UI.semi); g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; screen.add_child(g)
 	var qs := game.quests; var cur := qs.current()
-	for c in 4:
+	for c in 5:
 		var state := 1 if not cur.is_empty() and cur.ch == c else 2 if cur.is_empty() or cur.ch > c else 0
 		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(UI.PAPER if state == 1 else Color("1a222b"), 9, 12)); screen.add_child(p)
 		var v := VBoxContainer.new(); p.add_child(v)
@@ -160,6 +163,59 @@ func _quests() -> void:
 				for s: Array in q.steps:
 					var st := qs.state(s); var l := UI.label("   %s%s" % [s[0], "  (%d/%d)" % [st[0], st[1]] if st[1] > 1 else "  (erledigt)" if st[0] >= st[1] else ""], 15, Color("4c5865")); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 	screen.add_child(UI.label("Gefallen erledigt: %d   Bauplätze fertig: %d von 5" % [qs.count.get("gefallen", 0), game.sites.done.size()], 16, Color("cfd9e2")))
+
+func _para(t: String, sz: int, col: Color) -> Label:
+	var l := UI.label(t, sz, col); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+func _card(col := Color("1a222b")) -> VBoxContainer:
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(col, 9, 12)); screen.add_child(p)
+	var v := VBoxContainer.new(); p.add_child(v)
+	return v
+
+func _jobs() -> void:
+	screen.add_child(UI.label("Dein Geld: %d €" % game.money, 22, Color("8fe0a4"), UI.bold))
+	var j := game.jobs
+	if j.cur != "":
+		var v := _card(UI.PAPER); v.add_child(UI.label("Läuft: " + str(Jobs.LIST[j.cur].title), 21, UI.BLUE, UI.bold)); v.add_child(_para(j.line, 16, UI.INK))
+		var b := UI.button("Abbrechen", Color("8d2114"), 17); b.pressed.connect(func() -> void: j.cancel(); refresh()); v.add_child(b)
+	for k: String in Jobs.LIST:
+		var e: Dictionary = Jobs.LIST[k]; var v := _card()
+		v.add_child(UI.label("%s  (%s)" % [e.title, e.by], 20, UI.PAPER, UI.bold)); v.add_child(_para(e.text, 15, Color("cfd9e2")))
+		var b := UI.button("Annehmen: " + str(e.pay), UI.ORANGE, 17); b.disabled = j.cur != ""; v.add_child(b)
+		b.pressed.connect(func() -> void:
+			j.start(k)
+			if j.cur != "": game.close_phone()
+			else: refresh())
+
+func _manni() -> void:
+	screen.add_child(UI.label("Dein Geld: %d €" % game.money, 22, Color("8fe0a4"), UI.bold))
+	if game.player.pos().distance_to(Jobs.MANNI) > 9:
+		screen.add_child(_para("Mannis Werkstatt ist der orange Punkt auf deiner Karte. Am Tresen kaufst und verkaufst du. Fährst du mit einem Auto hinein, lackiert er es um: Danach erkennt dich die Polizei nicht mehr. Kosten: 50 €, das erste Mal gratis.", 17, UI.PAPER)); return
+	screen.add_child(UI.label("Kaufen", 20, UI.YELLOW, UI.bold))
+	for e: Array in Jobs.SHOP: _shop_row(DB.id(e[0]), "%s%s" % [DB.item_name(DB.id(e[0])), " ×%d" % e[1] if e[1] > 1 else ""], "%d €" % e[2], game.money >= e[2], func() -> void: game.jobs.buy(e); refresh())
+	for i in Player.OUTFITS.size():
+		if i in game.player.owned: continue
+		var o := Player.OUTFITS[i]; _shop_row(73, "Outfit: " + str(o.name), "%d €" % o.price, game.money >= o.price, func() -> void: game.money -= o.price; game.player.owned.append(i); game.player.dress(i); Sfx.play("kasse"); refresh())
+	screen.add_child(UI.label("Verkaufen", 20, UI.YELLOW, UI.bold))
+	for k: String in Jobs.SELL:
+		var n := game.player.inv.count(DB.id(k))
+		if n > 0: _shop_row(DB.id(k), "%d × %s" % [n, DB.item_name(DB.id(k))], "+%d €" % (n * Jobs.SELL[k]), true, func() -> void: game.jobs.sell(k); refresh())
+
+func _shop_row(id: int, t: String, price: String, can: bool, f: Callable) -> void:
+	var b := Button.new(); b.custom_minimum_size = Vector2(0, 50); b.disabled = not can; b.focus_mode = Control.FOCUS_NONE
+	for st: Array in [["normal", Color("24405a")], ["hover", Color("2f5679")], ["pressed", Color("1b3146")], ["disabled", Color("1a222b")]]: b.add_theme_stylebox_override(st[0], UI.box(st[1], 9))
+	b.pressed.connect(f); screen.add_child(b)
+	b.draw.connect(func() -> void:
+		var a := 1.0 if can else .5
+		b.draw_texture_rect(DB.icons[id], Rect2(8, 5, 40, 40), false, Color(1, 1, 1, a)); b.draw_string(UI.semi, Vector2(58, 32), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(UI.PAPER, a))
+		b.draw_string(UI.bold, Vector2(0, 32), price, HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 14, 20, Color("8fe0a4") if can else Color("ff9d85")))
+
+func _feed() -> void:
+	screen.add_child(UI.label("Baustellen-Feed", 22, UI.YELLOW, UI.bold))
+	if game.feed.is_empty(): screen.add_child(_para("Noch nichts los. Mach etwas, worüber die Leute reden.", 16, Color("9fb0bf")))
+	for i in range(game.feed.size() - 1, -1, -1):
+		var e: Array = game.feed[i]; var v := _card(); v.add_child(UI.label(e[0], 18, Color("7fd8f0"), UI.bold)); v.add_child(_para(e[1], 16, UI.PAPER)); v.add_child(UI.label("%d Leuten gefällt das, %s" % [e[2], e[3]], 13, UI.GREY))
 
 func _devices() -> void:
 	var pw := game.power; var n := {"gen": 0, "lamp": 0, "on": 0}

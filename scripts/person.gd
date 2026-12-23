@@ -27,6 +27,10 @@ var _stuck := 0.0
 var _hop := 0.0
 var _greet := randf_range(3, 12)
 var _smooth := 0.0
+var calling := -1.0          # telefoniert gerade mit der Polizei
+var _tip := []
+var home := Vector3.ZERO
+var stuck := 0.0
 var speed := randf_range(1.2, 1.9)
 
 static func make(g: Main, p: Vector3, n: String, worker: bool, style := {}) -> Person:
@@ -49,6 +53,13 @@ func _ready() -> void:
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED; bubble.font = UI.semi; bubble.font_size = 44; bubble.outline_size = 14; bubble.pixel_size = .0052; bubble.position.y = 2.15; bubble.modulate = UI.PAPER; bubble.outline_modulate = UI.INK; bubble.no_depth_test = false; bubble.width = 620; bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; bubble.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; bubble.offset = Vector2(0, 30)
 	add_child(bubble); _idle_bubble()
 
+func call_police(what: String, sev: int, sec := 6.0) -> void: calling = sec; _tip = [what, sev]; goal = Vector3.INF
+
+## Beine und Arme zum Tempo bewegen
+func pose(sp: float) -> void:
+	var sw := sin(_t * (4.0 + sp * 2.4)) * clampf(sp * .4, 0, .85)
+	legs[0].rotation.x = sw; legs[1].rotation.x = -sw; arms[0].rotation.x = -sw * .8; arms[1].rotation.x = sw * .8
+
 func _idle_bubble() -> void:
 	bubble.text = "!" if not favour.is_empty() else ""
 	bubble.font_size = 110 if not favour.is_empty() else 44; bubble.modulate = UI.YELLOW if not favour.is_empty() else UI.PAPER
@@ -64,7 +75,11 @@ func _physics_process(dt: float) -> void:
 		_bubble_t -= dt
 		if _bubble_t <= 0: _idle_bubble()
 	var v: Vector3 = body.vel; v.y = maxf(v.y - 22 * dt, -25); v.x = 0; v.z = 0
-	var watch := d < 4.0 and game.player.riding == null
+	var watch := d < 4.0 and game.player.riding == null and job != "cop"
+	if calling > 0:
+		calling -= dt; _bubble_t = .2; bubble.font_size = 44; bubble.modulate = Color("ff9d85"); bubble.text = "Polizei? Kommen Sie schnell! " + str(ceili(calling))
+		if calling <= 0:
+			calling = -1; game.police.report(_tip[0], _tip[1]); Bus.toast.emit("%s hat dich gemeldet" % who, "kamera")
 	# Autos ausweichen
 	for c: Vehicle in game.traffic.cars():
 		if absf(c.speed) > 2.5 and _hop <= 0:
@@ -75,7 +90,8 @@ func _physics_process(dt: float) -> void:
 	if _hop > 0:
 		_hop -= dt; var g := (goal - p); g.y = 0; v += g.normalized() * 5
 		if _hop <= 0: goal = Vector3.INF
-	elif watch:
+	elif job == "cop": v += game.police.walk(self, dt)
+	elif watch or calling > 0:
 		yaw = lerp_angle(yaw, atan2(-(pp.x - p.x), -(pp.z - p.z)), 1 - exp(-6 * dt))
 		_greet -= dt
 		if _greet < 0 and _bubble_t <= 0: _greet = randf_range(14, 30); shout(People.HELLO.pick_random() if not game.sky.is_night else "Ab nach Hause, die Maschinen kommen!", 2.6)
@@ -88,15 +104,15 @@ func _physics_process(dt: float) -> void:
 	body.vel = v
 	game.world.move_body(body, HW, H, dt, true)
 	_smooth = (_smooth + body.stepped) * exp(-10 * dt)
-	if job == "gehen" and not watch and _hop <= 0:
+	if job == "gehen" and not watch and _hop <= 0 and calling <= 0:
 		if body.hit_wall: _stuck += dt
 		else: _stuck = maxf(0, _stuck - dt)
 		if _stuck > 1.2: _stuck = 0; dir = dir ^ 1 if dir >= 0 else -1; goal = Vector3.INF
 	position = body.pos - Vector3(0, _smooth, 0)
 	rotation.y = yaw
 	var sp := Vector2(body.vel.x, body.vel.z).length()
-	var sw := sin(_t * (4.0 + sp * 2.4)) * clampf(sp * .4, 0, .85)
-	legs[0].rotation.x = sw; legs[1].rotation.x = -sw; arms[0].rotation.x = -sw * .8; arms[1].rotation.x = sw * .8
+	pose(sp)
+	if calling > 0: arms[1].rotation.x = 2.5
 	if job == "haemmern" and not watch: arms[1].rotation.x = 1.5 + sin(_t * 7) * .7
 	if _bubble_t > 0 and watch: arms[1].rotation.x = 2.6 + sin(_t * 9) * .3
 	var li := game.world.light_at(position + Vector3(0, 1, 0)); mat.set_shader_parameter("lsky", li.x); mat.set_shader_parameter("lblk", li.y)

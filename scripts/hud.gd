@@ -36,11 +36,12 @@ func gained(id: int, n: int) -> void:
 	if gains.size() > 6: gains.pop_front()
 
 func _process(dt: float) -> void:
-	for e: Array in toasts: e[2] += dt
+	if _ch_t <= 0:
+		for e: Array in toasts: e[2] += dt
 	for e: Array in gains: e[2] += dt
 	toasts = toasts.filter(func(e: Array) -> bool: return e[2] < 4.5)
 	gains = gains.filter(func(e: Array) -> bool: return e[2] < 2.6)
-	_red = maxf(0, _red - dt * 1.6); _name_t -= dt; _flash_q = maxf(0, _flash_q - dt * .7); _place_t -= dt; _ch_t -= dt; _say_t -= dt; _say_n = minf(_say.length(), _say_n + dt * 48)
+	_red = maxf(0, _red - dt * 1.6); _name_t -= dt; _flash_q = maxf(0, _flash_q - dt * .7); _place_t -= dt; _ch_t -= dt; _say_t -= dt; _st_t -= dt; _say_n = minf(_say.length(), _say_n + dt * 48)
 	if game.active:
 		var b := game.world.biome_name(game.player.pos())
 		if b != _place: _place = b; _place_t = 3.5
@@ -78,23 +79,25 @@ func _draw() -> void:
 	for i in 5:
 		var v := clampi(pl.hp - i * 2, 0, 2); helm(Vector2(x0 + 14 + i * 29, y0 - 24), v)
 	if pl.coffee > 0: _txt(UI.semi, Vector2(x0 + S * 9, y0 - 16), "Koffein %d s" % int(pl.coffee), 17, UI.YELLOW, HORIZONTAL_ALIGNMENT_RIGHT, 32 + 0)
-	_clock(sz); _compass(cx); _quest(sz); _marker(sz); _dialog(sz)
+	_clock(sz); _compass(cx); _wanted(sz); _job(sz)
+	if _st_t > 0: _txt(UI.semi, Vector2(sz.x - 316, 136), _st + "  (R wechselt)", 19, Color(UI.PAPER, minf(1, _st_t)), HORIZONTAL_ALIGNMENT_RIGHT, 300)
+	_quest(sz); _marker(sz); _dialog(sz)
 	if _ch_t > 0:
 		var ca := minf(1, minf(_ch_t, (5 - _ch_t) * 3)); draw_rect(Rect2(0, sz.y * .3 - 62, sz.x, 128), Color(UI.INK, .72 * ca))
 		_txt(UI.semi, Vector2(0, sz.y * .3 - 22), _ch[0], 26, Color(UI.YELLOW, ca), HORIZONTAL_ALIGNMENT_CENTER, sz.x); _txt(UI.bold, Vector2(0, sz.y * .3 + 38), _ch[1], 58, Color(UI.PAPER, ca), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
 	if pl.riding is Vehicle:
 		draw_style_box(UI.box(Color(UI.INK, .82), 9), Rect2(sz.x - 176, 68, 160, 44)); draw_string(UI.bold, Vector2(sz.x - 164, 99), "%d km/h" % int(absf(pl.riding.speed) * 5), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.PAPER)
 	# Meldungen
-	for i in toasts.size():
+	for i in (0 if _ch_t > 0 else toasts.size()):
 		var e: Array = toasts[i]; var a := minf(1, minf(e[2] * 6, (4.5 - e[2]) * 2))
 		var w := UI.body.get_string_size(e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 66
-		var r := Rect2(cx - w * .5, 74 + i * 46 - (1 - a) * 12, w, 40)
+		var r := Rect2(cx - w * .5, 104 + i * 46 - (1 - a) * 12, w, 40)
 		draw_style_box(UI.box(Color(UI.INK, .88 * a), 8), r)
 		var ic: Texture2D = DB.icons.get(DB.id(e[1]))
 		if ic: draw_texture_rect(ic, Rect2(r.position + Vector2(9, 3), Vector2(34, 34)), false, Color(1, 1, 1, a))
 		draw_string(UI.body, r.position + Vector2(50, 26), e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(UI.PAPER, a))
 	for i in gains.size():
-		var g: Array = gains[i]; var a := minf(1, (2.6 - g[2]) * 2); var y := sz.y - 110 - (gains.size() - i) * 34
+		var g: Array = gains[i]; var a := minf(1, (2.6 - g[2]) * 2); var y := sz.y - 40 - (gains.size() - i) * 34 - (_say_h + 24 if _say_t > 0 else 0.0)
 		draw_texture_rect(DB.icons[g[0]], Rect2(sz.x - 52, y - 22, 30, 30), false, Color(1, 1, 1, a))
 		_txt(UI.semi, Vector2(sz.x - 360, y), "%s  +%d" % [DB.item_name(g[0]), g[1]], 19, Color(UI.PAPER, a), HORIZONTAL_ALIGNMENT_RIGHT, 300)
 	if _place_t > 0 and _ch_t <= 0: _txt(UI.bold, Vector2(0, sz.y * .3), _place, 46, Color(UI.PAPER, minf(1, minf(_place_t, (3.5 - _place_t) * 2))), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
@@ -147,7 +150,10 @@ func _quest(_sz: Vector2) -> void:
 	var qs := game.quests; var q := qs.current(); var w := 336.0
 	if q.is_empty(): return
 	var now := qs.step(); var hs: Array[float] = []; var h := 62.0
-	for s: Array in q.steps:
+	var list: Array = q.steps; var head := str(q.title)
+	if list.size() > 3:
+		var at := maxi(0, list.find(now)); head += "  (%d von %d)" % [at + 1, list.size()]; list = list.slice(at, at + 2)
+	for s: Array in list:
 		var t := maxf(24, _wrap(s[0], UI.body, 16, w - 92) + 6); hs.append(t); h += t
 	var src := ""
 	if not now.is_empty() and now[1].begins_with("mat:"): src = DB.items[DB.id(now[1].substr(4))].src
@@ -155,11 +161,11 @@ func _quest(_sz: Vector2) -> void:
 	draw_style_box(UI.box(UI.PAPER, 6), Rect2(16, 16, w, h))
 	var hc := UI.BLUE.lerp(UI.YELLOW, _flash_q)
 	draw_style_box(UI.box(hc, 6), Rect2(16, 16, w, 48)); draw_rect(Rect2(16, 56, w, 8), hc)
-	draw_string(UI.semi, Vector2(28, 33), "Etappe %d von 4: %s" % [q.ch + 1, Quests.CHAPTERS[q.ch]], HORIZONTAL_ALIGNMENT_LEFT, w - 24, 15, Color(UI.PAPER, .85))
-	draw_string(UI.bold, Vector2(28, 55), q.title, HORIZONTAL_ALIGNMENT_LEFT, w - 24, 23, UI.PAPER)
+	draw_string(UI.semi, Vector2(28, 33), "Etappe %d von 5: %s" % [q.ch + 1, Quests.CHAPTERS[q.ch]], HORIZONTAL_ALIGNMENT_LEFT, w - 24, 15, Color(UI.PAPER, .85))
+	draw_string(UI.bold, Vector2(28, 55), head, HORIZONTAL_ALIGNMENT_LEFT, w - 24, 23, UI.PAPER)
 	var y := 72.0
-	for i in q.steps.size():
-		var s: Array = q.steps[i]; var st := qs.state(s); var ok := st[0] >= st[1]; var cur: bool = s == now
+	for i in list.size():
+		var s: Array = list[i]; var st := qs.state(s); var ok := st[0] >= st[1]; var cur: bool = s == now
 		if cur: draw_style_box(UI.box(Color("ffe9b0"), 5), Rect2(20, y - 3, w - 8, hs[i] - 1 + ((_wrap(src, UI.body, 14, w - 56) + 6) if src != "" else 0.0)))
 		var c := Vector2(35, y + 10)
 		draw_circle(c, 8, Color("3a9a5b") if ok else UI.ORANGE if cur else Color("c9c5b8"))
@@ -172,7 +178,9 @@ func _quest(_sz: Vector2) -> void:
 
 ## Wegweiser: Pfeil über dem Ziel, am Bildrand wenn es außerhalb liegt
 func _marker(sz: Vector2) -> void:
-	var m := game.quests.mark
+	_mark_at(sz, game.quests.mark, UI.YELLOW); _mark_at(sz, game.jobs.mark, Color("4fb8ff"))
+
+func _mark_at(sz: Vector2, m: Vector3, col: Color) -> void:
 	if m == Vector3.INF or not game.playing(): return
 	var cam := game.player.cam; var d := game.player.pos().distance_to(m); var behind := cam.is_position_behind(m)
 	var p := cam.unproject_position(m); var c := sz * .5
@@ -182,12 +190,12 @@ func _marker(sz: Vector2) -> void:
 		var v := (p - c).normalized()
 		if behind and absf(v.x) < .3: v = Vector2(signf(v.x + .001), .2).normalized()
 		var k := minf((r.size.x * .5) / maxf(absf(v.x), .001), (r.size.y * .5) / maxf(absf(v.y), .001)); p = r.get_center() + v * k
-		var n := v.orthogonal(); draw_colored_polygon(PackedVector2Array([p + v * 34, p + v * 20 + n * 11, p + v * 20 - n * 11]), UI.YELLOW)
+		var n := v.orthogonal(); draw_colored_polygon(PackedVector2Array([p + v * 34, p + v * 20 + n * 11, p + v * 20 - n * 11]), col)
 	elif d < 2.6: return
 	var b := 0.0 if out else sin(Time.get_ticks_msec() * .005) * 4; p.y += b
-	draw_circle(p, 18, Color(UI.INK, .85)); draw_arc(p, 18, 0, TAU, 28, UI.YELLOW, 3, true)
-	if not out: draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -5), p + Vector2(8, -5), p + Vector2(0, 8)]), UI.YELLOW)
-	else: draw_circle(p, 5, UI.YELLOW)
+	draw_circle(p, 18, Color(UI.INK, .85)); draw_arc(p, 18, 0, TAU, 28, col, 3, true)
+	if not out: draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -5), p + Vector2(8, -5), p + Vector2(0, 8)]), col)
+	else: draw_circle(p, 5, col)
 	_txt(UI.bold, p + Vector2(-50, 38), "%d m" % int(d), 18, UI.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 100)
 
 ## Kopf mit Frisur oder Helm
@@ -207,6 +215,7 @@ var _say := ""
 var _say_n := 0.0
 var _say_t := 0.0
 var _say_look := {}
+var _say_h := 0.0
 var _ch := ["", ""]
 var _ch_t := 0.0
 func say(who: String, t: String, l: Dictionary) -> void: _who = who; _say = t; _say_n = 0; _say_t = 5.0 + t.length() * .055; _say_look = l
@@ -214,17 +223,17 @@ func chapter(a: String, b: String) -> void: _ch = [a, b]; _ch_t = 5.0; Sfx.play(
 
 func _dialog(sz: Vector2) -> void:
 	if _say_t <= 0: return
-	var a := minf(1, _say_t * 2); var w := minf(620, sz.x - 60); var tw := w - 118
-	var h := maxf(92, _wrap(_say, UI.body, 18, tw) + 48); var r := Rect2(sz.x * .5 - w * .5, sz.y - 158 - h, w, h)
+	var a := minf(1, _say_t * 2); var w := minf(392, sz.x * .5 - 300); var tw := w - 104
+	var h := maxf(92, _wrap(_say, UI.body, 17, tw) + 48); var r := Rect2(sz.x - w - 16, sz.y - 16 - h, w, h); _say_h = h
 	draw_style_box(UI.box(Color(UI.INK, .92 * a), 10), r)
-	if a > .6: face(r.position + Vector2(52, h * .5 - 6), _say_look, 1.0)
-	draw_string(UI.bold, r.position + Vector2(100, 28), _who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UI.YELLOW, a))
-	draw_multiline_string(UI.body, r.position + Vector2(100, 52), _say.substr(0, int(_say_n)), HORIZONTAL_ALIGNMENT_LEFT, tw, 18, -1, Color(UI.PAPER, a))
+	if a > .6: face(r.position + Vector2(46, minf(h * .5 - 6, 62)), _say_look, 1.0)
+	draw_string(UI.bold, r.position + Vector2(90, 28), _who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UI.YELLOW, a))
+	draw_multiline_string(UI.body, r.position + Vector2(90, 52), _say.substr(0, int(_say_n)), HORIZONTAL_ALIGNMENT_LEFT, tw, 17, -1, Color(UI.PAPER, a))
 
 const CARDS: Array[Array] = [
 	["Willkommen auf der Baustelle", "Ein Konzern wollte hier eine ganze Stadt bauen und ging mittendrin pleite. Die Leute sind geblieben. Der grüne Container ist ab heute dein Zuhause."],
 	["Dein Ziel: der Fernsehturm", "Von hier kommt nachts der alte Schichtplan. Dann fahren die Baumaschinen los und reißen alles ein. Bau den Turm fertig, dann übernimmst du die Bauleitung und die Stadt erwacht."],
-	["So kommst du hin", "Vier Etappen: ankommen, Ritas Haus fertig bauen, Strom in die Straße bringen, den Turm vollenden. Oben links steht immer, was dran ist. Das gelbe Licht zeigt dir den Weg."]]
+	["So kommst du hin", "Fünf Etappen: ankommen, Ritas Haus bauen, Strom in die Straße bringen, die Konzernbank knacken, den Turm vollenden. Oben links steht immer, was dran ist. Das gelbe Licht zeigt dir den Weg."]]
 func _card(sz: Vector2) -> void:
 	var c: Array = CARDS[game.intro - 1]; var w := minf(680, sz.x - 60); var h := _wrap(c[1], UI.body, 21, w - 64) + 138
 	var r := Rect2(sz.x * .5 - w * .5, sz.y - h - 46, w, h)
@@ -233,6 +242,46 @@ func _card(sz: Vector2) -> void:
 	draw_multiline_string(UI.body, r.position + Vector2(32, 90), c[1], HORIZONTAL_ALIGNMENT_LEFT, w - 64, 21, -1, UI.PAPER)
 	for i in 3: draw_circle(r.position + Vector2(40 + i * 20, h - 28), 6, UI.YELLOW if i == game.intro - 1 else Color(1, 1, 1, .25))
 	draw_string(UI.semi, r.position + Vector2(0, h - 20), "Klick oder Leertaste: weiter" if game.intro < 3 else "Klick oder Leertaste: loslegen", HORIZONTAL_ALIGNMENT_RIGHT, w - 32, 20, UI.YELLOW)
+
+var _st := ""
+var _st_t := 0.0
+func station(n: String) -> void: _st = n; _st_t = 4.0
+
+func _star(c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10: pts.append(c + Vector2.from_angle(-PI / 2 + i * PI / 5) * (r if i % 2 == 0 else r * .45))
+	draw_colored_polygon(pts, col)
+
+## Sterne, Steckbrief und Geld oben rechts
+func _wanted(sz: Vector2) -> void:
+	var y := 122.0 if game.player.riding is Vehicle else 70.0
+	_txt(UI.bold, Vector2(sz.x - 316, 46), "%d €" % game.money, 28, Color("8fe0a4"), HORIZONTAL_ALIGNMENT_RIGHT, 126)
+	var pol := game.police
+	if pol.alarm > 0: _txt(UI.bold, Vector2(0, sz.y * .24), "Stiller Alarm: %d" % ceili(pol.alarm), 34, Color("ff7a5c"), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
+	if pol.stars == 0: return
+	_st_t = 0
+	draw_style_box(UI.box(Color(UI.INK, .86), 9), Rect2(sz.x - 226, y, 210, 92))
+	var blink := pol.seen or fmod(Time.get_ticks_msec() * .004, 2) < 1.2
+	for i in 6: _star(Vector2(sz.x - 204 + i * 33, y + 22), 13, UI.YELLOW if i < pol.stars and blink else Color(1, 1, 1, .16))
+	var w: Array[String] = []
+	if pol.known_outfit >= 0: w.append(Player.OUTFITS[pol.known_outfit].name)
+	if pol.known_car != "": w.append(_car(pol.known_car))
+	draw_string(UI.semi, Vector2(sz.x - 216, y + 56), "Gesucht: " + (", ".join(w) if w.size() else "Unbekannt"), HORIZONTAL_ALIGNMENT_LEFT, 194, 15, UI.PAPER)
+	if pol.seen: draw_string(UI.bold, Vector2(sz.x - 216, y + 80), "Sie sehen dich!", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("ff7a5c"))
+	else:
+		draw_rect(Rect2(sz.x - 216, y + 68, 190, 10), Color(1, 1, 1, .14)); draw_rect(Rect2(sz.x - 216, y + 68, 190 * clampf(pol.unseen / pol.lose_time(), 0, 1), 10), Color("49b56d"))
+	if pol.arrest > .02:
+		var c := sz * .5; draw_arc(c, 34, -PI / 2, -PI / 2 + TAU * minf(pol.arrest, 1), 40, Color("3f8bff"), 7, true); _txt(UI.bold, c + Vector2(-100, 66), "Lauf!", 26, Color("ff7a5c"), HORIZONTAL_ALIGNMENT_CENTER, 200)
+
+func _car(s: String) -> String:
+	var a := s.split("_")
+	return ({"rot": "roter ", "blau": "blauer ", "gelb": "gelber ", "gruen": "grüner "}[a[0]] if a[1] != "polizei" else "") + str(Vehicle.KINDS[a[1]].name)
+
+## Laufender Job als blaue Zeile unter dem Kompass
+func _job(sz: Vector2) -> void:
+	if game.jobs.cur == "": return
+	var t: String = str(Jobs.LIST[game.jobs.cur].title) + ": " + game.jobs.line; var w := minf(UI.semi.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 28, 560)
+	draw_style_box(UI.box(Color("155a94"), 7), Rect2(sz.x * .5 - w * .5, 66, w, 30)); draw_string(UI.semi, Vector2(sz.x * .5 - w * .5 + 14, 87), t, HORIZONTAL_ALIGNMENT_LEFT, w - 28, 18, UI.PAPER)
 
 func _hint() -> String:
 	var pl := game.player
@@ -243,8 +292,9 @@ func _hint() -> String:
 		_look_t = 6
 		var far := 4.2 if pl.hit.is_empty() else minf(4.2, pl.hit.t); _look = ""
 		var who := game.people.hit(pl.eye(), pl.look(), far); var car := game.traffic.hit(pl.eye(), pl.look(), far)
-		if who: _look = "Rechtsklick: mit %s sprechen" % who.who
-		elif car and not car.ai: _look = "Rechtsklick: %s fahren" % car.title() if pl.inv.count(DB.id("schluessel_" + car.color)) > 0 else "%s, abgeschlossen. Dir fehlt der Schlüssel" % car.title()
+		if who: _look = "Rechtsklick: 50 € zustecken, damit %s auflegt" % who.who if who.calling > 0 else "Rechtsklick: mit %s sprechen" % who.who
+		elif car and car.ai: _look = "Rechtsklick: Fahrer rauswerfen, %s nehmen" % car.title()
+		elif car: _look = "Rechtsklick: %s fahren" % car.title() if car.rec.get("mine", false) or pl.inv.count(DB.id("schluessel_" + car.color)) > 0 else "Rechtsklick: Schloss knacken" if pl.inv.count(DB.id("dietrich")) > 0 else "%s, abgeschlossen. Schlüssel oder Dietrich nötig" % car.title()
 	_look_t -= 1
 	if _look != "": return _look
 	if pl.held_key() == "scanner": return pl.ghost.hint()
@@ -254,6 +304,7 @@ func _hint() -> String:
 	match k:
 		"kiste": return "Rechtsklick: Werkzeugkiste öffnen"
 		"werkbank": return "Rechtsklick: an der Werkbank bauen"
+		"spind": return "Rechtsklick: umziehen"
 		"bett": return "Rechtsklick: schlafen (ab dem Abend)"
 		"schild":
 			if game.sites.sign_at(h.pos) != "": return "Rechtsklick: Material einbauen" if game.quests.current().has("site") else "Hier entsteht etwas Großes. Folge erst deinem Auftrag"

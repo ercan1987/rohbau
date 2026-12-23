@@ -80,6 +80,12 @@ b(68,"laterne_an","Straßenlaterne",["dunkelblech","laterne_an"],hard=1.2,drop="
 b(69,"pfosten","Laternenmast","mast",kind="model",hard=1,drop="altmetall",snd="metall",boxes=[[6,0,6,10,16,10]])
 b(70,"bett","Feldbett",["bett_oben","bett"],hard=.8,snd="holz",info="Nachts per Rechtsklick bis zum Morgen schlafen")
 
+b(71,"kamera","Überwachungskamera",["graublech","kamera"],hard=.8,drop="platine",snd="metall",info="Sieht 14 Meter weit. Kaputt sieht sie nichts mehr")
+b(72,"geldkoffer","Geldkoffer",["koffer_oben","koffer"],hard=1.0,drop="beute",n=1,snd="metall",info="Der Lohn, den der Konzern nie ausgezahlt hat")
+b(73,"spind","Kleiderspind",["dunkelblech","spind"],hard=1.2,snd="metall",info="Rechtsklick: umziehen")
+b(74,"marmor","Marmor","marmor",hard=3,cls="hammer")
+b(75,"tresen","Tresen",["dielen","tresen"],hard=1.2,snd="holz")
+
 I = []
 def it(key, name, info="", stack=99, tool=None, speed=1.0, lvl=0):
     I.append(dict(id=256+len(I), key=key, name=name, info=info, stack=stack, tool=tool, speed=speed, lvl=lvl))
@@ -105,6 +111,9 @@ it("schluessel_blau","Blauer Autoschlüssel","Öffnet und startet jeden blauen W
 it("schluessel_gelb","Gelber Autoschlüssel","Öffnet und startet jeden gelben Wagen",1)
 it("schluessel_gruen","Grüner Autoschlüssel","Öffnet und startet jeden grünen Wagen",1)
 
+it("dietrich","Dietrich","Rechtsklick auf ein abgeschlossenes Auto. Hält, bis er abbricht")
+it("beute","Lohngelder","Gehört den Leuten hier. Bring es zu Rita")
+
 R = []
 def r(out, n, inp, bench=False, unlock="", cat="Bauen"):
     R.append(dict(out=out, n=n, inp=inp, bench=bench, unlock=unlock, cat=cat))
@@ -112,6 +121,8 @@ r("bretter",4,{"stamm":1}); r("schrauben",4,{"altmetall":1},cat="Teile")
 r("werkbank",1,{"bretter":4,"schrauben":4},cat="Werkzeug")
 r("hammer",1,{"bretter":2,"altmetall":2},cat="Werkzeug")
 r("schalung",6,{"bretter":3,"schrauben":1}); r("geruest",8,{"altmetall":1,"bretter":1})
+r("dietrich",3,{"altmetall":1},cat="Werkzeug")
+r("spind",1,{"blech":3},True)
 r("kabel",6,{"kupferdraht":1},cat="Strom"); r("absperrung",2,{"bretter":1})
 r("betonsack",2,{"kies":3,"sand":2,"lehm":1},True); r("blech",3,{"altmetall":2},True,cat="Teile")
 r("glas",3,{"sand":3},True); r("ziegel",6,{"lehm":3},True); r("porenbeton",6,{"kies":1,"sand":2,"lehm":1},True)
@@ -138,7 +149,7 @@ for x in B:
 SRC = {"stamm":"Bäume abbauen","bretter":"Aus Baumstämmen","altmetall":"Metallnester im Boden, Rohre unter der Straße","schrauben":"Aus Altmetall","kupferdraht":"Kabelsalat im Boden","blech":"An der Werkbank aus Altmetall",
  "sand":"Heller Haufen neben deinem Container","kies":"Grauer Haufen neben deinem Container","lehm":"Rotbrauner Haufen hinter deinem Container","glas":"An der Werkbank aus Sand","beton":"Fertigbeton mischen, ein Sack zählt wie 8 Beton",
  "betonsack":"An der Werkbank aus Kies, Sand und Lehm","stahl":"An der Werkbank aus Altmetall oder mit dem Hammer aus Hallen","motor":"Kühlschrank oder Waschmaschine zerlegen","platine":"Kaffeeautomat oder Schaltschrank zerlegen",
- "strahler":"An der Werkbank aus Glas, Blech und Draht","richtkranz":"Aus Laub, Brettern und Blumen","laub":"Baumkronen abbauen","blume":"Wächst auf den Wiesen","hackmodul":"An der Werkbank aus Platine und Draht","quarzsplitter":"Quarzadern tief im Fels","benzin":"In Werkzeugkisten","schluessel_rot":"In deiner Werkzeugkiste","schluessel_blau":"Leute helfen","schluessel_gelb":"Leute helfen","schluessel_gruen":"Leute helfen"}
+ "strahler":"An der Werkbank aus Glas, Blech und Draht","richtkranz":"Aus Laub, Brettern und Blumen","laub":"Baumkronen abbauen","blume":"Wächst auf den Wiesen","hackmodul":"An der Werkbank aus Platine und Draht","quarzsplitter":"Quarzadern tief im Fels","benzin":"In Werkzeugkisten oder bei Manni","dietrich":"Aus Altmetall oder bei Manni","beute":"Im Tresor der Konzernbank","schluessel_rot":"In deiner Werkzeugkiste","schluessel_blau":"Leute helfen","schluessel_gelb":"Leute helfen","schluessel_gruen":"Leute helfen"}
 for x in B+I: x["src"]=SRC.get(x["key"],"")
 json.dump(dict(blocks=B,items=I,recipes=R,devices=DEV,tex=tex), open(OUT,"w"), ensure_ascii=False, indent=1)
 print(len(B),"Blöcke",len(I),"Items",len(R),"Rezepte",len(tex),"Texturen")

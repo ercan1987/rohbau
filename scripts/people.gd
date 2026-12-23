@@ -20,7 +20,10 @@ const FAVOURS: Array[Dictionary] = [
 	{"want": {"altmetall": 5}, "give": {"benzin": 2}, "ask": "Ich sammle Altmetall. 5 Stück gegen 2 Kanister Benzin?", "thx": "Guter Handel. Zwei Kanister für dich."}]
 var game: Main
 var rita: Person
+var manni: Person
 var crew: Array[Person] = []
+const MANNI_LOOK := {"skin": "f2c9a0", "hair": "8c8f94", "shirt": "2a73c4", "pants": "27313c", "helmet": ""}
+const COP_LOOK := {"shirt": "24509c", "pants": "1b2740", "helmet": "1b2f55"}
 var _t := 2.0
 var _crew_for := ""
 
@@ -37,10 +40,12 @@ func _process(dt: float) -> void:
 	var pp := game.player.pos()
 	if not is_instance_valid(rita) and game.world.is_loaded(14, 40):
 		rita = Person.make(game, Vector3(14.5, 41.02, 40.3), "Rita", true, RITA_LOOK); rita.job = "stehen"; rita.yaw = 0.0; add_child(rita)
+	if not is_instance_valid(manni) and game.world.is_loaded(-8, -17):
+		manni = Person.make(game, Jobs.MANNI, "Manni", false, MANNI_LOOK); manni.job = "stehen"; manni.yaw = 0.0; add_child(manni)
 	_crew()
 	var n := 0
 	for p: Person in all():
-		if p == rita or p in crew: continue
+		if p == rita or p == manni or p in crew or p.job != "gehen": continue
 		var d: float = p.body.pos.distance_to(pp)
 		if d > 62 or (game.sky.is_night and (d > 26 or not _seen(p.body.pos)) and n >= target_count()): p.queue_free()
 		else: n += 1
@@ -78,8 +83,10 @@ func next_goal(p: Person) -> Vector3:
 ## Zwei Arbeiter hämmern am aktuellen Bauplatz
 func _crew() -> void:
 	var s := game.sites.active()
-	if s == _crew_for and crew.all(func(c: Person) -> bool: return is_instance_valid(c)): return
-	for c in crew: if is_instance_valid(c): c.queue_free()
+	var fine := s == _crew_for
+	for i in crew.size(): if not is_instance_valid(crew[i]): fine = false
+	if fine: return
+	for i in crew.size(): if is_instance_valid(crew[i]): crew[i].queue_free()
 	crew.clear(); _crew_for = s
 	if s == "" or game.sky.is_night: _crew_for = ""; return
 	var at: Vector3i = Sites.SIGNS[Sites.SIGN_OF[s]]
@@ -98,11 +105,17 @@ func hit(from: Vector3, dir: Vector3, reach: float) -> Person:
 
 func talk(p: Person) -> void:
 	Sfx.play("hallo", .6, randf_range(.8, 1.3))
+	if p.job == "cop": Bus.say.emit("Polizei", "Weitergehen, hier gibt es nichts zu bauen.", p.look); return
+	if p == manni: game.open_phone(4); return
+	if p.calling > 0:
+		if game.money < 50: Bus.say.emit(p.who, "Ohne 50 € leg ich nicht auf!", p.look); return
+		game.money -= 50; p.calling = -1; p._idle_bubble(); Sfx.play("kasse"); Bus.say.emit(p.who, "Welches Auto? Ich hab gar nichts gesehen.", p.look); return
 	if p == rita: game.quests.rita_talk(); Bus.quest_event.emit("rita", 1); return
 	if p.favour.is_empty(): Bus.say.emit(p.who, TALK.pick_random(), p.look); return
 	var f := p.favour; var inv := game.player.inv
 	for k: String in f.want:
 		if inv.count(DB.id(k)) < f.want[k]: Bus.say.emit(p.who, f.ask, p.look); return
 	for k: String in f.want: inv.take(DB.id(k), f.want[k])
+	game.earn(25, "Trinkgeld"); game.post(p.who, "Es gibt noch nette Leute in dieser Stadt. Danke, Bauleitung!")
 	for k: String in f.give: game.fx.drop(p.body.pos + Vector3(0, 1, 0), DB.id(k), f.give[k])
 	Bus.say.emit(p.who, f.thx, p.look); p.favour = {}; p.shout("Danke!", 3); Sfx.play("auftrag", .7); Bus.quest_event.emit("gefallen", 1)

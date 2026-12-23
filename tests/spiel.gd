@@ -24,7 +24,7 @@ func _ready() -> void:
 	seed(5)
 	g = load("res://scenes/main.tscn").instantiate(); add_child(g); get_tree().root.size = Vector2i(1280, 720)
 	while g.world.pending() > 0: g.world.work(200000); await get_tree().process_frame
-	g.skip_intro = true; g.begin(); var pl := g.player; var inv := pl.inv
+	g.skip_intro = true; g.begin(); g.player.third = false; var pl := g.player; var inv := pl.inv
 	await wait(.5)
 	ok(pl.body.on_floor and absf(pl.pos().y - 41) < .05, "steht auf dem Boden y=%.2f" % pl.pos().y)
 	# in den Container laufen

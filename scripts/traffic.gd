@@ -48,7 +48,9 @@ func _process(dt: float) -> void:
 			add_child(v); nodes[id] = v
 	var n := 0
 	for c: Vehicle in cars():
-		if not c.ai: continue
+		if not c.ai or c.cop:
+			if c.cop and c.ai and game.police.stars == 0 and c.body.pos.distance_to(pp) > 50: c.queue_free()
+			continue
 		if c.body.pos.distance_to(pp) > 85 or c.body.pos.y < 38: c.queue_free()
 		else: n += 1
 	if n < (2 if game.sky.is_night else 5 + game.sites.done.size()): _spawn(pp)
@@ -74,11 +76,39 @@ func hit(from: Vector3, dir: Vector3, reach: float) -> Vehicle:
 		if h != null: reach = (inv * (from - m.body.pos)).distance_to(h); best = m
 	return best
 
+var _no := 0
+func remove_rec(v: Vehicle) -> void:
+	for id: String in recs.keys(): if nodes.get(id) == v: recs.erase(id); nodes.erase(id)
+
+## Fahrer raus, du rein
+func hijack(v: Vehicle) -> void:
+	v.ai = false; v.race = false; v.way.clear(); v.speed = 0
+	var was_cop := v.cop; v.cop = false
+	_no += 1; var id := "s%d_%d" % [_no, randi() % 100000]
+	recs[id] = {"kind": v.kind, "color": v.color, "pos": v.body.pos, "yaw": v.yaw, "mine": true}; v.rec = recs[id]; nodes[id] = v
+	for s: float in [-1.7, 1.7]:
+		var q: Vector3 = v.body.pos + Vector3(cos(v.yaw), 0, -sin(v.yaw)) * s + Vector3(0, .1, 0)
+		if game.world.box_hits(q, Person.HW, Person.H): continue
+		var p := Person.make(game, q, People.NAMES.pick_random(), was_cop, People.COP_LOOK if was_cop else {}); p.corner = Vector2i(floori(q.x / 32), floori(q.z / 32)); game.people.add_child(p)
+		if was_cop: p.job = "cop"; p.home = q
+		else: p.call_police("Autoraub", 1, 7)
+		break
+	v.repaint(v.color)
+	if was_cop: game.police.crime("Streifenwagen gestohlen", 2)
+	else: Bus.toast.emit("Der Fahrer ruft die Polizei! 50 € überzeugen ihn vielleicht", "kamera"); game.police.crime_seen_by_cops("Autoraub", 1)
+	game.player.mount(v); v.rider = game.player; Sfx.at("motor_an", v.body.pos, .8); Bus.quest_event.emit("einsteigen", 1); Bus.quest_event.emit("geklaut", 1)
+
+func hotwire(v: Vehicle) -> void:
+	v.rec["mine"] = true; v.rider = game.player; game.player.mount(v); Sfx.at("motor_an", v.body.pos, .8); Bus.quest_event.emit("einsteigen", 1); Bus.quest_event.emit("geklaut", 1)
+	game.police.crime("Autodiebstahl", 1, 9)
+
 func enter(v: Vehicle) -> void:
-	if v.ai: v.honk(); Bus.toast.emit("Der ist besetzt. Such dir einen geparkten Wagen", "schluessel_" + v.color); return
+	if v.ai: hijack(v); return
+	if v.rec.get("mine", false): v.rider = game.player; game.player.mount(v); Sfx.at("motor_an", v.body.pos, .8); Bus.quest_event.emit("einsteigen", 1); return
 	var key := "schluessel_" + v.color
+	if game.player.inv.count(DB.id(key)) == 0 and game.player.inv.count(DB.id("dietrich")) > 0: game.lock.start(v); return
 	if game.player.inv.count(DB.id(key)) == 0:
-		Sfx.at("klick", v.body.pos, 1); Bus.toast.emit("%s ist abgeschlossen. Du brauchst den %s" % [v.title(), DB.item_name(DB.id(key)).replace("Roter", "roten").replace("Blauer", "blauen").replace("Gelber", "gelben").replace("Grüner", "grünen")], key); return
+		Sfx.at("klick", v.body.pos, 1); Bus.toast.emit("%s ist abgeschlossen. Du brauchst einen Dietrich oder den %s" % [v.title(), DB.item_name(DB.id(key)).replace("Roter", "roten").replace("Blauer", "blauen").replace("Gelber", "gelben").replace("Grüner", "grünen")], key); return
 	v.rec["mine"] = true; v.rider = game.player; game.player.mount(v)
 	Sfx.at("motor_an", v.body.pos, .8); Bus.quest_event.emit("einsteigen", 1)
 

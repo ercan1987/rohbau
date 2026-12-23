@@ -6,7 +6,7 @@
 
 3D-Aufbauspiel in Godot 4.8. Ein Konzern wollte die ganze Welt bebauen und ging pleite. Du baust sie fertig.
 
-**Ziel:** Vom Fernsehturm kommt nachts der alte Schichtplan für die Baumaschinen. Wer ihn fertig baut, übernimmt die Bauleitung. Vier Etappen führen dahin: ankommen, das erste Haus, Strom für die Straße, der Turm.
+**Ziel:** Vom Fernsehturm kommt nachts der alte Schichtplan für die Baumaschinen. Wer ihn fertig baut, übernimmt die Bauleitung. Fünf Etappen führen dahin: ankommen, das erste Haus, Strom für die Straße, der Coup in der Konzernbank, der Turm.
 
 ## Starten
 Projektordner in Godot 4.8 öffnen, F5. Web-Export: Voreinstellung „Web“ schreibt nach `docs/`, das ist die
@@ -22,8 +22,13 @@ GitHub-Pages-Seite. Danach macht
 - `scripts/quests.gd`: Etappen, Aufträge, Wegweiser, Ritas Texte
 - `scripts/sites.gd`: Bauplätze mit blauem Bauplan und Materialliste
 - `scripts/people.gd`, `person.gd`: Passanten, Gespräche, Gefallen
-- `scripts/vehicle.gd`, `traffic.gd`: Autos, Schlüssel, Verkehr
+- `scripts/vehicle.gd`, `traffic.gd`: Autos, Schlüssel, Verkehr, Streifenwagen
+- `scripts/police.gd`: Fahndung mit sechs Sternen, Zeugen, Kameras, Steckbrief
+- `scripts/jobs.gd`, `lock.gd`: Handy-Jobs, Mannis Werkstatt, Schlösser knacken
+- `scripts/minimap.gd`: gedrehte Karte
+- `tools/make_radio.py`: erzeugt die Musik der Radiosender
 - `tests/weg.tscn`: läuft die ganze Geschichte ab, zweite Hälfte mit `-- --test teil2`
+- `tests/coup.tscn`: prüft Polizei, Jobs und Bank-Coup
 - `tests/spiel.tscn`: prüft die einzelnen Systeme (`-- --test` anhängen)
 
-Texturen, Icons und Klänge sind selbst erzeugt. Schriften: Barlow (OFL).
+Texturen, Icons, Klänge und Musik sind selbst erzeugt. Schriften: Barlow (OFL).

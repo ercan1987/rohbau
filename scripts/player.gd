@@ -18,6 +18,7 @@ var active := false
 var riding: Node3D = null      # Walze oder Auto
 var _chase := 0.0
 var _cam_d := 5.5
+var _foot_d := 0.0
 var cam := Camera3D.new()
 var hand := Node3D.new()
 var hand_mesh := MeshInstance3D.new()
@@ -40,6 +41,19 @@ var _hurt := 0.0
 var _shake := 0.0
 var _regen := 0.0
 var _hand_id := -1
+## Kleidung: Name, Hemd, Hose, Kopf (Helm oder Haare), Preis
+const OUTFITS: Array[Dictionary] = [
+	{"name": "Arbeitskluft", "shirt": "e8632c", "pants": "2f3e55", "helmet": "f2b01e", "hair": "6b4326", "price": 0},
+	{"name": "Freizeit", "shirt": "49b0b0", "pants": "4b4038", "helmet": "", "hair": "6b4326", "price": 0},
+	{"name": "Anzug", "shirt": "24272e", "pants": "24272e", "helmet": "", "hair": "2c2320", "price": 120},
+	{"name": "Strandhemd", "shirt": "ff6b8a", "pants": "f7f5ee", "helmet": "", "hair": "c98f45", "price": 60},
+	{"name": "Bauleiter", "shirt": "f7f5ee", "pants": "27313c", "helmet": "f7f5ee", "hair": "6b4326", "price": 90}]
+var outfit := 0
+var owned: Array = [0, 1]
+var third := true         # Verfolgerkamera zu Fuß
+var figure: Person
+var _carried := -1
+var _carry_node: MeshInstance3D
 var lamp := true          # Helmlampe erlaubt
 var _lamp_v := 0.0
 
@@ -55,9 +69,25 @@ func _ready() -> void:
 	target.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; target.top_level = true; target.visible = false
 	add_child(target)
 
+func style() -> Dictionary:
+	var o := OUTFITS[outfit]
+	return {"skin": "e0a878", "shirt": o.shirt, "pants": o.pants, "helmet": o.helmet, "hair": o.helmet if o.helmet != "" else o.hair}
+
+func dress(i: int) -> void:
+	outfit = i
+	if is_instance_valid(figure): figure.queue_free()
+	figure = Person.make(game, body.pos, "", false, style()); figure.job = "spieler"; add_child(figure)
+	figure.set_physics_process(false); figure.top_level = true; figure.bubble.visible = false
+
+func change_clothes() -> void:
+	var n: int = owned[(owned.find(outfit) + 1) % owned.size()]; dress(n); Sfx.play("setz_erde"); Bus.quest_event.emit("umgezogen", 1)
+	var pol := game.police
+	Bus.toast.emit("Umgezogen: %s" % OUTFITS[n].name + (". So erkennt dich keiner" if pol.stars > 0 and pol.known_outfit != n else ""), "spind")
+
 func held() -> int: return inv.slots[sel][0]
 func held_key() -> String: return DB.items[held()].key if held() > 0 else ""
-func eye() -> Vector3: return cam.global_position
+## Startpunkt für Zielen und Greifen, auch bei Verfolgerkamera auf Kopfhöhe
+func eye() -> Vector3: return cam.global_position + (look() * _foot_d if third and riding == null else Vector3.ZERO)
 func look() -> Vector3: return -cam.global_transform.basis.z
 func pos() -> Vector3: return body.pos
 
@@ -148,10 +178,12 @@ func _ride(dt: float) -> void:
 	if game.playing() and (Input.is_action_just_pressed("leave") or (riding is Vehicle and Input.is_action_just_pressed("use")) or (riding is Machine and Input.is_action_just_pressed("jump"))) or riding.hp <= 0: _place_cool = .4; dismount()
 
 func mount(v: Node3D) -> void:
+	Sfx.radio(v is Vehicle)
+	if v is Vehicle and Sfx.station > 0: game.hud.station(Sfx.STATIONS[Sfx.station][1])
 	riding = v; yaw = v.yaw; pitch = -.18; hand.visible = false; _place_cool = .5; _dig = 0
 
 func dismount() -> void:
-	var r := riding; riding = null; hand.visible = true
+	var r := riding; riding = null; hand.visible = true; Sfx.radio(false)
 	if is_instance_valid(r):
 		r.rider = null
 		for o: Vector3 in [Vector3(-1.5, .1, 0), Vector3(1.5, .1, 0), Vector3(0, .1, 2.6), Vector3(0, .1, -2.6), Vector3(0, 2.0, 0)].map(func(q: Vector3) -> Vector3: return q.rotated(Vector3.UP, r.yaw)):
@@ -169,6 +201,22 @@ func _view(dt: float) -> void:
 		if not h.is_empty(): want = maxf(1.2, h.t - .4)
 		_cam_d = lerpf(_cam_d, want, 1 - exp(-(20.0 if want < _cam_d else 4.0) * dt))
 		cam.position = up + back * _cam_d
+	elif third:
+		# Über die Schulter, rückt bei Wänden heran
+		var b := cam.global_transform.basis; var piv := Vector3(0, 1.62 - _step_smooth, 0); var off := b.x * .55 + b.z * 3.3
+		var o: Vector3 = body.pos + piv; var hh := world.ray(o, off.normalized(), off.length() + .3)
+		var k: float = 1.0 if hh.is_empty() else clampf((hh.t - .3) / off.length(), .02, 1.0)
+		_foot_d = lerpf(_foot_d, 3.3 * k, 1 - exp(-(25.0 if 3.3 * k < _foot_d else 6.0) * dt))
+		cam.position = piv + off * (_foot_d / 3.3)
+	var close: bool = not third or _foot_d < 1.0
+	if is_instance_valid(figure):
+		figure.visible = riding == null and not close; hand.visible = riding == null and close
+		figure.position = body.pos - Vector3(0, _step_smooth, 0); figure.rotation.y = lerp_angle(figure.rotation.y, yaw, 1 - exp(-14 * dt)); figure._t += dt
+		figure.pose(Vector2(body.vel.x, body.vel.z).length())
+		if _swing > 0: figure.arms[1].rotation.x = 1.5 + sin(_swing * PI) * .9
+		elif held(): figure.arms[1].rotation.x = .9
+		_carry()
+		var fl := world.light_at(body.pos + Vector3(0, 1, 0)); figure.mat.set_shader_parameter("lsky", fl.x); figure.mat.set_shader_parameter("lblk", fl.y)
 	var l := world.light_at(cam.global_position) if world else Vector2(1, 0)
 	var bright := maxf(l.x * (.45 if game.sky.is_night else 1.0), l.y)
 	_lamp_v = move_toward(_lamp_v, (1.0 if game.sky.is_night or bright < .3 else .55 if bright < .5 else 0.0) if lamp else 0.0, dt * 2.0)
@@ -182,6 +230,17 @@ func _view(dt: float) -> void:
 	if id == 0: hand.position += Vector3(.02, .15, -.04)
 	hand.rotation = Vector3(-s * .9, s * .25, 0)
 	if id and held_key() == "presslufthammer" and _dig > 0: hand.position += Vector3(randf() - .5, randf() - .5, 0) * .03
+
+## Gegenstand in der Hand der Figur
+func _carry() -> void:
+	if _carried == held() and is_instance_valid(_carry_node) and _carry_node.get_parent() == figure.arms[1]: return
+	_carried = held()
+	if is_instance_valid(_carry_node): _carry_node.queue_free()
+	_carry_node = MeshInstance3D.new(); figure.arms[1].add_child(_carry_node); _carry_node.position = Vector3(0, -.56, -.12)
+	if _carried == 0: return
+	if DB.is_block(_carried): _carry_node.mesh = Toon.block_mesh(_carried); _carry_node.material_override = hand_mat; _carry_node.scale = Vector3.ONE * .3; return
+	var parts := Toon.tool_parts(DB.items[_carried].key)
+	if parts.size(): _carry_node.mesh = Toon.mesh(parts); _carry_node.material_override = figure.mat; _carry_node.rotation = Vector3(-1.5, 0, 0)
 
 func _set_hand(id: int) -> void:
 	_hand_id = id
@@ -251,6 +310,8 @@ func break_block(p: Vector3i, id: int, drops: bool) -> void:
 	# Was darauf stand, fällt mit
 	var up := p + Vector3i.UP; var u := world.gv(up)
 	if u and DB.kind[u] == DB.K_CROSS and u != 58: break_block(up, u, drops)
+	if bl.key == "geldkoffer": game.vault_touched()
+	if bl.key == "schaltschrank" and Vector3(p).distance_to(Vector3(60, 41, 57)) < 4: game.power_cut = true; Bus.toast.emit("Der Alarm der Bank ist jetzt langsamer", "schaltschrank")
 	if not drops: return
 	var c := Vector3(p) + Vector3.ONE * .5
 	if DB.devices.has(bl.key):
@@ -297,6 +358,7 @@ func _use(fresh: bool) -> void:
 		match str(DB.blocks[id].key):
 			"kiste": world.set_block(p, 0, true, true); game.loot(p); Sfx.at("kiste", Vector3(p)); return
 			"werkbank": game.open_phone(1); return
+			"spind": change_clothes(); return
 			"bett": game.sleep(); return
 			"schild":
 				if game.sites.sign_at(p) != "": game.sites.deliver(); return

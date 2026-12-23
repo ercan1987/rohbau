@@ -505,6 +505,30 @@ def _mast():
 def _bett_oben(): return T("#2f7fb8",mid=.03).draw(lambda c:(rect(c,0,0,S,40,"#f7f5ee"),rect(c,10,6,108,28,"#ffffff",1,8),rect(c,0,40,S,8,"#1b5580"),[line(c,0,y,S,y,2,"#1b5580",.5) for y in(70,92,114)]))
 @tex
 def _bett(): return planks("#a86f38",4).draw(lambda c:(rect(c,0,0,S,48,"#2f7fb8"),rect(c,0,44,S,5,"#1b5580"),rect(c,0,80,S,48,"#000000",.45)))
+@tex
+def _kamera():
+    t=panel("#c9cfce"); t.draw(lambda c:(rect(c,18,36,92,48,"#2f343c",1,8),circ(c,44,60,20,"#11151b"),circ(c,44,60,13,"#2a5f8c"),circ(c,39,54,4,"#ffffff",.9))); return t.draw(lambda c:circ(c,94,48,6,"#ff4030"),1)
+@tex
+def _koffer():
+    def f(c): rect(c,0,0,S,8,"#1d3b2a"); rect(c,10,24,108,80,"#2f6b45",1,8); rect(c,10,60,108,5,"#1d3b2a"); circ(c,64,62,17,"#f2c14e"); c.set_source_rgb(*hexc("#7a5310")); c.set_line_width(5); c.arc(67,62,8,.8,5.5); c.stroke(); line(c,53,59,66,59,3.5,"#7a5310"); line(c,53,65,66,65,3.5,"#7a5310")
+    return panel("#3c4a45").draw(f)
+@tex
+def _koffer_oben(): return panel("#2f6b45").draw(lambda c:(rect(c,44,52,40,24,"#1d3b2a",1,8),rect(c,50,58,28,12,"#2f6b45",1,4)))
+@tex
+def _spind():
+    def f(c):
+        rect(c,62,4,4,120,"#1d3f58"); [rect(c,x+14,18+i*9,32,4,"#1d3f58") for x in(2,64) for i in range(4)]; rect(c,50,62,7,16,"#e9eef0",1,2); rect(c,71,62,7,16,"#e9eef0",1,2); rect(c,14,92,32,20,"#e8632c",1,3)
+    return panel("#3a7ca5").draw(f)
+@tex
+def _marmor():
+    t=T("#ece8e0",fine=.008,mid=.02,big=.03)
+    def f(c):
+        for _ in range(7):
+            x,y=random.random()*S,random.random()*S; dx,dy=random.uniform(30,70),random.uniform(-30,30); c.set_source_rgba(*hexc("#9a948c"),.45); c.set_line_width(random.uniform(1,2.6)); c.move_to(x,y); c.curve_to(x+dx*.3,y+dy*1.4,x+dx*.6,y-dy*.4,x+dx,y+dy); c.stroke()
+        rect(c,0,0,S,2,"#ffffff",.6); rect(c,0,125,S,3,"#8d877f",.6); rect(c,125,0,3,S,"#8d877f",.5)
+    return t.draw(f)
+@tex
+def _tresen(): return planks("#7a4a28",3).draw(lambda c:(rect(c,0,0,S,14,"#e9c12f"),rect(c,20,36,88,60,"#5a3519",1,4)))
 arr=[]
 for name in D["tex"]:
     random.seed(hash(name)%1 or len(name)*13); rng=np.random.default_rng(sum(map(ord,name))); arr.append(np.clip(X[name]().a,0,1))
@@ -560,7 +584,10 @@ def i_key(col):
         c.set_source_rgb(*hexc("#8c99a5")); c.set_line_width(6); c.arc(28,26,12,0,7); c.stroke()
         c.save(); c.translate(40,38); c.rotate(.78); rect(c,-2,-14,36,28,"#17212c",1,8); rect(c,1,-11,30,22,col,1,6); circ(c,16,0,6,"#ffffff",.85); rect(c,34,-4,30,8,"#c9d3d8",1,2); [rect(c,42+i*8,3,4,5,"#c9d3d8") for i in range(3)]; c.restore()
     return f
-IF=dict(schluessel_rot=i_key("#d8432f"),schluessel_blau=i_key("#2a73c4"),schluessel_gelb=i_key("#f2b11d"),schluessel_gruen=i_key("#3a9a5b"),hammer=i_hammer,schrauber=i_schrauber,presslufthammer=i_press,scanner=i_scanner,betonsack=i_sack,hackmodul=i_hack,altmetall=i_alt,schrauben=i_schr,kupferdraht=i_draht,blech=i_blech,quarzsplitter=i_quarz,motor=i_motor,platine=i_platine,benzin=i_benzin,ravioli=i_ravioli,kaffee=i_kaffee)
+def i_diet(c):
+    for x,y,a,col in((30,18,.5,"#8c99a5"),(52,16,.12,"#c9d3d8")): c.save(); c.translate(x,y); c.rotate(a-.5); rect(c,0,0,8,46,col,1,2); rect(c,0,0,18,7,col,1,2); rect(c,-4,40,16,32,"#e8632c",1,5); c.restore()
+def i_beute(c): c.set_source_rgb(*hexc("#cbb792")); c.move_to(34,26); c.curve_to(6,50,12,86,30,86); c.line_to(68,86); c.curve_to(86,86,90,50,62,26); c.fill(); rect(c,32,20,32,9,"#8a6b3f",1,4); circ(c,48,60,16,"#2f6b45"); c.set_source_rgb(*hexc("#f7f5ee")); c.set_line_width(4); c.arc(51,60,7,.8,5.5); c.stroke(); line(c,39,57,50,57,3,"#f7f5ee"); line(c,39,63,50,63,3,"#f7f5ee")
+IF=dict(dietrich=i_diet,beute=i_beute,schluessel_rot=i_key("#d8432f"),schluessel_blau=i_key("#2a73c4"),schluessel_gelb=i_key("#f2b11d"),schluessel_gruen=i_key("#3a9a5b"),hammer=i_hammer,schrauber=i_schrauber,presslufthammer=i_press,scanner=i_scanner,betonsack=i_sack,hackmodul=i_hack,altmetall=i_alt,schrauben=i_schr,kupferdraht=i_draht,blech=i_blech,quarzsplitter=i_quarz,motor=i_motor,platine=i_platine,benzin=i_benzin,ravioli=i_ravioli,kaffee=i_kaffee)
 ic=[]; keys=[]
 for b in D["blocks"]:
     k=b["kind"]

@@ -4,6 +4,7 @@ extends RefCounted
 ## Teil: ["b"|"c", Mitte, Größe, Farbe, Drehung(Grad), leuchtet]
 static var shader: Shader
 
+static var swap: Dictionary = {}      # Farbe -> Ersatz, für Polizeimaschinen
 static func mesh(parts: Array) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for p: Array in parts:
@@ -14,7 +15,7 @@ static func mesh(parts: Array) -> ArrayMesh:
 			var c := CylinderMesh.new(); c.top_radius = s.x * .5; c.bottom_radius = s.z * .5; c.height = s.y; c.radial_segments = 14; c.rings = 1; m = c
 		var a := m.get_mesh_arrays()
 		var rot := Basis.from_euler((p[4] if p.size() > 4 else Vector3.ZERO) * PI / 180.0)
-		var col := Color(p[3]); col.a = 0.0 if p.size() > 5 and p[5] else 1.0
+		var col := Color(swap.get(p[3], p[3])); col.a = 0.0 if p.size() > 5 and p[5] else 1.0
 		for i: int in a[Mesh.ARRAY_INDEX]:
 			st.set_color(col); st.set_normal(rot * a[Mesh.ARRAY_NORMAL][i]); st.add_vertex(rot * a[Mesh.ARRAY_VERTEX][i] + p[1])
 	return st.commit()

@@ -49,6 +49,7 @@ func h2(x: int, y: int, salt: int) -> float:
 func biome(k: Vector2i) -> String:
 	if absi(k.x) <= 1 and absi(k.y) <= 1:
 		return "stadt" if k.x == 1 else "gewerbe" if k.x == -1 else "siedlung" if k.y == 1 else "wild"
+	if k.x == 2 and absi(k.y) <= 1: return "stadt"
 	var r := Vector2i(floori((k.x + 1) / 3.0), floori((k.y + 1) / 3.0))
 	var v := h2(r.x, r.y, 11)
 	return "stadt" if v < .36 else "gewerbe" if v < .6 else "siedlung" if v < .8 else "wild"
@@ -80,6 +81,9 @@ func build(p: Plot) -> void:
 		elif p.key == Vector2i(0, 1): _houses(true)
 		elif p.key == Vector2i(-1, 1): _substation()
 		elif p.key == Vector2i(1, -1): _tv_tower()
+		elif p.key == Vector2i(-1, -1): _garage()
+		elif p.key == Vector2i(1, 1): _bank()
+		elif p.key == Vector2i(2, 0): _police()
 		elif p.key == Vector2i(0, -1): _pit()
 		elif bio == "stadt":
 			if v < .5: _tower(rng.randi_range(3, 7), rng.randf() < .55)
@@ -196,7 +200,7 @@ func _spawn() -> void:
 	fill(13, G, 15, 20, G, 18, DIEL)
 	fill(16, G + 1, 14, 17, G + 2, 14, 0)          # Tür zur Straße
 	put(19, G + 2, 14, GLAS); put(14, G + 2, 14, GLAS); put(12, G + 2, 16, GLAS); put(12, G + 2, 17, GLAS); put(21, G + 2, 17, GLAS)
-	put(20, G + 1, 18, KISTE); put(13, G + 1, 18, KUEHL); put(13, G + 1, 16, DB.id("bett")); put(16, G + 4, 16, NOT)
+	put(20, G + 1, 18, KISTE); put(13, G + 1, 18, KUEHL); put(13, G + 1, 16, DB.id("bett")); fill(20, G + 1, 15, 20, G + 2, 15, DB.id("spind")); put(16, G + 4, 16, NOT)
 	put(23, G + 1, 14, SCHILD); put(23, G + 2, 14, SCHILD)
 	fill(14, G, 8, 31, G, 12, ASPH); fill(16, G, 13, 17, G, 13, GEHW)
 	_heap(5, 16, 3, KIES); _heap(27, 18, 3, SAND); _heap(10, 27, 3, LEHM)
@@ -365,6 +369,64 @@ func _open_sites(k: Vector2i) -> void:
 		for p: Vector3i in c: put(p.x - k.x * 32, p.y, p.z - k.y * 32, 0)
 		var s: Vector3i = Sites.SIGNS[Sites.SIGN_OF[n]]
 		for y in 2: put(s.x - k.x * 32, s.y + y, s.z - k.y * 32, SCHILD)
+
+## Mannis Werkstatt: Umlackieren, Einkaufen, heiße Autos
+func _garage() -> void:
+	var gb := CONT[2]; var bl := CONT[1]
+	fill(8, G, 7, 31, G, 31, ASPH); fill(10, G, 10, 28, G, 25, BETON)
+	walls(10, G + 1, 10, 28, G + 5, 25, WELL); fill(10, G + 6, 10, 28, G + 6, 25, gb); walls(10, G + 5, 10, 28, G + 5, 25, gb)
+	fill(13, G + 1, 10, 18, G + 4, 10, 0)                      # Einfahrt
+	fill(21, G + 1, 11, 21, G + 5, 24, WELL); fill(21, G + 1, 15, 21, G + 3, 16, 0)
+	fill(23, G + 2, 10, 26, G + 3, 10, GLAS); fill(24, G + 1, 10, 24, G + 3, 10, 0)
+	fill(23, G + 1, 14, 26, G + 1, 14, DB.id("tresen"))
+	fill(11, G + 1, 23, 13, G + 1, 24, DB.id("pfosten")); fill(17, G + 1, 24, 20, G + 2, 24, GER); put(17, G + 3, 24, KIES); put(19, G + 3, 24, KISTE)
+	put(27, G + 1, 24, BENCH); fill(23, G + 1, 24, 23, G + 2, 24, DB.id("spind")); put(25, G + 1, 24, SCHR)
+	for x: int in [12, 19, 25]: put(x, G + 5, 17, NOT)
+	for x in range(13, 19): put(x, G + 5, 10, bl if x % 2 else gb)
+	_heap(11, 29, 2, DB.id("schrott")); fill(26, G + 1, 28, 28, G + 2, 30, STAHL)
+
+const VAULT := Vector3i(15, 30, 15)
+## Konzernbank mit Tresor im Keller. Hinten liegt weicher Boden zum Graben
+func _bank() -> void:
+	var m := DB.id("marmor"); var cam := DB.id("kamera")
+	fill(8, G, 8, 31, G, 31, GEHW); fill(10, G, 10, 26, G, 26, m)
+	walls(10, G + 1, 10, 26, G + 9, 26, m); fill(10, G + 10, 10, 26, G + 10, 26, m); walls(10, G + 11, 10, 26, G + 11, 26, m)
+	for x: int in [12, 15, 21, 24]:
+		fill(x, G + 1, 9, x, G + 9, 9, m)
+	fill(10, G + 10, 9, 26, G + 10, 9, m)
+	for x: int in [13, 22]: fill(x, G + 4, 10, x + 1, G + 7, 10, GLAS)
+	for z in range(13, 25, 4):
+		fill(10, G + 4, z, 10, G + 7, z + 1, GLAS); fill(26, G + 4, z, 26, G + 7, z + 1, GLAS)
+	fill(17, G + 1, 10, 19, G + 4, 10, 0)
+	fill(12, G + 1, 17, 17, G + 1, 17, DB.id("tresen")); fill(20, G + 1, 17, 24, G + 1, 17, DB.id("tresen"))
+	put(11, G + 5, 11, cam); put(25, G + 5, 25, cam); put(18, G + 6, 9, cam)
+	for z: int in [14, 22]: put(18, G + 9, z, NOT)
+	# Tresorraum aus Bunkerbeton
+	var v := VAULT
+	fill(v.x, v.y, v.z, v.x + 8, v.y + 5, v.z + 8, BUNK); fill(v.x + 1, v.y + 1, v.z + 1, v.x + 7, v.y + 4, v.z + 7, 0)
+	for i in range(1, 8, 2):
+		for y in 2: put(v.x + i, v.y + 1 + y, v.z + 7, DB.id("geldkoffer")); put(v.x + i, v.y + 1 + y, v.z + 1, DB.id("geldkoffer"))
+	put(v.x + 1, v.y + 4, v.z + 4, NOT); put(v.x + 7, v.y + 4, v.z + 4, NOT); put(v.x + 4, v.y + 4, v.z + 1, cam)
+	# Treppe vom Schalterraum, unten eine Stahltür
+	for i in 9:
+		fill(24 - i, G - i, 25, 24 - i, G + 3 - i, 25, 0); put(24 - i, G - 1 - i, 25, m)
+	fill(15, 32, 24, 16, 34, 25, 0); fill(16, 31, 24, 16, 31, 25, m); fill(18, 31, 23, 19, 33, 23, STAHL)
+	fill(16, 31, 24, 20, 31, 25, m); fill(16, 32, 24, 19, 34, 25, 0)
+	# Hinterhof
+	fill(27, G, 27, 31, G, 31, GRAS); fill(28, G + 1, 25, 28, G + 2, 25, SCHR)
+	for x in range(27, 31): put(x, G + 1, 26, ABSP)
+	_heap(30, 30, 1, ERDE)
+
+func _police() -> void:
+	var w := PUTZ[2]
+	fill(8, G, 8, 31, G, 31, GEHW); fill(8, G, 8, 31, G, 13, ASPH); fill(12, G, 15, 28, G, 27, FLIES)
+	walls(12, G + 1, 15, 28, G + 7, 27, w); fill(12, G + 4, 15, 28, G + 4, 27, BETON); fill(12, G + 8, 15, 28, G + 8, 27, BETON)
+	for x: int in [14, 17, 23, 26]:
+		for y: int in [2, 6]: fill(x, G + y, 15, x, G + y + 1, 15, GLAS); fill(x, G + y, 27, x, G + y + 1, 27, GLAS)
+	fill(20, G + 1, 15, 21, G + 3, 15, 0); put(20, G + 5, 15, DB.id("kamera")); put(21, G + 5, 15, DB.id("kamera"))
+	fill(12, G + 4, 14, 28, G + 4, 14, CONT[1])
+	fill(17, G + 1, 20, 24, G + 1, 20, DB.id("tresen")); put(14, G + 3, 20, NOT); put(26, G + 3, 20, NOT)
+	fill(20, G + 9, 20, 20, G + 13, 20, KRAN)
 
 func _substation() -> void:
 	fill(9, G, 9, 30, G, 30, KIES); fill(12, G, 14, 20, G, 20, BETON)

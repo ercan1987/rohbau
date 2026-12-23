@@ -15,7 +15,15 @@ var ghost := ModuleTool.new()
 var sites := Sites.new()
 var people := People.new()
 var traffic := Traffic.new()
+var police := Police.new()
+var jobs := Jobs.new()
+var lock := Lock.new()
+var minimap := MiniMap.new()
+var money := 0
+var feed: Array = []          # [Name, Text, Likes, Uhrzeit]
+var power_cut := false
 var beam := MeshInstance3D.new()
+var beam2 := MeshInstance3D.new()
 var intro := 0            # 0 = aus, sonst Tafel 1..3
 var hud := Hud.new()
 var phone := Phone.new()
@@ -35,18 +43,18 @@ var sens := 1.0
 var _hum := 0.0
 var _locked := false
 
-func playing() -> bool: return active and not paused and not phone.visible and intro == 0
+func playing() -> bool: return active and not paused and not phone.visible and intro == 0 and not lock.visible
 
 func _ready() -> void:
 	_inputs()
 	saved = _read()
-	for n: Node in [world, sky, player, power, concrete, machines, fx, quests, ghost, sites, people, traffic]: add_child(n)
+	for n: Node in [world, sky, player, power, concrete, machines, fx, quests, ghost, sites, people, traffic, police, jobs]: add_child(n)
 	_make_beam()
 	add_child(ui)
 	player.world = world; player.game = self; player.ghost = ghost; ghost.world = world; ghost.game = self
-	power.world = world; power.sky = sky; concrete.world = world; machines.game = self; fx.game = self; quests.game = self; hud.game = self; phone.game = self; sites.game = self; people.game = self; traffic.game = self
+	power.world = world; power.sky = sky; concrete.world = world; machines.game = self; fx.game = self; quests.game = self; hud.game = self; phone.game = self; sites.game = self; people.game = self; traffic.game = self; police.game = self; jobs.game = self; lock.game = self; minimap.game = self
 	fade.color = Color(.05, .08, .12, 0); fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for n: Node in [hud, phone]: ui.add_child(n)
+	for n: Node in [minimap, hud, lock, phone]: ui.add_child(n)
 	_menu(); ui.add_child(fade)
 	world.setup(int(saved.get("seed", randi() % 1000000 if not OS.has_feature("editor") and not "--test" in OS.get_cmdline_user_args() else 4711)))
 	if OS.has_feature("web_android") or OS.has_feature("web_ios"): world.radius = 4; sky.shadows = false
@@ -130,7 +138,10 @@ func _input(e: InputEvent) -> void:
 		elif playing():
 			if k >= KEY_1 and k <= KEY_9: player.select(k - KEY_1)
 			elif k == KEY_L: player.lamp = not player.lamp; Sfx.play("klick")
-			elif k == KEY_R: ghost.rotate_module()
+			elif k == KEY_V: player.third = not player.third; Bus.toast.emit("Verfolgerkamera" if player.third else "Ich-Perspektive", "kamera")
+			elif k == KEY_R:
+				if player.riding is Vehicle: hud.station(Sfx.next_station())
+				else: ghost.rotate_module()
 			elif k == KEY_X and ghost.active(): ghost.clear()
 
 func open_phone(t: int) -> void:
@@ -171,6 +182,7 @@ func check_richtfest(p: Vector3i) -> void:
 func respawn() -> void:
 	fade.color.a = 1
 	if player.riding: player.dismount()
+	if police.stars > 0: police.clear("Die Polizei hält dich für erledigt")
 	player.body.pos = HOME; player.body.vel = Vector3.ZERO; player.hp = 10; player._hurt = 2; player._fall_from = 41
 	Bus.health_changed.emit(10)
 	Bus.toast.emit("Arbeitsunfall! Der Betriebsarzt hat dich heimgebracht", "ravioli")
@@ -183,7 +195,7 @@ func next_card() -> void:
 	if _intro_t < .4: return
 	_intro_t = 0; intro += 1; Sfx.play("klick")
 	if intro > 3:
-		intro = 0; player.hand.visible = true; hud.chapter("Etappe 1 von 4", Quests.CHAPTERS[0]); quests.begin()
+		intro = 0; player.hand.visible = true; hud.chapter("Etappe 1 von 5", Quests.CHAPTERS[0]); quests.begin()
 
 func _intro_cam(dt: float) -> void:
 	_intro_t += dt; world.update_center(player.pos())
@@ -194,11 +206,34 @@ func _intro_cam(dt: float) -> void:
 
 func _make_beam() -> void:
 	var c := CylinderMesh.new(); c.top_radius = .55; c.bottom_radius = .55; c.height = 60; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 16; c.rings = 1
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/beam.gdshader"); beam.mesh = c; beam.material_override = m; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; beam.visible = false; add_child(beam)
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/beam.gdshader"); 
+	for b: MeshInstance3D in [beam, beam2]: b.mesh = c; b.material_override = m if b == beam else m.duplicate(); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.visible = false; add_child(b)
+	(beam2.material_override as ShaderMaterial).set_shader_parameter("col", Vector3(.2, .6, 1.0))
 
 func _place_beam() -> void:
 	beam.visible = quests.mark != Vector3.INF
 	if beam.visible: beam.position = quests.mark + Vector3(0, 29.5, 0)
+	beam2.visible = jobs.mark != Vector3.INF
+	if beam2.visible: beam2.position = jobs.mark + Vector3(0, 29.5, 0)
+
+func earn(n: int, why: String) -> void:
+	money += n; Sfx.play("kasse"); Bus.toast.emit("+%d €: %s" % [n, why], "beute")
+
+func post(who: String, text: String) -> void:
+	feed.append([who, text, randi_range(12, 900), "Tag %d, %s" % [sky.day, sky.clock()]])
+	if feed.size() > 25: feed.pop_front()
+
+## Erster Koffer angefasst: der stille Alarm läuft
+func vault_touched() -> void:
+	if police.alarm > 0 or police.alarm_done: return
+	police.alarm = 45.0 if power_cut else 18.0; police.alarm_done = true
+
+func refill_vault() -> void:
+	police.alarm_done = false; police.filmed = false
+	for k: String in ["ab_beute", "coup_frei", "tresor_da"]: quests.count[k] = 0
+	var v := PlotGen.VAULT + Vector3i(32, 0, 32); var id := DB.id("geldkoffer")
+	for i in range(1, 8, 2):
+		for y in 2: world.set_block(v + Vector3i(i, 1 + y, 7), id, false); world.set_block(v + Vector3i(i, 1 + y, 1), id, false)
 
 ## Gegenstand direkt ins Inventar, was nicht passt fällt vor die Füße
 func give(id: int, n: int) -> void:
@@ -215,7 +250,8 @@ func sleep() -> void:
 
 func site_done(n: String) -> void:
 	var at := Vector3(Sites.SIGNS[Sites.SIGN_OF[n]]) + Vector3(.5, 2, .5)
-	fx.confetti(at); Sfx.play("fanfare")
+	fx.confetti(at); Sfx.play("fanfare"); earn(150, "Baustelle abgenommen")
+	post(People.NAMES.pick_random(), {"haus": "Rita hat ein Dach! Und kein Regen mehr im Wohnzimmer.", "werk": "LICHT! In der ganzen Straße!", "schaft": "Der Turm wächst. Ich hab es von Anfang an gesagt.", "kanzel": "Oben im Turm soll ein Café rein. Wer ist dabei?", "antenne": "Der Turm sendet. Gänsehaut."}[n])
 	Bus.toast.emit("%s ist fertig!" % Sites.NAMES[n], "richtkranz")
 	if n == "werk": _lanterns()
 	for p: Person in people.all(): if p.body.pos.distance_to(player.pos()) < 30: p.shout(["Super!", "Wow!", "Endlich!", "Klasse Arbeit!"].pick_random(), 4)
@@ -257,7 +293,7 @@ func _menu() -> void:
 			DirAccess.remove_absolute(SAVE); saved = {}; get_tree().reload_current_scene())
 		menu_box.add_child(n)
 	var h := GridContainer.new(); h.columns = 2; h.add_theme_constant_override("h_separation", 18); h.add_theme_constant_override("v_separation", 2); menu_box.add_child(h)
-	for e: Array in [["WASD, Leertaste, Umschalt", "Laufen, springen, rennen"], ["Linke Maustaste", "Abbauen und zuschlagen"], ["Rechte Maustaste", "Setzen, öffnen, benutzen"], ["E", "Material und Handy"], ["1 bis 9, Mausrad", "Schnellleiste"], ["L", "Helmlampe"], ["Pfeiltasten, Q, F", "Umsehen, abbauen, setzen ohne Maus"]]:
+	for e: Array in [["WASD, Leertaste, Umschalt", "Laufen, springen, rennen"], ["Linke Maustaste", "Abbauen und zuschlagen"], ["Rechte Maustaste", "Setzen, öffnen, benutzen"], ["E", "Material und Handy"], ["1 bis 9, Mausrad", "Schnellleiste"], ["L, V, R", "Helmlampe, Kamera, Radio"], ["Pfeiltasten, Q, F", "Umsehen, abbauen, setzen ohne Maus"]]:
 		h.add_child(UI.label(e[0], 17, UI.YELLOW, UI.semi)); h.add_child(UI.label(e[1], 16))
 	_pause_menu()
 
@@ -271,12 +307,12 @@ func _pause_menu() -> void:
 	var sh := UI.button("Schatten: an", Color("3a4753"), 20); sh.pressed.connect(func() -> void: sky.shadows = not sky.shadows; sky.apply(); sh.text = "Schatten: an" if sky.shadows else "Schatten: aus"); v.add_child(sh)
 	var vd := UI.button("Sichtweite: %d m" % (world.radius * 16), Color("3a4753"), 20); vd.pressed.connect(func() -> void:
 		world.radius = 4 if world.radius >= 8 else world.radius + 1; world.center = Vector2i(99999, 0); vd.text = "Sichtweite: %d m" % (world.radius * 16)); v.add_child(vd)
-	var so := UI.button("Ton: an", Color("3a4753"), 20); so.pressed.connect(func() -> void: Sfx.on = not Sfx.on; so.text = "Ton: an" if Sfx.on else "Ton: aus"); v.add_child(so)
+	var so := UI.button("Ton: an", Color("3a4753"), 20); so.pressed.connect(func() -> void: Sfx.on = not Sfx.on; Sfx._tune(); so.text = "Ton: an" if Sfx.on else "Ton: aus"); v.add_child(so)
 	var ms := UI.button("Maus: normal", Color("3a4753"), 20); ms.pressed.connect(func() -> void: sens = {1.0: 1.5, 1.5: .6, .6: 1.0}[sens]; ms.text = "Maus: " + {1.0: "normal", 1.5: "schnell", .6: "langsam"}[sens]); v.add_child(ms)
 
 func begin() -> void:
 	menu.visible = false; active = true; player.active = true; player.hand.visible = true; world.budget_us = 6000
-	concrete.game_ready(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player.dress(player.outfit); concrete.game_ready(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if saved.is_empty():
 		player.body.pos = HOME; player.yaw = PI
 		sites.show_site("schaft")
@@ -286,16 +322,16 @@ func begin() -> void:
 
 func pause() -> void:
 	_locked = false; paused = true; pmenu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; save()
-	for n: Node in [player, machines, concrete, power, ghost, quests, sites, people, traffic]: n.process_mode = Node.PROCESS_MODE_DISABLED
+	for n: Node in [player, machines, concrete, power, ghost, quests, sites, people, traffic, police, jobs]: n.process_mode = Node.PROCESS_MODE_DISABLED
 
 func resume() -> void:
 	paused = false; pmenu.visible = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for n: Node in [player, machines, concrete, power, ghost, quests, sites, people, traffic]: n.process_mode = Node.PROCESS_MODE_INHERIT
+	for n: Node in [player, machines, concrete, power, ghost, quests, sites, people, traffic, police, jobs]: n.process_mode = Node.PROCESS_MODE_INHERIT
 
 # ---------- Speichern ----------
 func save() -> void:
 	if not active: return
-	var d := {"v": 2, "seed": world.world_seed, "edits": world.edits, "placed": world.placed.keys(), "pos": player.pos(), "yaw": player.yaw, "hp": player.hp, "inv": player.inv.slots, "known": player.inv.known,
+	var d := {"v": 3, "money": money, "feed": feed, "outfit": player.outfit, "owned": player.owned, "alarm_done": police.alarm_done, "spray": jobs.free_spray, "third": player.third, "seed": world.world_seed, "edits": world.edits, "placed": world.placed.keys(), "pos": player.pos(), "yaw": player.yaw, "hp": player.hp, "inv": player.inv.slots, "known": player.inv.known,
 		"t": sky.t, "day": sky.day, "fuel": power.fuel, "q": quests.idx, "qc": quests.count, "sites": sites.done, "cars": traffic.save(), "bots": machines.save(), "night": machines.night_no, "mod": ghost.data, "msize": ghost.size}
 	var f := FileAccess.open_compressed(SAVE, FileAccess.WRITE, FileAccess.COMPRESSION_DEFLATE)
 	if f: f.store_var(d); f.close()
@@ -305,7 +341,13 @@ func _read() -> Dictionary:
 	var f := FileAccess.open_compressed(SAVE, FileAccess.READ, FileAccess.COMPRESSION_DEFLATE)
 	if not f: return {}
 	var d: Variant = f.get_var()
-	return d if d is Dictionary and d.get("v") == 2 else {}
+	return upgrade(d) if d is Dictionary else {}
+
+func upgrade(d: Dictionary) -> Dictionary:
+	if d.get("v") == 2:      # alte Stände übernehmen, zwei Aufträge sind neu dazugekommen
+		d.v = 3; d.q = d.q + (0 if d.q < 6 else 1 if d.q < 10 else 2)
+		d.merge({"money": 0, "feed": [], "outfit": 0, "owned": [0, 1], "alarm_done": false, "spray": true, "third": true})
+	return d if d.get("v") == 3 else {}
 
 func _apply_save() -> void:
 	if saved.is_empty(): return
@@ -315,5 +357,6 @@ func _apply_save() -> void:
 	player.body.pos = s.pos; player.yaw = s.yaw; player.hp = s.hp; hud._hp = s.hp; player.inv.slots = s.inv; player.inv.known = s.known; player._fall_from = s.pos.y
 	sky.t = s.t; sky.day = s.day; sky.is_night = sky.t > SkyCycle.NIGHT_START and sky.t < SkyCycle.NIGHT_END; sky.apply()
 	power.rebuild(); power.fuel = s.fuel; quests.idx = s.q; quests.count = s.qc; sites.done = s.sites; traffic.recs.merge(s.cars, true); machines.night_no = s.night; machines.restore(s.bots)
+	money = s.money; feed = s.feed; player.outfit = s.outfit; player.owned = s.owned; player.third = s.third; police.alarm_done = s.alarm_done; jobs.free_spray = s.spray
 	ghost.data = s.mod; ghost.size = s.msize
 	if not ghost.data.is_empty(): ghost._build()

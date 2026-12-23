@@ -32,7 +32,7 @@ func _ready() -> void:
 	while g.world.pending() > 0: g.world.work(200000); await get_tree().process_frame
 	g.world.radius = 4; g.skip_intro = "teil2" in OS.get_cmdline_user_args()
 	get_viewport().scaling_3d_scale = .25
-	g.begin(); var pl := g.player; var inv := pl.inv
+	g.begin(); g.player.third = false; var pl := g.player; var inv := pl.inv
 	if g.skip_intro: await teil2(); return
 	for i in 3: await wait(1.2); await snap("i%d" % (i + 1)); g.next_card()
 	await wait(1.5); await snap("start"); ok(g.quests.mark != Vector3.INF, "Wegweiser zeigt %s" % g.quests.mark)
@@ -62,24 +62,28 @@ func _ready() -> void:
 	await hold("generator"); look(Vector3(17.5, 40.95, 9.2)); await wait(.2); await tap("use")
 	var gp: Vector3i = g.power.parts.keys()[0]; await hold("benzin"); look(Vector3(gp) + Vector3(.5, .5, .5)); await wait(.2); await tap("use"); ok(g.quests.step()[1] == "licht", "getankt")
 	g.world.set_block(gp + Vector3i(-1, 0, 0), DB.id("strahler")); await wait(.6); await at(6, "Licht")
-	inv.addk("bretter", 6); await wait(.5); await snap("haus0"); await build_site(); await snap("haus1"); await at(7, "Haus")
+	for e in ["job_wagen_start", "job_wagen", "job_sauber", "job_wagen_fertig"]: Bus.quest_event.emit(e, 1)
+	await at(7, "Schnelles Geld")
+	inv.addk("bretter", 6); await wait(.5); await snap("haus0"); await build_site(); await snap("haus1"); await at(8, "Haus")
 	ok(inv.count(DB.id("schluessel_blau")) == 1, "blauer Schlüssel als Lohn")
 	print("Fehler: ", fails); get_tree().quit()
 
 func teil2() -> void:
 	var pl := g.player; var inv := pl.inv
 	for p: Vector3i in Sites.cells("haus"): g.world.set_block(p, Sites.cells("haus")[p], false)
-	g.sites.done["haus"] = true; g.quests.idx = 7; g.quests.count = {"rita": 1, "einsteigen": 1}; g.quests.begin(); inv.addk("schluessel_blau")
+	g.sites.done["haus"] = true; g.quests.idx = 8; g.quests.count = {"rita": 1, "einsteigen": 1}; g.quests.begin(); inv.addk("schluessel_blau")
 	await hold("schrauber"); g.world.set_block(Vector3i(13, 41, 36), 41); g.world.set_block(Vector3i(15, 41, 36), 41); await to(Vector3(14.5, 41, 34)); look(Vector3(13.5, 41.5, 36.5)); await wait(.2)
-	Input.action_press("dig"); await wait(1.0); look(Vector3(15.5, 41.5, 36.5)); await wait(1.0); Input.action_release("dig"); await at(8, "Zerlegen")
+	Input.action_press("dig"); await wait(1.0); look(Vector3(15.5, 41.5, 36.5)); await wait(1.0); Input.action_release("dig"); await at(9, "Zerlegen")
 	for e in [["ab_kies", 6], ["ab_sand", 4], ["ab_lehm", 2], ["bau_betonsack", 4]]: Bus.quest_event.emit(e[0], e[1])
-	await hold("betonsack"); await to(Vector3(18.5, 44, 27.5)); look(Vector3(18.5, 41.0, 26.6)); await wait(.3); await tap("use"); await at(9, "Beton")
-	await build_site(); await at(10, "Umspannwerk"); await wait(3.5); g.sky.t = .74; g.sky.advance(.001); await to(Vector3(35, 41, 24)); pl.yaw = 0; pl.pitch = 0; await wait(.3); await snap("laternen"); ok(g.world.gb(40, 44, 12) == 68, "Laternen leuchten")
+	await hold("betonsack"); await to(Vector3(18.5, 44, 27.5)); look(Vector3(18.5, 41.0, 26.6)); await wait(.3); await tap("use"); await at(10, "Beton")
+	await build_site(); await at(11, "Umspannwerk"); await wait(3.5); g.sky.t = .74; g.sky.advance(.001); await to(Vector3(35, 41, 24)); pl.yaw = 0; pl.pitch = 0; await wait(.3); await snap("laternen"); ok(g.world.gb(40, 44, 12) == 68, "Laternen leuchten")
 	g.sky.t = .1; g.sky.advance(.001); await wait(.3)
+	g.police.alarm_done = true; for e in [["bank_da", 1], ["hat_press", 1], ["tresor_da", 1], ["ab_beute", 8], ["coup_frei", 1], ["beute_rita", 1]]: Bus.quest_event.emit(e[0], e[1])
+	await at(12, "Coup")
 	Bus.quest_event.emit("zerlegt_automat", 1); Bus.quest_event.emit("bau_hackmodul", 2); await to(Vector3(29.5, 41, 25)); await wait(1); await hold("hackmodul")
-	ok(g.quests.mark != Vector3.INF, "Maschine gefunden bei %s" % g.quests.mark); var m: Machine = g.machines.all()[0]; await to(m.body.pos + Vector3(0, 0, 2.6)); look(m.body.pos + Vector3(0, .8, 0)); await wait(.3); await snap("hack"); await tap("use"); await at(11, "Hacken")
+	ok(g.quests.mark != Vector3.INF, "Maschine gefunden bei %s" % g.quests.mark); var m: Machine = g.machines.all()[0]; await to(m.body.pos + Vector3(0, 0, 2.6)); look(m.body.pos + Vector3(0, .8, 0)); await wait(.3); await snap("hack"); await tap("use"); await at(13, "Hacken")
 	g.world.radius = 6; await to(Vector3(36, 41, 6)); look(Vector3(51, 72, -13)); await wait(.4); await snap("turm0")
-	await build_site(); await at(12, "Schaft"); await build_site(); await at(13, "Kanzel"); await build_site(); await wait(3); ok(g.quests.finished(), "Ziel erreicht")
+	await build_site(); await at(14, "Schaft"); await build_site(); await at(15, "Kanzel"); await build_site(); await wait(3); ok(g.quests.finished(), "Ziel erreicht")
 	await to(Vector3(34, 41, 12)); look(Vector3(51, 68, -13)); await wait(.6); await snap("ende"); await wait(5)
 	print("Leute ", g.people.all().size(), " Autos ", g.traffic.cars().size(), " fahrend ", g.traffic.cars().filter(func(c: Vehicle) -> bool: return c.ai).size())
 	# Belebte Straße, danach Speichern
@@ -87,7 +91,7 @@ func teil2() -> void:
 	var pt := 0.0; var pp := 0.0
 	for i in 40: await get_tree().process_frame; pt += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) / 40; pp += Performance.get_monitor(Performance.TIME_PROCESS) / 40
 	print("Rechenzeit Physik %.2f ms, Bild %.2f ms, Zeichenaufrufe %d" % [pt * 1000, pp * 1000, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
-	var pe: Person = g.people.all().filter(func(q: Person) -> bool: return q != g.people.rita)[0]; pe.favour = People.FAVOURS[1]; g.people.talk(pe); ok(not pe.favour.is_empty(), "Bitte gestellt")
+	var pe: Person = g.people.all().filter(func(q: Person) -> bool: return q != g.people.rita and q != g.people.manni)[0]; pe.favour = People.FAVOURS[1]; g.people.talk(pe); ok(not pe.favour.is_empty(), "Bitte gestellt")
 	pl.inv.addk("ravioli"); g.people.talk(pe); ok(pe.favour.is_empty() and pl.inv.count(DB.id("ravioli")) == 0, "Gefallen getan"); await wait(1.5)
 	var moved := g.traffic.cars().filter(func(c: Vehicle) -> bool: return c.ai and absf(c.speed) > 1).size(); print("in Bewegung: ", moved)
 	g.save(); var f := FileAccess.open_compressed(Main.SAVE, FileAccess.READ, FileAccess.COMPRESSION_DEFLATE); var d: Dictionary = f.get_var(); f.close(); ok(d.sites.size() == 5 and d.cars.has("home"), "Spielstand vollständig"); DirAccess.remove_absolute(Main.SAVE)
