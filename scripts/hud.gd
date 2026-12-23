@@ -264,6 +264,7 @@ func _hint() -> String:
 	if pl.held_key() == "betonsack": return "Rechtsklick: Beton in die Schalung gießen"
 	if pl.held_key() == "hackmodul": return "Rechtsklick auf eine Baumaschine: hacken"
 	if pl.held() and DB.is_block(pl.held()) and game.world.placed.size() < 5: return "Rechtsklick: %s setzen" % DB.item_name(pl.held())
-	if _digs < 6: return "Linke Maustaste gedrückt halten: abbauen"
+	var st := game.quests.step()
+	if _digs < 6 and st.size() and str(st[1]).begins_with("ab_"): return "Linke Maustaste gedrückt halten: abbauen"
 	return ""
 var _digs := 0
