@@ -78,7 +78,7 @@ func _build() -> void:
 	for x: float in [-.74, .74]:
 		for z: float in [-wz, wz]:
 			var piv := Node3D.new(); piv.position = Vector3(x, .34, z); add_child(piv)
-			var w := Toon.node([["c", Vector3.ZERO, Vector3(.68, .26, .68), "1f2228", Vector3(0, 0, 90)], ["c", Vector3.ZERO, Vector3(.34, .28, .34), "c9d3d8", Vector3(0, 0, 90)], ["b", Vector3.ZERO, Vector3(.285, .3, .07), "5d6670"]], mat, piv); w.name = "r"; wheels.append(piv)
+			var w := Toon.node([["c", Vector3.ZERO, Vector3(.68, .26, .68), "1f2228", Vector3(0, 0, 90)], ["c", Vector3.ZERO, Vector3(.34, .28, .34), "c9d3d8", Vector3(0, 0, 90)], ["b", Vector3.ZERO, Vector3(.285, .3, .07), "5d6670"]], mat, piv); w.name = "r"; w.visibility_range_end = 48; wheels.append(piv)
 	driver = Node3D.new(); add_child(driver); driver.position = Vector3(-.34, .28 if small else .55, {"polizei": .22, "kleinwagen": .22, "pritsche": -.85, "transporter": -.85, "mischer": -1.25}[kind])
 	var l := {"skin": Person.SKIN.pick_random(), "shirt": Person.SHIRT.pick_random(), "hair": Person.HAIR.pick_random()}
 	if not ai: l = game.player.style()
@@ -86,7 +86,18 @@ func _build() -> void:
 	Toon.node([["b", Vector3(0, .5, 0), Vector3(.42, .5, .26), l.shirt], ["b", Vector3(0, .9, 0), Vector3(.28, .28, .28), l.skin], ["b", Vector3(0, 1.06, .01), Vector3(.31, .1, .31), l.hair], ["b", Vector3(-.17, .6, -.2), Vector3(.1, .1, .36), l.shirt], ["b", Vector3(.17, .6, -.2), Vector3(.1, .1, .36), l.shirt]], mat, driver)
 	_view(0)
 
-func _physics_process(dt: float) -> void:
+## Rechnet im Bildtakt. Was weit weg ist, kommt nur jedes dritte Bild dran
+var _acc := 0.0
+var _slot := randi() % 3
+func _process(dt: float) -> void:
+	if not (game.active and not game.paused): return
+	_acc += dt
+	if (Engine.get_process_frames() + _slot) % 3 != 0 and rider == null and not cop and (body.pos as Vector3).distance_squared_to(game.player.pos()) > 34.0 * 34.0: return
+	var n := clampi(ceili(_acc / .034), 1, 5); var d := minf(_acc / n, .04); _acc = 0
+	for i in n:
+		if not is_queued_for_deletion(): _tick(d)
+
+func _tick(dt: float) -> void:
 	if not game.active or game.paused: return
 	var p: Vector3 = body.pos
 	_horn -= dt; _hum -= dt; _hit -= dt
@@ -220,8 +231,10 @@ func _drive_ai(dt: float) -> void:
 	want *= clampf(cos(diff) + .1, .25, 1)
 	# Bremsen für alles, was vorn im Weg ist
 	var h := heading(); var block := false
-	for q: Vector3 in [game.player.pos()] + game.people.all().map(func(m: Person) -> Vector3: return m.body.pos) + game.traffic.cars().filter(func(c: Vehicle) -> bool: return c != self).map(func(c: Vehicle) -> Vector3: return c.body.pos) + game.machines.all().map(func(m: Machine) -> Vector3: return m.body.pos):
-		var o := q - p; o.y = 0
+	for e: Array in game.traffic.obstacles():
+		if e[0] == self: continue
+		var o := (e[1] as Vector3) - p; o.y = 0
+		if o.length_squared() > 40: continue
 		var f := o.dot(h)
 		if f > .5 and f < (3.4 if race else 5.5) and absf(o.dot(h.cross(Vector3.UP))) < 1.35: block = true
 	if game.world.box_hits(p + h * 2.6 + Vector3(0, .05, 0), .7, 1.2) or not game.world.solid(floori(p.x + h.x * 3), 40, floori(p.z + h.z * 3)): block = true

@@ -7,7 +7,23 @@ var nodes: Dictionary = {}        # Kennung -> Vehicle
 var _seen: Dictionary = {}
 var _t := 0.0
 
-func cars() -> Array: return get_children().filter(func(m: Node) -> bool: return not m.is_queued_for_deletion())
+var _list: Array = []
+var _list_f := -1
+var _list_n := -1
+## Liste je Bild nur einmal bauen
+func cars() -> Array:
+	if _list_f != Engine.get_process_frames() or _list_n != get_child_count():
+		_list_f = Engine.get_process_frames(); _list_n = get_child_count(); _list = get_children().filter(func(m: Node) -> bool: return not m.is_queued_for_deletion())
+	return _list
+
+var _ob: Array = []
+var _ob_f := -1
+## Alles, wofür Autos bremsen: [Knoten, Ort]
+func obstacles() -> Array:
+	if _ob_f != Engine.get_process_frames():
+		_ob_f = Engine.get_process_frames(); _ob = [[game.player, game.player.pos()]]
+		for n: Node in game.people.all() + cars() + game.machines.all(): _ob.append([n, n.body.pos])
+	return _ob
 
 func _ready() -> void:
 	recs["home"] = {"kind": "kleinwagen", "color": "rot", "pos": Vector3(22.5, 41.05, 10.2), "yaw": -PI / 2}
@@ -53,7 +69,7 @@ func _process(dt: float) -> void:
 			continue
 		if c.body.pos.distance_to(pp) > 85 or c.body.pos.y < 38: c.queue_free()
 		else: n += 1
-	if n < (2 if game.sky.is_night else 5 + game.sites.done.size()): _spawn(pp)
+	if n < roundi((2 if game.sky.is_night else 5 + game.sites.done.size()) * game.quality.folk): _spawn(pp)
 
 func _spawn(pp: Vector3) -> void:
 	var g := game.world.gen

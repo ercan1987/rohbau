@@ -1,7 +1,7 @@
 class_name MiniMap
 extends Control
 ## Gedrehte Karte unten links: Straßen, Ziele, Polizei
-const SZ := Vector2(210, 156)
+var SZ := Vector2(210, 156)
 const Z := 1.75          # Pixel je Meter
 var game: Main
 var tex: Dictionary = {}
@@ -11,11 +11,18 @@ var _t := 0.0
 
 func _ready() -> void:
 	clip_contents = true; mouse_filter = MOUSE_FILTER_IGNORE; custom_minimum_size = SZ
-	set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT); offset_left = 16; offset_top = -SZ.y - 16; offset_right = 16 + SZ.x; offset_bottom = -16
+	place()
 	Bus.plot_loaded.connect(func(k: Vector2i) -> void: if not k in _todo: _todo.append(k))
 	Bus.block_changed.connect(func(p: Vector3i, _a: int, _b: int) -> void: _touched[Vector2i(p.x >> 5, p.z >> 5)] = true)
 
+func place() -> void:
+	var s := game.safe
+	if game.touch.on: SZ = Vector2(126, 94); position = Vector2(s.position.x + 10, s.position.y + 18 + game.hud.quest_h)
+	else: SZ = Vector2(210, 156); position = Vector2(16, get_parent().get_viewport().get_visible_rect().size.y - SZ.y - 16)
+	size = SZ; custom_minimum_size = SZ
+
 func _process(dt: float) -> void:
+	place()
 	visible = game.active and game.intro == 0 and not game.phone.visible
 	_t -= dt
 	if _t <= 0:
@@ -24,7 +31,7 @@ func _process(dt: float) -> void:
 		_touched.clear()
 		for k: Vector2i in tex.keys(): if not game.world.plots.has(k): tex.erase(k)
 	if not _todo.is_empty(): _bake(_todo.pop_front())
-	if visible: queue_redraw()
+	if visible and game.ui_tick: queue_redraw()
 
 func _bake(k: Vector2i) -> void:
 	var p: Plot = game.world.plots.get(k)
@@ -44,7 +51,9 @@ func _draw() -> void:
 	var pp := game.player.pos(); var c := SZ * Vector2(.5, .62); var yaw := game.player.yaw
 	var tf := Transform2D(yaw, c).scaled_local(Vector2(Z, Z)).translated_local(Vector2(-pp.x, -pp.z))
 	draw_set_transform_matrix(tf)
-	for k: Vector2i in tex: draw_texture_rect(tex[k], Rect2(k.x * 32, k.y * 32, 32.05, 32.05), false)
+	for k: Vector2i in tex:
+		if absf(k.x * 32 + 16 - pp.x) > 100 or absf(k.y * 32 + 16 - pp.z) > 100: continue
+		draw_texture_rect(tex[k], Rect2(k.x * 32, k.y * 32, 32.05, 32.05), false)
 	var pol := game.police
 	if pol.stars > 0 and not pol.seen: draw_circle(Vector2(pol.last.x, pol.last.z), 10 + pol.unseen * 1.6, Color(.25, .5, 1, .28))
 	draw_set_transform_matrix(Transform2D.IDENTITY)

@@ -3,7 +3,12 @@ extends RefCounted
 ## Himmels- und Lampenlicht, je 0..15, breitet sich blockweise aus.
 static var _sky_cols: Array[PackedByteArray] = []
 
-static func init_plot(w: World, p: Plot) -> void:
+static func init_plot(p: Plot) -> void:
+	var q := begin(p); flood(p.blocks, p.sky, q, 0, 0x7fffffffffffffff)
+	q = begin_lamps(p); flood(p.blocks, p.blk, q, 0, 0x7fffffffffffffff)
+
+## Himmelslicht senkrecht einfüllen, liefert die Startpunkte für das Ausbreiten
+static func begin(p: Plot) -> PackedInt32Array:
 	if _sky_cols.is_empty():
 		for t in 97:
 			var c := PackedByteArray(); c.resize(96)
@@ -31,18 +36,21 @@ static func init_plot(w: World, p: Plot) -> void:
 		if z > 0: m = maxi(m, top[c - 1])
 		if z < 31: m = maxi(m, top[c + 1])
 		for y in range(t + 1, m + 1): q.append(c * 96 + y)
-	_flood(b, sky, q)
-	var blk := PackedByteArray(); blk.resize(PlotGen.S * PlotGen.S * 96)
-	q = PackedInt32Array()
-	for i in p.lamps:
-		if DB.light[b[i]] > 0: blk[i] = DB.light[b[i]]; q.append(i)
-	_flood(b, blk, q)
-	p.blk = blk
+	return q
 
-static func _flood(b: PackedByteArray, a: PackedByteArray, q: PackedInt32Array) -> void:
+static func begin_lamps(p: Plot) -> PackedInt32Array:
+	var blk := PackedByteArray(); blk.resize(PlotGen.S * PlotGen.S * 96)
+	var q := PackedInt32Array()
+	for i in p.lamps:
+		if DB.light[p.blocks[i]] > 0: blk[i] = DB.light[p.blocks[i]]; q.append(i)
+	p.blk = blk
+	return q
+
+## Ausbreiten ab Stelle h, bricht zur Zeit until ab und liefert, wie weit es kam
+static func flood(b: PackedByteArray, a: PackedByteArray, q: PackedInt32Array, h: int, until: int) -> int:
 	var op := DB.opaque
-	var h := 0
 	while h < q.size():
+		if h & 255 == 255 and Time.get_ticks_usec() > until: return h
 		var i := q[h]; h += 1
 		var l := a[i] - 1
 		if l <= 0: continue
@@ -53,6 +61,7 @@ static func _flood(b: PackedByteArray, a: PackedByteArray, q: PackedInt32Array) 
 		if z < 31 and a[i + 96] < l and op[b[i + 96]] == 0: a[i + 96] = l; q.append(i + 96)
 		if x > 0 and a[i - 3072] < l and op[b[i - 3072]] == 0: a[i - 3072] = l; q.append(i - 3072)
 		if x < 31 and a[i + 3072] < l and op[b[i + 3072]] == 0: a[i + 3072] = l; q.append(i + 3072)
+	return h
 
 ## Licht über die Grenzen zu schon geladenen Nachbarn austauschen
 static func join_neighbours(w: World, p: Plot) -> void:

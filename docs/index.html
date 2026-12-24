@@ -1,22 +1,52 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Rohbau"><meta name="theme-color" content="#17212c">
+<link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Rohbau</title>
 <meta name="claude:search" content="Rohbau ist ein spielbares 3D-Aufbauspiel im Browser. Man baut Blöcke ab, setzt sie, gießt Beton in Schalungen, verlegt Strom und hackt nachts Baumaschinen in einer halb fertigen Großstadt. Blockwelt im Stil eines Voxel-Sandbox-Spiels mit Kränen, Rohbauten und Containern.">
 <style>
-html,body{margin:0;height:100%;background:#17212c;overflow:hidden;touch-action:none}
+html,body{margin:0;height:100%;background:#17212c;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{position:fixed;inset:0}
 canvas{display:block;outline:0;width:100%;height:100%}
 #l{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#17212c;color:#f7f5ee;font:18px/1.4 "Barlow","Segoe UI",sans-serif;text-align:left;padding:24px}
 #l b{font:800 clamp(56px,14vw,120px)/.9 "Barlow Condensed","Arial Narrow",sans-serif}
 #b{width:min(420px,80vw);height:14px;border-radius:7px;background:#2c3a48;overflow:hidden}
 #b i{display:block;height:100%;width:0;background:#f2b01e;border-radius:7px}
 #m{min-height:3em;max-width:min(420px,80vw)}
+#s{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#q{display:none;position:fixed;inset:0;z-index:5;place-content:center;justify-items:center;gap:18px;background:#17212c;color:#f7f5ee;font:600 20px/1.4 "Barlow","Segoe UI",sans-serif;text-align:center;padding:24px}
+#q i{width:62px;height:104px;border:5px solid #f2b01e;border-radius:13px;animation:d 2.4s ease-in-out infinite}
+@keyframes d{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse){#q{display:grid}}
+@media (prefers-reduced-motion:reduce){#q i{animation:none;transform:rotate(-90deg)}}
 </style></head><body>
 <canvas id="canvas" tabindex="0">Dein Browser unterstützt kein Canvas.</canvas>
+<div id="s"></div><div id="q"><i></i>Dreh dein Handy quer,<br>dann geht es los.</div>
 <div id="l"><b>ROHBAU</b><div id="b"><i></i></div><div id="m">Material wird angeliefert</div></div>
+<script>
+{
+// Mehr als doppelte Schärfe kostet am Handy nur Akku und Tempo
+const real=window.devicePixelRatio||1, coarse=matchMedia('(pointer:coarse)').matches;
+if(coarse&&real>2) Object.defineProperty(window,'devicePixelRatio',{get:()=>2,configurable:true});
+const app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone===true;
+const ios=/iPhone|iPod/.test(navigator.userAgent);
+let once=false;
+const full=force=>{
+  const d=document.documentElement, f=d.requestFullscreen||d.webkitRequestFullscreen;
+  if(!f||app||document.fullscreenElement||(once&&!force)) return;
+  once=true;
+  Promise.resolve(f.call(d,{navigationUI:'hide'})).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});
+};
+window.rohbau={full,info:()=>{const c=getComputedStyle(document.getElementById('s')),n=k=>parseFloat(c[k])||0;
+  return {dpr:window.devicePixelRatio||1,coarse,l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop'),b:n('paddingBottom'),tipp:ios&&!app,werte:/[?&]werte/.test(location.search)}}};
+if(coarse) document.addEventListener('touchend',()=>full(false),{capture:true,passive:true});
+for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.preventDefault());
+}
+</script>
 <script src="index.js"></script>
 <script>
 {
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3206144,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3239888,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e&&e.message||e)};
 const start=()=>{

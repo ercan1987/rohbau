@@ -5,7 +5,11 @@ extends RefCounted
 static var shader: Shader
 
 static var swap: Dictionary = {}      # Farbe -> Ersatz, für Polizeimaschinen
+static var _made: Dictionary = {}
 static func mesh(parts: Array) -> ArrayMesh:
+	var key := hash([parts, swap])
+	if _made.has(key): return _made[key]
+	if _made.size() > 500: _made.clear()
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for p: Array in parts:
 		var m: PrimitiveMesh
@@ -18,7 +22,8 @@ static func mesh(parts: Array) -> ArrayMesh:
 		var col := Color(swap.get(p[3], p[3])); col.a = 0.0 if p.size() > 5 and p[5] else 1.0
 		for i: int in a[Mesh.ARRAY_INDEX]:
 			st.set_color(col); st.set_normal(rot * a[Mesh.ARRAY_NORMAL][i]); st.add_vertex(rot * a[Mesh.ARRAY_VERTEX][i] + p[1])
-	return st.commit()
+	st.index(); _made[key] = st.commit()
+	return _made[key]
 
 static func mat() -> ShaderMaterial:
 	if not shader: shader = load("res://shaders/toon.gdshader")

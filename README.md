@@ -8,6 +8,8 @@
 
 **Ziel:** Vom Fernsehturm kommt nachts der alte Schichtplan für die Baumaschinen. Wer ihn fertig baut, übernimmt die Bauleitung. Fünf Etappen führen dahin: ankommen, das erste Haus, Strom für die Straße, der Coup in der Konzernbank, der Turm.
 
+Läuft am Rechner mit Maus und Tastatur und am Handy im Querformat mit Touch-Steuerung. Wo das Projekt gerade steht: [STAND.md](STAND.md)
+
 ## Starten
 Projektordner in Godot 4.8 öffnen, F5. Web-Export: Voreinstellung „Web“ schreibt nach `docs/`, das ist die
 GitHub-Pages-Seite. Danach macht
@@ -26,9 +28,14 @@ GitHub-Pages-Seite. Danach macht
 - `scripts/police.gd`: Fahndung mit sechs Sternen, Zeugen, Kameras, Steckbrief
 - `scripts/jobs.gd`, `lock.gd`: Handy-Jobs, Mannis Werkstatt, Schlösser knacken
 - `scripts/minimap.gd`: gedrehte Karte
+- `scripts/touch.gd`: Laufstick, Umsehen und Knöpfe fürs Handy. `UI.t()` tauscht Tastennamen in Texten gegen Knöpfe
+- `scripts/quality.gd`: misst die Bildrate und passt Auflösung, Sichtweite und Schatten an
+- `web/shell.html`: Webseite rund ums Spiel (Vollbild, Querformat, Kamera-Aussparung)
 - `tools/make_radio.py`: erzeugt die Musik der Radiosender
 - `tests/weg.tscn`: läuft die ganze Geschichte ab, zweite Hälfte mit `-- --test teil2`
 - `tests/coup.tscn`: prüft Polizei, Jobs und Bank-Coup
+- `tests/handy.tscn`: spielt mit simulierten Fingern, `-- --test touch 844x390`
+- `tests/mess.tscn`, `tests/rufe.tscn`: Rechenzeiten und Zeichenaufrufe
 - `tests/spiel.tscn`: prüft die einzelnen Systeme (`-- --test` anhängen)
 
 Texturen, Icons, Klänge und Musik sind selbst erzeugt. Schriften: Barlow (OFL).

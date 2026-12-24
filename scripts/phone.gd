@@ -11,12 +11,42 @@ var scroll: ScrollContainer
 var tabs: Array[Button] = []
 var info: Label
 var hover := -1
-const C := 58.0
+var C := 58.0
 const CATS := ["Alle", "Bauen", "Strom", "Werkzeug", "Teile"]
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false
+	build()
+	Bus.inventory_changed.connect(func() -> void: if visible: refresh())
+	Bus.power_changed.connect(func() -> void: if visible and tab == 2: refresh())
+
+var mat_box: Control
+## Handy-Aufbau: Reiter links, Inhalt füllt den Bildschirm. Das Material ist ein eigener Reiter
+func _build_touch() -> void:
+	var sf := game.safe; var full := get_viewport_rect().size
+	var ph := PanelContainer.new(); var ps := UI.box(Color("10161d"), 18, 9); ps.set_border_width_all(2); ps.border_color = Color("39434e"); ph.add_theme_stylebox_override("panel", ps)
+	ph.position = sf.position + Vector2(6, 6); ph.size = sf.size - Vector2(12, 12); add_child(ph)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10); ph.add_child(row)
+	var tb := VBoxContainer.new(); tb.add_theme_constant_override("separation", 4); tb.custom_minimum_size.x = 104; row.add_child(tb)
+	for i: int in [6, 1, 0, 3, 4, 2, 5]:
+		var b := UI.button(["Ziel", "Bauen", "Geräte", "Jobs", "Manni", "Feed", "Material"][i], UI.BLUE, 17); b.size_flags_vertical = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: tab = i; scroll.scroll_vertical = 0; refresh()); tb.add_child(b); b.set_meta("tab", i); tabs.append(b)
+	var x := UI.button("Schließen", UI.ORANGE, 17); x.size_flags_vertical = SIZE_EXPAND_FILL; x.pressed.connect(func() -> void: game.close_phone()); tb.add_child(x)
+	scroll = ScrollContainer.new(); scroll.size_flags_horizontal = SIZE_EXPAND_FILL; scroll.scroll_deadzone = 10; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; row.add_child(scroll)
+	screen = VBoxContainer.new(); screen.size_flags_horizontal = SIZE_EXPAND_FILL; screen.add_theme_constant_override("separation", 6); scroll.add_child(screen)
+	mat_box = VBoxContainer.new(); mat_box.size_flags_horizontal = SIZE_EXPAND_FILL; mat_box.add_theme_constant_override("separation", 8); row.add_child(mat_box)
+	mat_box.add_child(UI.label("Tippen nimmt etwas auf, nochmal tippen legt es ab. Die untere Reihe ist deine Schnellleiste.", 14, Color("9fb0bf")))
+	C = clampf(minf((sf.size.x - 160) / 9.0, (sf.size.y - 130) / 4.0), 40, 64)
+	grid = Control.new(); grid.custom_minimum_size = Vector2(C * 9, C * 4 + 14); grid.size_flags_horizontal = SIZE_SHRINK_CENTER; mat_box.add_child(grid)
+	info = UI.label("", 15, UI.PAPER); info.custom_minimum_size = Vector2(C * 9, 50); info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; mat_box.add_child(info)
+	grid.draw.connect(_draw_grid); grid.gui_input.connect(_grid_input)
+
+func build() -> void:
+	for c in get_children(): remove_child(c); c.queue_free()
+	tabs.clear(); hover = -1; mat_box = null
 	var dim := ColorRect.new(); dim.color = Color(.04, .07, .1, .6); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(dim)
+	if game.touch.on: _build_touch(); return
+	if tab == 6: tab = 1
+	C = 58.0
 	var row := HBoxContainer.new(); row.set_anchors_and_offsets_preset(PRESET_CENTER); row.grow_horizontal = GROW_DIRECTION_BOTH; row.grow_vertical = GROW_DIRECTION_BOTH; row.add_theme_constant_override("separation", 26); add_child(row)
 	var left := PanelContainer.new(); left.add_theme_stylebox_override("panel", UI.box(UI.PAPER, 10, 18)); row.add_child(left)
 	var lv := VBoxContainer.new(); lv.add_theme_constant_override("separation", 10); left.add_child(lv)
@@ -28,11 +58,9 @@ func _ready() -> void:
 	var pv := VBoxContainer.new(); pv.custom_minimum_size = Vector2(520, 560); pv.add_theme_constant_override("separation", 10); ph.add_child(pv)
 	var tb := HBoxContainer.new(); tb.add_theme_constant_override("separation", 6); pv.add_child(tb)
 	for i in 6:
-		var b := UI.button(["Ziel", "Bauen", "Geräte", "Jobs", "Manni", "Feed"][i], UI.BLUE, 17); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: tab = i; refresh()); tb.add_child(b); tabs.append(b)
+		var b := UI.button(["Ziel", "Bauen", "Geräte", "Jobs", "Manni", "Feed"][i], UI.BLUE, 17); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: tab = i; refresh()); tb.add_child(b); b.set_meta("tab", i); tabs.append(b)
 	scroll = ScrollContainer.new(); scroll.size_flags_vertical = SIZE_EXPAND_FILL; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; pv.add_child(scroll)
 	screen = VBoxContainer.new(); screen.size_flags_horizontal = SIZE_EXPAND_FILL; screen.add_theme_constant_override("separation", 6); scroll.add_child(screen)
-	Bus.inventory_changed.connect(func() -> void: if visible: refresh())
-	Bus.power_changed.connect(func() -> void: if visible and tab == 2: refresh())
 
 func open(t := 1) -> void: tab = t; visible = true; refresh()
 
@@ -47,7 +75,7 @@ func _r(i: int) -> Rect2:
 func _draw_grid() -> void:
 	for i in 36:
 		var r := _r(i)
-		grid.draw_style_box(UI.box(UI.YELLOW if i == hover else Color("d5dade") if i >= 9 else Color("b9c6d3"), 7), r)
+		grid.draw_style_box(UI.sb(UI.YELLOW if i == hover else Color("d5dade") if i >= 9 else Color("b9c6d3"), 7), r)
 		Hud.slot(grid, r, game.player.inv.slots[i])
 	if hand[0]: Hud.slot(grid, Rect2(grid.get_local_mouse_position() - Vector2(28, 28), Vector2(56, 56)), hand)
 
@@ -86,7 +114,8 @@ func _process(_d: float) -> void:
 
 func refresh() -> void:
 	grid.queue_redraw()
-	for i in 6: tabs[i].modulate = Color.WHITE if i == tab else Color(.55, .6, .68)
+	for b in tabs: b.modulate = Color.WHITE if b.get_meta("tab") == tab else Color(.55, .6, .68)
+	if mat_box: mat_box.visible = tab == 6; scroll.visible = tab != 6
 	var keep := scroll.scroll_vertical
 	for c in screen.get_children(): screen.remove_child(c); c.queue_free()
 	match tab:
@@ -96,8 +125,15 @@ func refresh() -> void:
 		3: _jobs()
 		4: _manni()
 		5: _feed()
+	if game.touch.on: _let_scroll(screen)
 	await get_tree().process_frame
 	scroll.scroll_vertical = keep
+
+## Knöpfe geben Wischgesten an die Liste weiter
+func _let_scroll(n: Node) -> void:
+	for c in n.get_children():
+		if c is Control and c.mouse_filter == MOUSE_FILTER_STOP: c.mouse_filter = MOUSE_FILTER_PASS
+		_let_scroll(c)
 
 func _recipes() -> void:
 	var bench := game.near_bench()
@@ -161,7 +197,7 @@ func _quests() -> void:
 			v.add_child(UI.label(("Fertig: " if i < qs.idx else "Jetzt: " if i == qs.idx else "Danach: ") + q.title, 17, Color("2b8a57") if i < qs.idx else UI.INK if i == qs.idx else UI.GREY))
 			if i == qs.idx:
 				for s: Array in q.steps:
-					var st := qs.state(s); var l := UI.label("   %s%s" % [s[0], "  (%d/%d)" % [st[0], st[1]] if st[1] > 1 else "  (erledigt)" if st[0] >= st[1] else ""], 15, Color("4c5865")); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
+					var st := qs.state(s); var l := UI.label("   %s%s" % [UI.t(s[0]), "  (%d/%d)" % [st[0], st[1]] if st[1] > 1 else "  (erledigt)" if st[0] >= st[1] else ""], 15, Color("4c5865")); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 	screen.add_child(UI.label("Gefallen erledigt: %d   Bauplätze fertig: %d von 5" % [qs.count.get("gefallen", 0), game.sites.done.size()], 16, Color("cfd9e2")))
 
 func _para(t: String, sz: int, col: Color) -> Label:

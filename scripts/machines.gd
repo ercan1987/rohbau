@@ -6,7 +6,14 @@ var game: Main
 var _t := 8.0
 var night_no := 0
 
-func all() -> Array: return get_children().filter(func(m: Node) -> bool: return not m.is_queued_for_deletion())
+var _list: Array = []
+var _list_f := -1
+var _list_n := -1
+## Liste je Bild nur einmal bauen
+func all() -> Array:
+	if _list_f != Engine.get_process_frames() or _list_n != get_child_count():
+		_list_f = Engine.get_process_frames(); _list_n = get_child_count(); _list = get_children().filter(func(m: Node) -> bool: return not m.is_queued_for_deletion())
+	return _list
 
 func _ready() -> void:
 	Bus.day_changed.connect(func(n: bool) -> void:

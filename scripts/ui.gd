@@ -15,6 +15,31 @@ static func box(c: Color, r := 8, pad := 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); s.set_content_margin_all(pad); s.anti_aliasing_size = .7
 	return s
 
+## Gleiche Kästen beim Zeichnen wiederverwenden, statt sie jedes Bild neu anzulegen
+static var _sb: Dictionary = {}
+static func sb(c: Color, r := 8) -> StyleBoxFlat:
+	var k := c.to_rgba32() * 100 + r
+	if not _sb.has(k):
+		if _sb.size() > 400: _sb.clear()
+		_sb[k] = box(c, r)
+	return _sb[k]
+
+## Texte sprechen von Tasten. Mit Touch-Steuerung heißen sie anders
+static var touch := false
+static var _tx: Dictionary = {}
+const SWAP: Array[Array] = [["WASD fahren, Leertaste bremsen, X aussteigen", "Links lenken und Gas geben, rechts umsehen"], ["WASD fahren, Umschalt Gas, Leertaste absteigen", "Links lenken, weit durchziehen gibt Gas"], ["Klick oder Leertaste: ", "Tippen: "], ["  (R wechselt)", ""],
+	["Rechtsklick setzt das Modul, R dreht, X verwirft es", "Grüner Knopf setzt das Modul"], ["Klick im grünen Bereich, X bricht ab", "Tipp, wenn der Strich im Grünen ist"], ["Leertaste halten", "Sprungknopf halten"], ["Linke Maustaste gedrückt halten", "Orangen Knopf halten"], ["linke Maustaste halten", "orangen Knopf halten"],
+	["Drück E und bau dort", "Öffne oben rechts das Handy und bau dort"], ["Mit E holst du dein Handy raus.", "Oben rechts ist dein Handy."], ["Handy (E), Jobs", "Handy, Jobs"], ["(E, an der", "(Handy, an der"], ["(E)", "(Handy)"], ["(1 bis 9) ", "(unten antippen) "],
+	["mit Rechtsklick", "mit dem grünen Knopf"], [", Rechtsklick auf", ", grüner Knopf auf"], [": Rechtsklick", ": grüner Knopf"], ["Rechtsklick", "Grüner Knopf"]]
+static func t(s: String) -> String:
+	if not touch: return s
+	if not _tx.has(s):
+		if _tx.size() > 300: _tx.clear()
+		var o := s
+		for e: Array in SWAP: o = o.replace(e[0], e[1])
+		_tx[s] = o
+	return _tx[s]
+
 static func label(t: String, size: int, col := PAPER, f: Font = null) -> Label:
 	var l := Label.new(); l.text = t
 	l.add_theme_font_override("font", f if f else body); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col)

@@ -77,7 +77,7 @@ func dress(i: int) -> void:
 	outfit = i
 	if is_instance_valid(figure): figure.queue_free()
 	figure = Person.make(game, body.pos, "", false, style()); figure.job = "spieler"; add_child(figure)
-	figure.set_physics_process(false); figure.top_level = true; figure.bubble.visible = false
+	figure.set_process(false); figure.top_level = true; figure.bubble.visible = false
 
 func change_clothes() -> void:
 	var n: int = owned[(owned.find(outfit) + 1) % owned.size()]; dress(n); Sfx.play("setz_erde"); Bus.quest_event.emit("umgezogen", 1)
@@ -103,6 +103,7 @@ func hurt(n: int, from := Vector3.ZERO) -> void:
 	if from != Vector3.ZERO:
 		var d := pos() - from; d.y = 0; d = d.normalized() * 7; body.vel += Vector3(d.x, 5, d.z); body.on_floor = false
 	Sfx.play("autsch"); Bus.health_changed.emit(hp)
+	if game.touch.on: Input.vibrate_handheld(40)
 	if hp == 0: game.respawn()
 
 func heal(n: int) -> void:
@@ -127,16 +128,45 @@ func _process(dt: float) -> void:
 	_target()
 	if Input.is_action_pressed("dig") and game.playing(): _digging(dt)
 	else: _dig = 0; _dig_pos.y = -99; tmat.set_shader_parameter("progress", 0.0)
-	if Input.is_action_pressed("use") and _place_cool <= 0 and game.playing(): _use(Input.is_action_just_pressed("use"))
+	if Input.is_action_pressed("use") and _place_cool <= 0 and game.playing(): _use(game.touch.fresh("use"))
 	if Input.is_action_just_released("use"): _place_cool = 0
+
+func climbing() -> bool:
+	var p: Vector3 = body.pos
+	return DB.climb[world.gb(floori(p.x), floori(p.y + .3), floori(p.z))] == 1 or DB.climb[world.gb(floori(p.x), floori(p.y + 1.2), floori(p.z))] == 1
+
+const USABLE: Array[String] = ["kiste", "werkbank", "spind", "bett", "schild", "schalter", "schalter_an", "generator"]
+## Zielhilfe am Handy: was man benutzen kann, muss nur ungefähr vor einem stehen.
+## Liefert [Mensch, Auto, Maschine, Blocktreffer]
+func seek() -> Array:
+	var o := [null, null, null, {}]; var id := held(); var key := held_key()
+	if not game.touch.on or riding or (id and (DB.is_block(id) or key in ["betonsack", "scanner"])): return o
+	if hit.size() and DB.blocks[hit.id].key in USABLE: return o
+	var from := pos() + Vector3(0, 1, 0); var f := look(); f.y = 0; f = f.normalized(); var best := .0
+	for l: Array in [[0, game.people.all(), 3.4], [1, game.traffic.cars(), 4.6], [2, game.machines.all() if key == "hackmodul" else [], 4.6]]:
+		for n: Node3D in l[1]:
+			var v := n.position - pos(); v.y = 0; var d := v.length()
+			if d > l[2] or d < .1: continue
+			var c := v.normalized().dot(f)
+			if c > .72 and c - d * .05 > best: best = c - d * .05; o = [null, null, null, {}]; o[l[0]] = n
+	if best > 0: return o
+	var bd := 9.0; var at := from + f * 1.3
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for z in range(-1, 2):
+				var c := Vector3i((at + Vector3(x, y, z)).floor()); var b := world.gv(c)
+				if b == 0 or not DB.blocks[b].key in USABLE: continue
+				var d := (Vector3(c) + Vector3.ONE * .5).distance_to(from + f * .8)
+				if d < bd: bd = d; o[3] = {"pos": c, "normal": Vector3i.UP, "id": b, "t": d}
+	return o
 
 func _move(dt: float) -> void:
 	var p: Vector3 = body.pos
 	if not world.is_loaded(floori(p.x), floori(p.z)): return
-	var i := Input.get_vector("left", "right", "fwd", "back") if game.playing() else Vector2.ZERO
-	var run := Input.is_action_pressed("run")
+	var i := game.touch.stick() if game.playing() else Vector2.ZERO
+	var run := Input.is_action_pressed("run") or game.touch.run
 	var wet := world.gb(floori(p.x), floori(p.y + .5), floori(p.z)) == 56
-	var climbing: bool = DB.climb[world.gb(floori(p.x), floori(p.y + .3), floori(p.z))] == 1 or DB.climb[world.gb(floori(p.x), floori(p.y + 1.2), floori(p.z))] == 1
+	var climbing := climbing()
 	var sp := (6.6 if run else 4.5) * (1.35 if coffee > 0 else 1.0) * (.55 if wet else 1.0)
 	var dir := Vector3(i.x, 0, i.y).rotated(Vector3.UP, yaw)
 	var v: Vector3 = body.vel
@@ -173,9 +203,12 @@ func _sound_step(vol: float) -> void:
 
 func _ride(dt: float) -> void:
 	if not is_instance_valid(riding): riding = null; return
-	riding.drive(Input.get_vector("left", "right", "fwd", "back") if game.playing() else Vector2.ZERO, Input.is_action_pressed("jump") if riding is Vehicle else Input.is_action_pressed("run"), dt)
+	riding.drive(game.touch.stick() if game.playing() else Vector2.ZERO, Input.is_action_pressed("jump") if riding is Vehicle else Input.is_action_pressed("run") or game.touch.run, dt)
+	if game.touch.on and game.touch.looking > 1.0 and riding is Vehicle and absf(riding.speed) > 1.5:
+		# Ohne Finger auf dem Bild schwenkt die Kamera hinter das Auto
+		var kk := 1 - exp(-2.2 * dt); yaw = lerp_angle(yaw, riding.yaw, kk); pitch = lerpf(pitch, -.16, kk)
 	body.pos = riding.body.pos; body.vel = Vector3.ZERO; _fall_from = body.pos.y
-	if game.playing() and (Input.is_action_just_pressed("leave") or (riding is Vehicle and Input.is_action_just_pressed("use")) or (riding is Machine and Input.is_action_just_pressed("jump"))) or riding.hp <= 0: _place_cool = .4; dismount()
+	if game.playing() and (game.touch.fresh("leave") or (riding is Vehicle and game.touch.fresh("use")) or (riding is Machine and game.touch.fresh("jump"))) or riding.hp <= 0: _place_cool = .4; dismount()
 
 func mount(v: Node3D) -> void:
 	Sfx.radio(v is Vehicle)
@@ -330,7 +363,8 @@ func _use(fresh: bool) -> void:
 	if riding: return
 	var key := held_key()
 	if fresh:
-		var m := game.machines.hit(eye(), look(), 3.6 if hit.is_empty() else minf(3.6, hit.t))
+		var m := game.machines.hit(eye(), look(), 3.6 if hit.is_empty() else minf(3.6, hit.t)); var soft := seek()
+		if not m: m = soft[2]
 		if m:
 			_place_cool = .4; _swing = 1.0
 			if key == "hackmodul" and not m.hacked: inv.take_slot(sel); m.hack()
@@ -340,6 +374,8 @@ func _use(fresh: bool) -> void:
 			return
 		var far := 4.2 if hit.is_empty() else minf(4.2, hit.t)
 		var who := game.people.hit(eye(), look(), far); var car := game.traffic.hit(eye(), look(), far)
+		if not who and not car: who = soft[0]; car = soft[1]
+		if not who and not car and soft[3].size(): hit = soft[3]
 		if who: _place_cool = .5; game.people.talk(who); return
 		if car: _place_cool = .5; game.traffic.enter(car); return
 		match key:

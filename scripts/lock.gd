@@ -36,12 +36,22 @@ func tap() -> void:
 		if game.player.inv.count(DB.id("dietrich")) == 0: stop()
 		else: _next()
 
+func _input(e: InputEvent) -> void:
+	if not visible or not e is InputEventScreenTouch or not e.pressed or game.paused: return
+	if e.position.distance_to(_mid() + Vector2(208, -52)) < 34: stop()
+	elif _wait <= 0: tap()
+	get_viewport().set_input_as_handled()
+
+func _mid() -> Vector2: return size * Vector2(.5, .58)
 func _draw() -> void:
-	var c := size * Vector2(.5, .58) + Vector2(sin(_shake * 40) * 8 * _shake, 0); var w := 380.0
-	draw_style_box(UI.box(Color(UI.INK, .92), 12), Rect2(c.x - 220, c.y - 62, 440, 124))
+	var c := _mid() + Vector2(sin(_shake * 40) * 8 * _shake, 0); var w := 380.0
+	draw_style_box(UI.sb(Color(UI.INK, .92), 12), Rect2(c.x - 220, c.y - 62, 440, 124))
 	draw_string(UI.bold, c + Vector2(-190, -28), "Schloss knacken", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UI.PAPER)
-	for i in 3: draw_circle(c + Vector2(140 + i * 24, -36), 8, Color("49b56d") if i < pin else Color(1, 1, 1, .2))
-	draw_style_box(UI.box(Color("33404e"), 6), Rect2(c.x - w / 2, c.y - 8, w, 24))
-	draw_style_box(UI.box(Color("49b56d"), 5), Rect2(c.x - w / 2 + (_z - _w / 2) * w, c.y - 8, _w * w, 24))
+	for i in 3: draw_circle(c + Vector2(110 + i * 24, -36), 8, Color("49b56d") if i < pin else Color(1, 1, 1, .2))
+	draw_style_box(UI.sb(Color("33404e"), 6), Rect2(c.x - w / 2, c.y - 8, w, 24))
+	draw_style_box(UI.sb(Color("49b56d"), 5), Rect2(c.x - w / 2 + (_z - _w / 2) * w, c.y - 8, _w * w, 24))
 	draw_rect(Rect2(c.x - w / 2 + needle() * w - 2.5, c.y - 14, 5, 36), UI.YELLOW)
-	draw_string(UI.body, c + Vector2(-190, 46), "Klick im grünen Bereich, X bricht ab", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.GREY)
+	draw_string(UI.body, c + Vector2(-190, 46), UI.t("Klick im grünen Bereich, X bricht ab"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.GREY)
+	if game.touch.on:
+		var x := c + Vector2(208, -52); draw_circle(x, 17, UI.ORANGE)
+		for k: float in [-1, 1]: draw_line(x + Vector2(-6, -6 * k), x + Vector2(6, 6 * k), UI.PAPER, 4)

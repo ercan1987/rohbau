@@ -103,13 +103,14 @@ func update_center(pos: Vector3) -> void:
 	var c := Vector2i(floori(pos.x / CS), floori(pos.z / CS))
 	if c == center: return
 	center = c
+	if _pj and maxi(absi(_pj.key.x - (c.x >> 1)), absi(_pj.key.y - (c.y >> 1))) > radius: _pj = null
 	_want.clear(); _want_plots.clear()
 	var pr := ceili((radius + 1) / 2.0) + 1
 	var pc := Vector2i(c.x >> 1, c.y >> 1)
 	for dx in range(-pr, pr + 1):
 		for dz in range(-pr, pr + 1):
 			var k := pc + Vector2i(dx, dz)
-			if not plots.has(k): _want_plots.append(k)
+			if not plots.has(k) and not (_pj and _pj.key == k): _want_plots.append(k)
 	_want_plots.sort_custom(func(a: Vector2i, d: Vector2i) -> bool: return (a - pc).length_squared() > (d - pc).length_squared())
 	for dx in range(-radius, radius + 1):
 		for dz in range(-radius, radius + 1):
@@ -130,10 +131,19 @@ func _rank(k: Vector3i) -> int:
 	var d := (k.x - center.x) * (k.x - center.x) + (k.z - center.y) * (k.z - center.y)
 	return d * 2 + (6 if k.y == 0 else 0)
 
-func pending() -> int: return _want.size() + _want_plots.size() * 3
+func pending() -> int: return _want.size() + (_want_plots.size() + (1 if _pj else 0)) * 3
 
+var _cull_t := 0
 func _process(_d: float) -> void:
 	if gen: work(budget_us)
+	_cull_t -= 1
+	if _cull_t > 0: return
+	_cull_t = 10
+	var cam := get_viewport().get_camera_3d()
+	if not cam: return
+	var p := cam.global_position; var deep := p.y < 37
+	for k: Vector3i in sections:
+		if k.y == 0: (sections[k] as Node3D).visible = deep or Vector2(k.x * 16 + 8 - p.x, k.z * 16 + 8 - p.z).length_squared() < 700
 
 func work(us: int) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -141,6 +151,7 @@ func work(us: int) -> void:
 		if _job:
 			if _job.step(t0 + us): _finish_job()
 			continue
+		if _pj: _load_step(t0 + us); continue
 		if not dirty.is_empty():
 			var k: Vector3i = dirty.keys()[0]
 			dirty.erase(k)
@@ -153,7 +164,7 @@ func work(us: int) -> void:
 			continue
 		if not _want_plots.is_empty():
 			var pk: Vector2i = _want_plots.pop_back()
-			if not plots.has(pk): load_plot(pk)
+			if not plots.has(pk): _pj = Plot.new(); _pj.key = pk; _stage = 0
 			continue
 		if not _want.is_empty(): center = Vector2i(99999, 0)
 		return
@@ -183,9 +194,28 @@ func remesh_now(k: Vector3i) -> void:
 	_finish_job()
 	_job = keep
 
-func load_plot(k: Vector2i) -> void:
-	var p := Plot.new()
-	p.key = k
+## Grundstück laden, verteilt auf mehrere Schritte, damit kein Bild hängen bleibt
+var _pj: Plot = null
+var _stage := 0
+var _q := PackedInt32Array()
+var _h := 0
+func _load_step(until: int) -> void:
+	var p := _pj
+	match _stage:
+		0: _fill_plot(p)
+		1: _q = Lighting.begin(p); _h = 0
+		2:
+			_h = Lighting.flood(p.blocks, p.sky, _q, _h, until)
+			if _h < _q.size(): return
+			_q = Lighting.begin_lamps(p); _h = 0
+		3:
+			_h = Lighting.flood(p.blocks, p.blk, _q, _h, until)
+			if _h < _q.size(): return
+			_pj = null; _add_plot(p); return
+	_stage += 1
+
+func _fill_plot(p: Plot) -> void:
+	var k := p.key
 	gen.build(p)
 	if edits.has(k):
 		var e: Dictionary = edits[k]
@@ -196,11 +226,17 @@ func load_plot(k: Vector2i) -> void:
 			if e[i] != 0:
 				p.ht[c] = maxi(p.ht[c], y)
 				if DB.light[e[i]] > 0: p.lamps.append(i)
-	Lighting.init_plot(self, p)
-	plots[k] = p
+
+func _add_plot(p: Plot) -> void:
+	plots[p.key] = p
 	_last_key = Vector2i(99999, 99999)
 	Lighting.join_neighbours(self, p)
-	Bus.plot_loaded.emit(k)
+	Bus.plot_loaded.emit(p.key)
+
+func load_plot(k: Vector2i) -> void:
+	if _pj and _pj.key == k: _pj = null
+	var p := Plot.new(); p.key = k
+	_fill_plot(p); Lighting.init_plot(p); _add_plot(p)
 
 # ---------- Ändern ----------
 func set_block(v: Vector3i, id: int, by_player := true, now := false) -> void:
@@ -212,6 +248,7 @@ func set_block(v: Vector3i, id: int, by_player := true, now := false) -> void:
 	if id != 0 and by_player: placed[v] = true
 	elif id == 0: placed.erase(v)
 	var p: Plot = plots.get(k)
+	if _pj and _pj.key == k: _stage = 0      # wird gerade geladen: mit der Änderung neu anfangen
 	var old := 0
 	if p:
 		old = p.blocks[i]

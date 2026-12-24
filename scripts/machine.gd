@@ -73,7 +73,18 @@ func _eyes(at: Array, r: float) -> void:
 	for p: Vector3 in at:
 		eye_nodes.append(Toon.node([["c", Vector3.ZERO, Vector3(r * 2, .05, r * 2), "fff0b0" if kind != "drohne" else "ff5a48", Vector3(90, 0, 0), true], ["b", Vector3(0, 0, -.03), Vector3(r * .7, r * .9, .02), "1c1f26"]], mat, root, p))
 
-func _physics_process(dt: float) -> void:
+## Rechnet im Bildtakt. Was weit weg ist, kommt nur jedes dritte Bild dran
+var _acc := 0.0
+var _slot := randi() % 3
+func _process(dt: float) -> void:
+	if not (game.active): return
+	_acc += dt
+	if (Engine.get_process_frames() + _slot) % 3 != 0 and rider == null and (body.pos as Vector3).distance_squared_to(game.player.pos()) > 34.0 * 34.0: return
+	var n := clampi(ceili(_acc / .034), 1, 5); var d := minf(_acc / n, .04); _acc = 0
+	for i in n:
+		if not is_queued_for_deletion(): _tick(d)
+
+func _tick(dt: float) -> void:
 	if not game.active: return
 	_t += dt; _flash = maxf(0, _flash - dt * 4); _horn -= dt
 	var pl := game.player; var pp := pl.pos(); var p: Vector3 = body.pos
