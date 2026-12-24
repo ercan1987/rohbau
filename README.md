@@ -1,7 +1,5 @@
 # Rohbau (Arbeitstitel)
 
-> **Neu:** [Bruchbude](https://ercan1987.github.io/rohbau/bruchbude/), ein Einbruchsspiel in einer Spielzeugstadt. Quellen im Ordner `bruchbude/`, Stand in [STAND.md](STAND.md).
-
 **Im Browser spielen: https://ercan1987.github.io/rohbau/**
 
 ![Titelbild](docs/titel.png)
