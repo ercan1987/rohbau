@@ -1,13 +1,23 @@
 # Stand von Rohbau
 
-Zuletzt: 24.12.2026. **Neue Richtung: „Das Hochhaus“ (Ordner `hochhaus/`), eigenes Godot-Projekt, spielbar unter https://ercan1987.github.io/rohbau/hochhaus/**
+Zuletzt: 24.12.2026. **Aktuelle Richtung: „Die runde Insel“ (Ordner `insel/`), spielbar unter https://ercan1987.github.io/rohbau/insel/**
 
-## Richtungsentscheidung, zuerst lesen (24.12.2026, nach dem Hochhaus)
-- Ercan: Das Hochhaus ist wieder ein komplett anderes Spiel. Rohbau selbst soll beim **Bauen und Crafting nach der Minecraft-Idee** bleiben, in der **Ich-Perspektive**, aber eigenständig und **nicht viereckig** (vielleicht rund oder andere Geometrie)
-- Das Hochhaus bleibt spielbar, ist aber nicht die Zukunft von Rohbau
-- Offen: welche Geometrie. Vor dem Bauen mit Ercan klären
+## Was Ercan will (zuerst lesen)
+- Rohbau bleibt **Bauen und Crafting nach der Minecraft-Idee in der Ich-Perspektive**, aber eigenständig und **nicht viereckig**. Rund wurde vorgeschlagen und von ihm bestätigt
+- Bruchbude und Hochhaus waren ihm „ein komplett anderes Game“. Nicht wieder abdriften
+- Klare Führung und Ziel, lebendig, am Handy flüssig, darf sich nicht wie Arbeit anfühlen
 
-## Das Hochhaus (Testversion, 24.12.2026)
+## Die runde Insel (Testversion, 24.12.2026)
+- Kern: Saugen, Mischen (zwei Zutaten im Betonmischer, 8 Entdeckungen), Formen (Wurst, Kuppel, Wand, Brücke). Alles verschmilzt
+- Materialien haben Eigenschaften: Gummi federt, Seife rutscht, Leuchtbeton leuchtet, Glas ist durchsichtig
+- Aufträge: Rita (aus der alten Blockwelt) bekommt Kuppel, Tür, Licht. Brücke zu Ole, Antenne vom Pilzfelsen, Boot bringt drei Nachbarn mit eigenen Hauswünschen, danach frei bauen
+- Technik: Abstandsfeld mit weichem Netz direkt in GDScript, ein Teilnetz etwa 0,4 ms nativ, 0,7 ms im Browser. Keine Physik-Engine, Kollision gegen das Feld. Wände brauchen mindestens 0,37 m halbe Dicke, sonst entstehen Löcher
+- Spielstand wird im Browser gespeichert (alle 20 s und nach jedem Auftrag)
+- Achtung in GDScript: `if a: x; if b: y` in einer Zeile, danach `else:` hängt am inneren `if`
+- Nicht geprüft: echtes Handy, iPhone, Musik mit dem Ohr, ob es Menschen Spaß macht
+- Nächste Ideen: Fahrzeuge (der alte Mischer fährt), mehr Inseln zum Verbinden, Lava und Wasser als Material, Tiere, Möbel, eigene Formen speichern
+
+## Das Hochhaus (früherer Versuch, bleibt spielbar)
 - Anlass: Ercan will, dass Rohbau ein Aufbauspiel bleibt, aber keine Minecraft-Kopie ist. Deshalb keine Würfel, kein Abbauen, keine Egosicht
 - Kern: 14 schräge Fundstücke mit dem Kran einhängen, schwenken, absetzen. Echte Physik in einer Ebene. In jedem Teil wohnt jemand mit Vorlieben, Nachbarn beeinflussen sich (`REGELN` in `teile.gd`)
 - Tag: 3 bis 4 Teile aussuchen. Abend: Brise, Hausparty, Erdbeben, Herbststurm. Was steht, bringt Miete. Hilfen: Beton, Seil, Pfeiler. Ziel: nach einem Abend höher als der Fernsehturm (24 m)

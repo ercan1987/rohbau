@@ -1,6 +1,6 @@
 # Rohbau (Arbeitstitel)
 
-**Neu: „Das Hochhaus“**, die neue Richtung ohne Blöcke: [spielen](https://ercan1987.github.io/rohbau/hochhaus/), Code in `hochhaus/`. Darunter steht die alte Blockwelt.
+**Aktuell: „Die runde Insel“**, Aufbau und Crafting ohne Würfel: [spielen](https://ercan1987.github.io/rohbau/insel/), Code in `insel/`. Frühere Versuche: [Das Hochhaus](https://ercan1987.github.io/rohbau/hochhaus/) in `hochhaus/` und die alte Blockwelt, die hier unten beschrieben ist.
 
 **Im Browser spielen: https://ercan1987.github.io/rohbau/**
 
