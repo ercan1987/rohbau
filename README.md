@@ -1,5 +1,7 @@
 # Rohbau (Arbeitstitel)
 
+**Neu: „Das Hochhaus“**, die neue Richtung ohne Blöcke: [spielen](https://ercan1987.github.io/rohbau/hochhaus/), Code in `hochhaus/`. Darunter steht die alte Blockwelt.
+
 **Im Browser spielen: https://ercan1987.github.io/rohbau/**
 
 ![Titelbild](docs/titel.png)
