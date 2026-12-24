@@ -2,6 +2,11 @@
 
 Zuletzt: 24.12.2026. **Neue Richtung: „Das Hochhaus“ (Ordner `hochhaus/`), eigenes Godot-Projekt, spielbar unter https://ercan1987.github.io/rohbau/hochhaus/**
 
+## Richtungsentscheidung, zuerst lesen (24.12.2026, nach dem Hochhaus)
+- Ercan: Das Hochhaus ist wieder ein komplett anderes Spiel. Rohbau selbst soll beim **Bauen und Crafting nach der Minecraft-Idee** bleiben, in der **Ich-Perspektive**, aber eigenständig und **nicht viereckig** (vielleicht rund oder andere Geometrie)
+- Das Hochhaus bleibt spielbar, ist aber nicht die Zukunft von Rohbau
+- Offen: welche Geometrie. Vor dem Bauen mit Ercan klären
+
 ## Das Hochhaus (Testversion, 24.12.2026)
 - Anlass: Ercan will, dass Rohbau ein Aufbauspiel bleibt, aber keine Minecraft-Kopie ist. Deshalb keine Würfel, kein Abbauen, keine Egosicht
 - Kern: 14 schräge Fundstücke mit dem Kran einhängen, schwenken, absetzen. Echte Physik in einer Ebene. In jedem Teil wohnt jemand mit Vorlieben, Nachbarn beeinflussen sich (`REGELN` in `teile.gd`)
