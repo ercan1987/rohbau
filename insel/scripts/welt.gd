@@ -2,25 +2,34 @@ class_name Welt
 extends Node3D
 ## Formbarer Boden: ein Abstandsfeld (S) mit Material (M). Oberfläche als weiches Netz, ohne Würfel.
 ## S: 128 = Oberfläche, kleiner = fest, größer = Luft, 40 Schritte je Zelle
-const N := 128
+const N := 256
+const B := N / 8                  # Teilnetze je Seite
 const NY := 64
 const NN := N * N
 const V := .4
-const O := Vector3(-25.6, 0, -25.6)
+const O := Vector3(-51.2, 0, -51.2)
 const K := 40.0
 const WASSER := 5.0
-enum {LUFT, SAND, LEHM, STEIN, GRAS, BETON, GLAS, GUMMI, LEUCHT, KERAMIK, SEIFE, MOOS}
-const NAME := ["", "Sand", "Lehm", "Stein", "Gras", "Beton", "Glas", "Gummi", "Leuchtbeton", "Keramik", "Seife", "Moos"]
-const FARBE := ["000000", "f3d69c", "c9794f", "9d93a8", "7dbb63", "dcd8cf", "a8e6ea", "f0688f", "ffe27a", "2fa9a0", "c9b8f5", "4f9c57"]
+const GRENZE := 50.4
+enum {LUFT, SAND, LEHM, STEIN, GRAS, BETON, GLAS, GUMMI, LEUCHT, KERAMIK, SEIFE, MOOS, HONIG, TURBO, WOLKE, REGEN, ASCHE, BASALT, MOOR, ZUCKER, PILZROT, PILZHELL}
+const NAME := ["", "Sand", "Lehm", "Stein", "Gras", "Beton", "Glas", "Gummi", "Leuchtbeton", "Keramik", "Seife", "Moos", "Kletterhonig", "Turbolack", "Wolkenwatte", "Regenbogen", "Asche", "Basalt", "Moor", "Zuckergras", "Pilz", "Pilz"]
+const FARBE := ["000000", "f3d69c", "c9794f", "9d93a8", "7dbb63", "dcd8cf", "a8e6ea", "f0688f", "ffe27a", "2fa9a0", "c9b8f5", "4f9c57", "f7a823", "e8452f", "f6f3ff", "ff9ad0", "8f7f92", "5d4a68", "4fae98", "f7b6cf", "ef6a5a", "f6e6cf"]
+## Was beim Aufsaugen im Tank landet
+const ROHVON := {GRAS: LEHM, ASCHE: SAND, BASALT: STEIN, MOOR: LEHM, ZUCKER: SAND, PILZROT: LEHM, PILZHELL: SAND}
+## Oberfläche für den Shader: 0 Erde, 1 Gras, 2 glatt, 3 gebaut, 4 Regenbogen, 5 Turbolack
+const ART := [0.0, 0.0, 0.0, 0.0, 1.0, 3.0, 2.0, 3.0, 3.0, 2.0, 2.0, 3.0, 2.0, 5.0, 3.0, 4.0, 0.0, 0.0, 1.0, 1.0, 2.0, 3.0]
+const GLUEHT := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.25, 0.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var S := PackedByteArray()
 var M := PackedByteArray()
 var _block: Array = []            # Teilnetze 8x8x8, damit Änderungen billig bleiben
 var _netz: Array[MeshInstance3D] = []
+var fern := {}                     # Brocken -> {Kantenlänge: Indizes}, gröbere Netze für die Ferne (nur unveränderte Brocken)
 var _schmutz := {}
 var _brocken := {}
 var _seit := 0.0
 var fest := ShaderMaterial.new()
 var glas := ShaderMaterial.new()
+var backen := false
 var ms := 0.0                     # Messwert: Zeit je Teilnetz
 static var PAL := PackedVector3Array()
 
@@ -28,20 +37,62 @@ func _init() -> void:
 	if PAL.is_empty():
 		for h: String in FARBE: var c := Color(h); PAL.append(Vector3(c.r, c.g, c.b))
 	fest.shader = load("res://shaders/boden.gdshader"); glas.shader = load("res://shaders/glas.gdshader")
-	_block.resize(16 * 16 * 8)
-	for i in 8 * 8 * 4: var m := MeshInstance3D.new(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(m); _netz.append(m)
+	_block.resize(B * B * 8); _netz.resize(B * B)          # B/2 * B/2 * 4 Brocken
 
 func laden(pfad: String) -> bool:
 	var f := FileAccess.open_compressed(pfad, FileAccess.READ, FileAccess.COMPRESSION_ZSTD); if not f: return false
-	S = f.get_buffer(NN * NY); M = f.get_buffer(NN * NY); var b: Variant = f.get_var()
+	S = f.get_buffer(NN * NY); M = f.get_buffer(NN * NY); var b: Variant = f.get_var(); var fe: Variant = f.get_var()
+	if fe is Dictionary: fern = fe
 	if b is Array and b.size() == _block.size():
 		_block = b
-		for i in _netz.size(): _setze(i)
+		for i in _netz.size(): if not _netz[i]: _setze(i)
 	else: alles()
 	return S.size() == NN * NY
 func sichern(pfad: String, netze: bool) -> void:
 	var f := FileAccess.open_compressed(pfad, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD); if not f: return
-	f.store_buffer(S); f.store_buffer(M); f.store_var(_block if netze else null)
+	f.store_buffer(S); f.store_buffer(M); f.store_var(_block if netze else null); f.store_var(fern if netze else null)
+## Nur die veränderten Teile speichern, und davon nur neu lesen, was sich seit dem letzten Mal geändert hat
+var _geaendert := {}               # Teilnetz -> Bytes (S und M)
+var _offen := {}
+func _lies(b: int) -> PackedByteArray:
+	var x := b % B * 8; var z := (b / B) % B * 8; var y := b / (B * B) * 8; var o := PackedByteArray()
+	for j in 8: for k in 8: var i := x + (z + k) * N + (y + j) * NN; o.append_array(S.slice(i, i + 8))
+	for j in 8: for k in 8: var i := x + (z + k) * N + (y + j) * NN; o.append_array(M.slice(i, i + 8))
+	return o
+func _schreib(b: int, o: PackedByteArray) -> void:
+	var x := b % B * 8; var z := (b / B) % B * 8; var y := b / (B * B) * 8; var q := 0
+	for j in 8:
+		for k in 8:
+			var i := x + (z + k) * N + (y + j) * NN
+			for l in 8: S[i + l] = o[q]; M[i + l] = o[q + 512]; q += 1
+	_melde(Vector3i(x, y, z), Vector3i(x + 7, y + 7, z + 7))
+func stand_sichern(pfad: String) -> void:
+	for b: int in _offen: _geaendert[b] = _lies(b)
+	_offen.clear(); var f := FileAccess.open_compressed(pfad, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD); if not f: return
+	f.store_32(_geaendert.size())
+	for b: int in _geaendert: f.store_16(b); f.store_buffer(_geaendert[b])
+func stand_laden(pfad: String) -> bool:
+	var f := FileAccess.open_compressed(pfad, FileAccess.READ, FileAccess.COMPRESSION_ZSTD); if not f: return false
+	for i in f.get_32(): var b := f.get_16(); var o := f.get_buffer(1024); if o.size() == 1024: _geaendert[b] = o; _schreib(b, o)
+	return true
+
+## Rückgängig: vor jeder Aktion ein neues Blatt, darauf die alten Teile
+var rueck: Array = []
+func rueck_neu(lager: Dictionary) -> void:
+	if rueck.size() and rueck[-1].t.is_empty(): rueck.pop_back()
+	rueck.append({"t": {}, "lager": lager.duplicate()}); if rueck.size() > 12: rueck.pop_front()
+func rueck_nimm() -> Dictionary:
+	while rueck.size() and rueck[-1].t.is_empty(): rueck.pop_back()
+	if rueck.is_empty(): return {}
+	var r: Dictionary = rueck.pop_back()
+	for b: int in r.t: _schreib(b, r.t[b]); _offen[b] = true
+	return r
+func _merke(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int) -> void:
+	for y in range(y0 >> 3, (y1 >> 3) + 1):
+		for z in range(z0 >> 3, (z1 >> 3) + 1):
+			for x in range(x0 >> 3, (x1 >> 3) + 1):
+				var b := x + z * B + y * B * B; _offen[b] = true
+				if rueck.size() and not rueck[-1].t.has(b): rueck[-1].t[b] = _lies(b)
 func alles() -> void: for i in _block.size(): _schmutz[i] = true
 
 # ---------- Abfragen (Meter) ----------
@@ -86,18 +137,35 @@ static func form(f: String, p: Vector3, a: Vector3, b: Vector3, r: float, h: flo
 		"bruecke":
 			var e := Vector2(b.x - a.x, b.z - a.z); var q := Vector2(p.x - a.x, p.z - a.z); var l := maxf(.01, e.length()); var t := clampf(q.dot(e) / (l * l), 0, 1); var y := p.y - (lerpf(a.y, b.y, t) + l * .13 * 4 * t * (1 - t) - r * .6)
 			var u := q.distance_to(e * t) - h; var w := absf(y) - r * .4; return Vector2(maxf(u, 0), maxf(w, 0)).length() + minf(maxf(u, w), 0) - r * .6
+		"turm":
+			# Hohler Turm mit Wendelrampe, Türöffnung und Aussichtsplatte. b zeigt zur Tür
+			var q := Vector2(p.x - a.x, p.z - a.z); var y := p.y - a.y; var l := q.length(); var wand := maxf(absf(l - 5.8) - r, maxf(-y - 2.6, y - h - 2.4)); var tuer := Vector2(b.x - a.x, b.z - a.z).normalized() * 5.8
+			wand = maxf(wand, 2.9 - Vector3(q.x - tuer.x, y - 2.3, q.y - tuer.y).length()); var d := maxf(l - .75, maxf(-y - 2.6, y - h))
+			if l < 6.2:
+				var g := fposmod(atan2(q.y, q.x) - atan2(tuer.y, tuer.x) - .75, TAU) / TAU * STEIG; var e := fposmod(y - g + STEIG * .5, STEIG) - STEIG * .5
+				if y - e < h + .2 and y - e > -1.0: d = minf(d, maxf(absf(e) - .85, l - 5.8))
+				if fposmod(g - fposmod(h, STEIG), STEIG) < STEIG * .42: d = minf(d, maxf(absf(y - h) - .85, l - 5.8))
+				d = minf(d, maxf(absf(y + .6) - 1.0, l - 5.8))
+			return minf(wand, d)
+		"roehre":
+			var e := b - a; var l := maxf(.01, e.length()); var t := (p - a).dot(e) / l; return maxf(absf(p.distance_to(a + e / l * t) - 3.95) - r, maxf(-t, t - l))
 	return 99.0
+const STEIG := 8.6                 # Zellen je Umdrehung der Wendelrampe
 static func rahmen(f: String, a: Vector3, b: Vector3, r: float, h: float) -> AABB:
 	var g := r + 3.2
 	match f:
 		"kuppel": return AABB(a - Vector3(h + g, 6, h + g), Vector3((h + g) * 2, h + g + 6, (h + g) * 2))
 		"wand": var k := AABB(a, Vector3.ZERO).expand(b); return AABB(k.position - Vector3(g, 5, g), k.size + Vector3(g * 2, h + g + 5, g * 2))
 		"bruecke": var k := AABB(a, Vector3.ZERO).expand(b); var l := Vector2(b.x - a.x, b.z - a.z).length() * .13; return AABB(k.position - Vector3(h + g, g + 1, h + g), k.size + Vector3((h + g) * 2, l + g * 2 + 1, (h + g) * 2))
+		"turm": return AABB(a - Vector3(6 + g, 6, 6 + g), Vector3((6 + g) * 2, h + 12, (6 + g) * 2))
+		"roehre": return AABB(a, Vector3.ZERO).expand(b).grow(4 + g)
 	return AABB(a, Vector3.ZERO).expand(b).grow(g)
 
 ## Trägt eine Schicht der Form auf (y in Zellen). Rückgabe: neu gefüllte Zellen
 func auftrag(f: String, a: Vector3, b: Vector3, r: float, h: float, m: int, y0: int, y1: int) -> int:
-	var k := rahmen(f, a, b, r, h); var x0 := maxi(1, floori(k.position.x)); var x1 := mini(N - 2, ceili(k.end.x)); var z0 := maxi(1, floori(k.position.z)); var z1 := mini(N - 2, ceili(k.end.z)); y0 = maxi(1, y0); y1 = mini(NY - 3, y1); var neu := 0
+	var k := rahmen(f, a, b, r, h); var x0 := maxi(1, floori(k.position.x)); var x1 := mini(N - 2, ceili(k.end.x)); var z0 := maxi(1, floori(k.position.z)); var z1 := mini(N - 2, ceili(k.end.z)); y0 = maxi(1, y0); y1 = mini(NY - 3, y1); var neu := 0; var hohl := f == "roehre"; var e := b - a; var el := maxf(.01, e.length()); e /= el
+	if y1 < y0 or x1 < x0 or z1 < z0: return 0
+	_merke(x0, y0, z0, x1, y1, z1)
 	for y in range(y0, y1 + 1):
 		for z in range(z0, z1 + 1):
 			var i := x0 + z * N + y * NN
@@ -110,12 +178,17 @@ func auftrag(f: String, a: Vector3, b: Vector3, r: float, h: float, m: int, y0: 
 						if v > 127 and w < 128: neu += 1; M[i] = m
 						elif n < v and n < 150: M[i] = m
 						S[i] = w
+				if hohl:      # Röhren bohren sich durch Berge
+					var t := (Vector3(x, y, z) - a).dot(e); var c := 3.95 - r - Vector3(x, y, z).distance_to(a + e * t); c = minf(c, minf(t + 1.0, el + 1.0 - t))
+					if c > -3.0: S[i] = maxi(S[i], clampi(int(128 + c * K), 0, 255))
 				i += 1
 	_melde(Vector3i(x0, y0, z0), Vector3i(x1, y1, z1)); return neu
 
 ## Saugt eine Kugel heraus. Rückgabe: Menge je Material
 func saug(p: Vector3, r: float) -> Dictionary:
 	var c := (p - O) / V; r /= V; var o := {}; var g := int(r) + 3; var x0 := maxi(1, int(c.x) - g); var x1 := mini(N - 2, int(c.x) + g); var y0 := maxi(5, int(c.y) - g); var y1 := mini(NY - 3, int(c.y) + g); var z0 := maxi(1, int(c.z) - g); var z1 := mini(N - 2, int(c.z) + g)
+	if y1 < y0 or x1 < x0 or z1 < z0: return o
+	_merke(x0, y0, z0, x1, y1, z1)
 	for y in range(y0, y1 + 1):
 		for z in range(z0, z1 + 1):
 			var i := x0 + z * N + y * NN; var e := (z - c.z) * (z - c.z) + (y - c.y) * (y - c.y)
@@ -129,36 +202,45 @@ func saug(p: Vector3, r: float) -> Dictionary:
 				i += 1
 	_melde(Vector3i(x0, y0, z0), Vector3i(x1, y1, z1)); return o
 
+var tief := {}                     # Zeilen, deren Wassertiefe neu gelesen werden muss
 func _melde(a: Vector3i, b: Vector3i) -> void:
-	for y in range(maxi(0, a.y - 1) >> 3, mini(NY - 1, b.y + 1) / 8 + 1): for z in range(maxi(0, a.z - 1) >> 3, mini(N - 1, b.z + 1) / 8 + 1): for x in range(maxi(0, a.x - 1) >> 3, mini(N - 1, b.x + 1) / 8 + 1): _schmutz[x + z * 16 + y * 256] = true
+	for y in range(maxi(0, a.y - 1) >> 3, mini(NY - 1, b.y + 1) / 8 + 1): for z in range(maxi(0, a.z - 1) >> 3, mini(N - 1, b.z + 1) / 8 + 1): for x in range(maxi(0, a.x - 1) >> 3, mini(N - 1, b.x + 1) / 8 + 1): _schmutz[x + z * B + y * B * B] = true
+	for z in range(maxi(0, a.z), mini(N - 1, b.z) + 1): tief[z] = true
 
 ## Rechnet geänderte Teilnetze nach, höchstens so lange wie erlaubt
 func rechne(us: int) -> void:
 	if _schmutz.is_empty(): return
 	var t := Time.get_ticks_usec(); var n := 0
 	for i: int in _schmutz.keys():
-		_block[i] = _teilnetz(i % 16, i / 256, (i / 16) % 16); _schmutz.erase(i); _brocken[(i % 16) / 2 + ((i / 16) % 16) / 2 * 8 + i / 512 * 64] = true; n += 1
+		_block[i] = _teilnetz(i % B, i / (B * B), (i / B) % B); _schmutz.erase(i); _brocken[(i % B) / 2 + ((i / B) % B) / 2 * (B / 2) + i / (2 * B * B) * (B * B / 4)] = true; n += 1
 		if Time.get_ticks_usec() - t > us: break
 	ms = lerpf(ms, (Time.get_ticks_usec() - t) / 1000.0 / n, .1)
 	if _schmutz.is_empty():
-		for k: int in _brocken: _setze(k)
+		for k: int in _brocken: fern.erase(k); _setze(k)
 		_brocken.clear()
 func fertig() -> bool: return _schmutz.is_empty()
 
 func _setze(k: int) -> void:
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var gx := PackedInt32Array(); var bx := k % 8 * 2; var bz := k / 8 % 8 * 2; var by := k / 64 * 2
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var gx := PackedInt32Array(); var bx := k % (B / 2) * 2; var bz := k / (B / 2) % (B / 2) * 2; var by := k / (B * B / 4) * 2
 	for j in 8:
-		var b: Variant = _block[bx + (j & 1) + (bz + (j >> 1 & 1)) * 16 + (by + (j >> 2)) * 256]
+		var b: Variant = _block[bx + (j & 1) + (bz + (j >> 1 & 1)) * B + (by + (j >> 2)) * B * B]
 		if b == null: continue
 		var o := v.size(); v.append_array(b[0]); n.append_array(b[1]); c.append_array(b[2]); u.append_array(b[3])
 		if o == 0: ix.append_array(b[4]); gx.append_array(b[5])
 		else:
 			for i: int in b[4]: ix.append(i + o)
 			for i: int in b[5]: gx.append(i + o)
+	if backen and ix.size() > 300:
+		var im := ImporterMesh.new(); var q := []; q.resize(Mesh.ARRAY_MAX); q[Mesh.ARRAY_VERTEX] = v; q[Mesh.ARRAY_NORMAL] = n; q[Mesh.ARRAY_INDEX] = ix; im.add_surface(Mesh.PRIMITIVE_TRIANGLES, q); im.generate_lods(180, 180, []); var d := {}
+		for l in im.get_surface_lod_count(0): d[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
+		if d.size(): fern[k] = d
 	var m := _netz[k]
-	if ix.is_empty() and gx.is_empty(): m.mesh = null; return
+	if ix.is_empty() and gx.is_empty():
+		if m: m.mesh = null
+		return
+	if not m: m = MeshInstance3D.new(); add_child(m); _netz[k] = m
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TEX_UV] = u; var r := ArrayMesh.new()
-	if ix.size(): a[Mesh.ARRAY_INDEX] = ix; r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); r.surface_set_material(0, fest)
+	if ix.size(): a[Mesh.ARRAY_INDEX] = ix; r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], fern.get(k, {})); r.surface_set_material(0, fest)
 	if gx.size(): a[Mesh.ARRAY_INDEX] = gx; r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); r.surface_set_material(r.get_surface_count() - 1, glas)
 	m.mesh = r
 
@@ -192,7 +274,7 @@ func _teilnetz(bx: int, by: int, bz: int) -> Variant:
 				var no := Vector3(s1 + s3 + s5 + s7 - s0 - s2 - s4 - s6, s4 + s5 + s6 + s7 - s0 - s1 - s2 - s3, s2 + s3 + s6 + s7 - s0 - s1 - s4 - s5).normalized()
 				var f := Vector3.ZERO; var g := 0; var gl := 0.0; var ar := 0.0
 				for e in 8:
-					if (m >> e) & 1: var w: int = M[j + CO[e]]; f += PAL[w]; g += 1; gl += 1.0 if w == LEUCHT else 0.0; ar += 0.0 if w < 4 else 1.0 if w == GRAS else 2.0 if w == GLAS or w == KERAMIK or w == SEIFE else 3.0
+					if (m >> e) & 1: var w: int = M[j + CO[e]]; f += PAL[w]; g += 1; gl += GLUEHT[w]; ar += ART[w]
 				f /= g
 				# Nischen dunkler: Abstand zweieinhalb Zellen vor der Fläche
 				var h := q + Vector3(x, y, z); var r := h + no * 2.6 + Vector3(0, .8, 0); var ao := 1.0

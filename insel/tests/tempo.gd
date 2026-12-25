@@ -9,7 +9,7 @@ func _ready() -> void:
 	for i in 20: await get_tree().process_frame
 	g.set_process(false); var d := 1 / 60.0
 	mess("pistole", func() -> void: g._pistole(d)); mess("spieler", func() -> void: g.sp.schritt(d)); mess("deko", func() -> void: g.de.schritt(d, g.sp.position, 0)); mess("leute", func() -> void: for x in g.leute: x.schritt(d, g.w, g.sp.position))
-	mess("licht", func() -> void: g._licht(d)); mess("tiefe", func() -> void: g._tiefe(40)); mess("funken", func() -> void: g._funken(d)); mess("texte", func() -> void: g._texte()); mess("pruefe", func() -> void: g.pruefe())
+	mess("licht", func() -> void: g._licht(d)); mess("tiefe", func() -> void: g._tiefe(40)); mess("funken", func() -> void: g._funken(d)); mess("texte", func() -> void: g.au.text()); mess("pruefe", func() -> void: g.au.pruefe())
 	mess("tasten", func() -> void: Input.is_physical_key_pressed(KEY_W)); g.set_process(true)
 	var t := Time.get_ticks_usec(); for i in 120: await get_tree().process_frame
 	print("Info ganzes Bild %.2f ms" % ((Time.get_ticks_usec() - t) / 120000.0)); g.hud.visible = false; t = Time.get_ticks_usec(); for i in 120: await get_tree().process_frame

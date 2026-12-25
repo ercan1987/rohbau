@@ -21,7 +21,11 @@ void fragment() {
 	float erde = 1.0 - smoothstep(0.0, 0.6, art);
 	c = mix(c, c * 0.86 + vec3(0.02, 0.0, 0.03), band * erde * (0.35 + 0.65 * steil));
 	float gras = clamp(1.0 - abs(art - 1.0) * 1.6, 0.0, 1.0);
-	c = mix(c, mix(vec3(0.72, 0.44, 0.30), c * (0.90 + 0.22 * r(wp.xz * 1.1)), smoothstep(0.30, 0.62, n.y + w * 0.12)), gras);
+	c = mix(c, mix(vec3(0.66, 0.42, 0.34), c * (0.90 + 0.22 * r(wp.xz * 1.1)), smoothstep(0.30, 0.62, n.y + w * 0.12)), gras);
+	if (art > 3.5) {
+		vec3 rb = 0.72 + 0.28 * cos(6.283 * (wp.y * 0.22 + (wp.x + wp.z) * 0.10) + vec3(0.0, 2.1, 4.2));
+		c = art < 4.5 ? mix(c, rb, clamp((art - 3.5) * 2.5, 0.0, 1.0)) : mix(c, mix(vec3(0.98, 0.85, 0.30), c, step(0.45, fract((wp.x + wp.z) * 0.9 - TIME * 1.4))), clamp((art - 4.5) * 2.5, 0.0, 1.0));
+	}
 	c *= 0.95 + 0.09 * mix(r(wp.xz * 7.0), r(vec2(wp.x + wp.z, wp.y) * 7.0), smoothstep(0.75, 0.55, n.y));
 	float naehe = smoothstep(5.75, 5.05, wp.y); c = mix(c, c * vec3(0.72, 0.70, 0.74), naehe * 0.7);
 	float ao = mix(0.48, 1.0, COLOR.a);
@@ -33,7 +37,7 @@ void fragment() {
 	vec3 sp = reflect(-VIEW, NORMAL);
 	e += glatt * pow(clamp(sp.y * 0.6 + sp.x * 0.4 + 0.1, 0.0, 1.0), 14.0) * 0.55;
 	e = mix(e, c * mix(1.05, 1.25, nacht) + 0.06, UV.x);
-	float d = smoothstep(30.0, 95.0, length(wp - CAMERA_POSITION_WORLD));
+	float d = smoothstep(34.0, 125.0, length(wp - CAMERA_POSITION_WORLD));
 	ALBEDO = c * ao * (1.0 - UV.x * 0.7) * (1.0 - d);
 	EMISSION = mix(e, dunst, d * 0.75);
 	ROUGHNESS = 1.0; SPECULAR = 0.0;

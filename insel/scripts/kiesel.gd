@@ -8,6 +8,9 @@ var redet := 0.0
 var heim := Vector2.ZERO          # um diesen Punkt herum
 var bleibt := true
 var hat_haus := false
+var satz := ""                    # Sprechblase
+var satz_t := 0.0
+var stups := Vector3.ZERO          # vom Mischer weggeschubst
 var wunsch := {}                  # {m: Material, n: Menge, text}
 var _t := randf() * 9
 var _leib := MeshInstance3D.new()
@@ -26,14 +29,20 @@ func _init(farbe: String, hut: String, gross: float, mat: Material) -> void:
 		"helm": k.lathe(Vector3(0, .98, 0), [[.33, -.03], [.42, 0], [.42, .04], [.36, .07], [.32, .2], [.16, .32], [0, .35]], Color("ffc53d"), 16); k.box(Vector3(0, 1.0, .3), Vector3(.4, .04, .22), Color("ffc53d"), .02); k.box(Vector3(0, .42, .4), Vector3(.5, .1, .14), Color("fff3c0"), .04)
 		"suedwester": k.lathe(Vector3(0, .98, 0), [[.5, -.06], [.48, 0], [.3, .06], [.26, .22], [0, .3]], Color("ffd23d"), 16); k.box(Vector3(0, .58, .42), Vector3(.34, .24, .12), Color("f4f1ea"), .07)
 		"blume": k.ball(Vector3(0, 1.32, 0), Vector3.ONE * .09, Color("ffc53d"), 8); for i in 6: k.ball(Vector3(cos(i * PI / 3) * .15, 1.31, sin(i * PI / 3) * .15), Vector3(.1, .05, .1), Color("ff8fb0"), 8)
+		"imker": k.lathe(Vector3(0, 1.0, 0), [[0, -.02], [.56, -.02], [.56, .03], [.3, .06], [.26, .26], [0, .3]], Color("f3e2b0"), 18)
 		"brille": for s in [-.13, .13]: k.lathe(Vector3(s, .84, .43), [[.1, 0], [.1, .02]], tin, 12, Basis(Vector3.RIGHT, PI / 2)); k.ball(Vector3(0, 1.18, -.02), Vector3(.2, .12, .2), Color("8a5a4a"), 10)
 		"zopf": k.ball(Vector3(0, 1.05, -.06), Vector3(.33, .22, .3), Color("5a3550"), 12); for s in [-.36, .36]: k.ball(Vector3(s, .95, -.08), Vector3.ONE * .13, Color("5a3550"), 9)
 	_leib.mesh = k.mesh(); k = Bau.new(); k.ball(Vector3(0, .06, .05), Vector3(.13, .09, .18), tin, 9); var fm := k.mesh(); k = Bau.new(); k.ball(Vector3(0, -.17, 0), Vector3(.09, .2, .1), c.darkened(.08), 9); k.ball(Vector3(0, -.34, 0), Vector3.ONE * .09, haut, 8); var am := k.mesh()
 	for s in [-1.0, 1.0]: var f := MeshInstance3D.new(); f.mesh = fm; f.position.x = s * .18; _fuss.append(f); var a := MeshInstance3D.new(); a.mesh = am; a.position = Vector3(s * .43, .68, .05); _arm.append(a)
-	for o: MeshInstance3D in [_leib, _fuss[0], _fuss[1], _arm[0], _arm[1]]: o.material_override = mat; add_child(o)
+	for o: MeshInstance3D in [_leib, _fuss[0], _fuss[1], _arm[0], _arm[1]]: o.material_override = mat; o.visibility_range_end = 90 if o == _leib else 26; add_child(o)
 	scale = Vector3.ONE * gross
 func gehe(p: Array) -> void: weg = p
 func schritt(dt: float, w: Welt, du: Vector3) -> void:
+	satz_t -= dt
+	if stups.length() > .1:
+		if w.abstand(position + stups * dt * 3 + Vector3(0, .9, 0)) > .3: position += stups * dt
+		stups = stups.lerp(Vector3.ZERO, minf(1, dt * 3))
+	if position.distance_squared_to(du) > 3600 and weg.is_empty(): return      # weit weg: Rechenzeit sparen
 	_t += dt; jubel = maxf(0, jubel - dt); redet = maxf(0, redet - dt); var geht := false
 	if weg.is_empty() and not bleibt and randf() < dt * .25: weg = [heim + Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))]
 	if weg.size() and jubel <= 0:

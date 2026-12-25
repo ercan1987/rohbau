@@ -6,8 +6,9 @@ uniform vec3 dunst : source_color = vec3(0.98, 0.80, 0.72);
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
-	vec2 u = (wp.xz + 25.6) / 51.2; float drin = step(abs(u.x - 0.5), 0.49) * step(abs(u.y - 0.5), 0.49);
-	float t = mix(1.0, clamp((5.0 - texture(grund, u).r * 25.6) / 3.0, 0.0, 1.0), drin);
+	vec2 u = (wp.xz + 51.2) / 102.4; float drin = step(abs(u.x - 0.5), 0.49) * step(abs(u.y - 0.5), 0.49);
+	vec2 e = vec2(0.5, -0.5) / 256.0; float g = 0.25 * (texture(grund, u + e.xx).r + texture(grund, u + e.xy).r + texture(grund, u + e.yx).r + texture(grund, u + e.yy).r);   // weich statt kachelig
+	float t = mix(1.0, clamp((3.5 - g * 4.0) / 3.0, 0.0, 1.0), drin);
 	float w = sin(wp.x * 0.9 + TIME * 0.8 + sin(wp.z * 0.7)) * sin(wp.z * 1.1 - TIME * 0.6 + sin(wp.x * 0.5));
 	vec3 c = mix(vec3(0.42, 0.86, 0.82), vec3(0.13, 0.56, 0.70), smoothstep(0.05, 0.8, t));
 	c += smoothstep(0.86, 0.95, w) * 0.10;

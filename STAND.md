@@ -1,21 +1,25 @@
 # Stand von Rohbau
 
-Zuletzt: 24.12.2026. **Aktuelle Richtung: „Die runde Insel“ (Ordner `insel/`), spielbar unter https://ercan1987.github.io/rohbau/insel/**
+Zuletzt: 25.12.2026. **Aktuelle Richtung: „Die runde Insel“ (Ordner `insel/`), spielbar unter https://ercan1987.github.io/rohbau/insel/**
 
 ## Was Ercan will (zuerst lesen)
 - Rohbau bleibt **Bauen und Crafting nach der Minecraft-Idee in der Ich-Perspektive**, aber eigenständig und **nicht viereckig**. Rund wurde vorgeschlagen und von ihm bestätigt
 - Bruchbude und Hochhaus waren ihm „ein komplett anderes Game“. Nicht wieder abdriften
 - Klare Führung und Ziel, lebendig, am Handy flüssig, darf sich nicht wie Arbeit anfühlen
 
-## Die runde Insel (Testversion, 24.12.2026)
-- Kern: Saugen, Mischen (zwei Zutaten im Betonmischer, 8 Entdeckungen), Formen (Wurst, Kuppel, Wand, Brücke). Alles verschmilzt
-- Materialien haben Eigenschaften: Gummi federt, Seife rutscht, Leuchtbeton leuchtet, Glas ist durchsichtig
-- Aufträge: Rita (aus der alten Blockwelt) bekommt Kuppel, Tür, Licht. Brücke zu Ole, Antenne vom Pilzfelsen, Boot bringt drei Nachbarn mit eigenen Hauswünschen, danach frei bauen
-- Technik: Abstandsfeld mit weichem Netz direkt in GDScript, ein Teilnetz etwa 0,4 ms nativ, 0,7 ms im Browser. Keine Physik-Engine, Kollision gegen das Feld. Wände brauchen mindestens 0,37 m halbe Dicke, sonst entstehen Löcher
-- Spielstand wird im Browser gespeichert (alle 20 s und nach jedem Auftrag)
+## Die runde Insel (ausgebaut am 25.12.2026)
+- Kern: Saugen, Mischen (8 Zutaten, 12 Entdeckungen), Formen (Strang, Kuppel, Wand, Brücke, Möbel, Turm mit Wendelrampe, Röhre, die auch Tunnel bohrt). Alles verschmilzt. Rückgängig-Knopf für die letzten 12 Bauten
+- Welt: fünf Inseln (Heimat, Oles Insel, Vulkan, Pilzinsel, schwebende Wolkeninsel), Tag und Nacht, Wolkenschafe, Vögel, Fische, acht Bewohner mit Sprüchen
+- Fahrzeuge: Betonmischer (Schlüssel liegt in der Höhle, fährt, springt, schwimmt) und Oles Kahn
+- Materialien mit Eigenschaften: Gummi federt, Seife rutscht, Leuchtbeton leuchtet, Honig zum Klettern, Wolkenwatte lässt schweben, Turbo macht schnell, Keramik hält Lava, Regenbogen, Glas
+- Geschichte mit 19 Aufträgen (`auftraege.gd`) bis zum großen Fest, danach frei bauen. 10 Erfolge im Stern-Buch, dort auch Grafik, Blick und Musik
+- Spielstand: speichert nur Änderungen (etwa 13 KB). Alte Spielstände vom 24.12. werden übernommen (`_uebernimm`)
+- Tempo: Rechenzeit je Bild halbiert (0,44 auf 0,22 ms nativ), ferne Inseln als vorberechnete einfachere Netze in `assets/welt/insel.bin`, automatische Sparstufe. Ab dem zweiten Start lädt alles vom Gerät, auch offline (`web/fest/sw.js`, Dateien mit `?v=` je Fassung)
+- Technik: Abstandsfeld 256x64x256 mit weichem Netz direkt in GDScript, ein Teilnetz etwa 0,45 ms nativ. Keine Physik-Engine, Kollision gegen das Feld. Wände brauchen mindestens 0,37 m halbe Dicke, sonst entstehen Löcher
 - Achtung in GDScript: `if a: x; if b: y` in einer Zeile, danach `else:` hängt am inneren `if`
+- Geprüft: ganze Geschichte automatisch in drei Bedienarten, Spielstand, Knopf-Überdeckung auf fünf Bildschirmgrößen (`tests/lauf.sh knoepfe`), Chrome mit Handy-Simulation samt Offline-Start
 - Nicht geprüft: echtes Handy, iPhone, Musik mit dem Ohr, ob es Menschen Spaß macht
-- Nächste Ideen: Fahrzeuge (der alte Mischer fährt), mehr Inseln zum Verbinden, Lava und Wasser als Material, Tiere, Möbel, eigene Formen speichern
+- Nächste Ideen: Insel mit Freunden teilen (Spielstand als Link), eigene Formen speichern, selbst gebaute Fahrzeuge, Wetter
 
 ## Das Hochhaus (früherer Versuch, bleibt spielbar)
 - Anlass: Ercan will, dass Rohbau ein Aufbauspiel bleibt, aber keine Minecraft-Kopie ist. Deshalb keine Würfel, kein Abbauen, keine Egosicht

@@ -40,10 +40,11 @@ func grab(p: Vector3, m: int, n: int) -> void:
 		schau(p + Vector3(sin(i * .7), -i * .03, cos(i * .9)) * 1.3 if i > 6 else p)
 	sau(false); await warte(.1)
 func hol(art: String, n: int) -> void:
-	for e: Dictionary in g.de.zutaten:
+	for e: Dictionary in g.de.dinge:
 		if g.taschen[art] >= n: break
-		if e.art != art or e.weg > 0: continue
-		await hin(e.p + Vector3(1.8, 0, .6)); schau(e.n.position + Vector3(0, .3, 0)); sau(true); await warte(.9); sau(false)
+		if e.art != art or e.weg > 0 or (art == "glut" and e.p.y > 7.9): continue
+		await hin(e.p + Vector3(1.8, 0, .6)); if g.sp.position.distance_to(e.p) > 5: continue
+		schau(e.a + Vector3(0, .3, 0)); sau(true); await warte(.9); sau(false)
 func misch(a: String, b: String) -> void:
 	await hin(g.de.mischer.position + Vector3(2.8, 0, 2.2)); schau(g.de.mischer.position + Vector3(0, 2, 0)); await knopf("misch"); soll("Mischer offen", g.stand == "misch"); await knopf("z" + a); if a == "sand": await bild("mischer")
 	await knopf("z" + b); await bis(func() -> bool: return g.misch_t < 0 and g.ergebnis != 0, 5); await warte(.4); if a == "sand": await bild("mischer2")
@@ -66,32 +67,87 @@ func _ready() -> void:
 	await bild("wurst"); spr(false); await warte(.8); soll("Wurst gesprüht (%d), Auftrag 2" % g.gebaut, g.auftrag >= 2)
 	await grab(Vector3(-13.6, 7.0, 9.6), Welt.STEIN, 170); await grab(Vector3(1.5, 5.4, 14.6), Welt.SAND, 340); soll("Stein %d und Sand %d gefunden" % [g.lager.get(Welt.STEIN, 0), g.lager.get(Welt.SAND, 0)], g.menge_von("stein") >= 2 and g.menge_von("sand") >= 1)
 	await misch("sand", "stein"); await warte(.7); soll("Beton gemischt, Auftrag 3", g.auftrag == 3 and g.lager.get(Welt.BETON, 0) >= 300)
-	var r := g.rita.position; await hin(r + Vector3(4.6, 0, 3.6)); schau(r + Vector3(0, .2, 0)); spr(true); await warte(.75); await bild("kuppel1"); spr(false); await warte(.12); await bild("kuppel2"); await warte(2.0); await bild("kuppel3"); soll("Kuppel über Rita: %s, Beton übrig %d" % [g.haus(g.rita.position), g.lager.get(Welt.BETON, 0)], g.auftrag == 4)
-	for i in 3: schau(g.rita.position + Vector3(1.6, .6 + i * .45, 1.3)); sau(true); await warte(.8); sau(false)
-	await warte(1.2); await bild("tuer"); soll("Tür gesaugt: %s" % g.haus(g.rita.position), g.auftrag == 5)
+	var r := g.au.rita.position; await hin(r + Vector3(4.6, 0, 3.6)); schau(r + Vector3(0, .2, 0)); spr(true); await warte(.75); await bild("kuppel1"); spr(false); await warte(.12); await bild("kuppel2"); await warte(2.0); await bild("kuppel3"); soll("Kuppel über Rita: %s, Beton übrig %d" % [g.haus(g.au.rita.position), g.lager.get(Welt.BETON, 0)], g.auftrag == 4)
+	for i in 3: schau(g.au.rita.position + Vector3(1.6, .6 + i * .45, 1.3)); sau(true); await warte(.8); sau(false)
+	await warte(1.2); await bild("tuer"); soll("Tür gesaugt: %s" % g.haus(g.au.rita.position), g.auftrag == 5)
 	await hol("pilz", 2); soll("Leuchtpilze %d" % g.taschen.pilz, g.taschen.pilz >= 1); fuelle(Welt.STEIN, 200); await misch("pilz", "stein"); soll("Leuchtbeton", g.lager.get(Welt.LEUCHT, 0) >= 300 and g.mat == Welt.LEUCHT)
 	await hin(r + Vector3(4.4, 0, 3.4)); g.form_wahl(0); schau(r + Vector3(3.4, .3, -1)); spr(true)
 	for i in 30: g.sp.dreh += .022; g.sp.neig = lerpf(-.25, .45, sin(i / 29.0 * PI)); await warte(.05)
 	spr(false); await warte(3.5); schau(r + Vector3(0, 1.4, 0)); await warte(.2); await bild("nacht"); soll("Licht bei Rita (%d), Nacht %.1f" % [g.menge(r, 6, Welt.LEUCHT), g.nacht], g.auftrag == 6)
 	# Brücke
 	fuelle(Welt.BETON, 400); g.mat = Welt.BETON; await hin(Vector3(10.9, 0, -8.6)); g.form_wahl(3); var an := g.sp.auge() + Vector3(1.8, -1.45, -1.2); schau(an); spr(true); await warte(.3); schau(Vector3(18.4, g.w.boden(18.4, -14.4) + .1, -14.4)); await warte(.5); await bild("bruecke1"); spr(false); await warte(2.5); await bild("bruecke2")
-	var weg := g.ole.position - g.sp.position; schau(g.ole.position + Vector3(0, 1.4, 0)); g.stick = Vector2(0, 1); schau(Vector3(18.4, 7.8, -14.4)); await bis(func() -> bool: return g.sp.position.x > 17.6, 4.0); var ok: bool = await bis(func() -> bool: schau(g.ole.position + Vector3(0, 1.4, 0)); return g.auftrag == 7, 8.0); g.stick = Vector2.ZERO; soll("Trocken über die Brücke (Rest %.1f von %.1f m, schwimmt %s)" % [g.sp.position.distance_to(g.ole.position), weg.length(), g.sp.schwimmt], ok); await bild("ole")
+	var weg := g.au.ole.position - g.sp.position; schau(g.au.ole.position + Vector3(0, 1.4, 0)); g.stick = Vector2(0, 1); schau(Vector3(18.4, 7.8, -14.4)); await bis(func() -> bool: return g.sp.position.x > 17.6, 4.0); var ok: bool = await bis(func() -> bool: schau(g.au.ole.position + Vector3(0, 1.4, 0)); return g.auftrag == 7, 8.0); g.stick = Vector2.ZERO; soll("Trocken über die Brücke (Rest %.1f von %.1f m, schwimmt %s)" % [g.sp.position.distance_to(g.au.ole.position), weg.length(), g.sp.schwimmt], ok); await bild("ole")
 	# Gummi
 	fuelle(Welt.LEHM, 200); await hol("saft", 1); await misch("lehm", "saft"); soll("Gummi", g.lager.get(Welt.GUMMI, 0) >= 300)
 	await hin(Vector3(-9.5, 0, 9.5)); g.form_wahl(0); schau(g.sp.auge() + Vector3(-1.4, -1.45, .4)); spr(true); for i in 14: g.sp.dreh += .05; await warte(.05)
 	spr(false); await warte(.4); g.sp.position += Vector3(-1.7, 3.2, .1); g.sp.v = Vector3.ZERO; var h := 0.0; var y0 := g.sp.position.y
 	for i in 40: await warte(.05); h = maxf(h, g.sp.v.y)
 	soll("Gummi federt (Tempo nach oben %.1f)" % h, h > 6); await bild("gummi")
-	g.sp.position = g.de.antenne.position + Vector3(.8, .3, 0); await warte(1.0); soll("Antenne geholt", g.auftrag == 8); await warte(10.5); soll("Neue Nachbarn: %d Leute" % g.leute.size(), g.auftrag == 9 and g.leute.size() == 5); await warte(6); await hin(Vector3(1, 0, 6)); schau(Vector3(-4, 8, 6)); await warte(.2); await bild("nachbarn")
+	g.sp.position = g.de.antenne.position + Vector3(.8, .3, 0); await warte(1.0); soll("Antenne geholt", g.auftrag == 8); await warte(10.5); soll("Neue Nachbarn: %d Leute" % g.leute.size(), g.auftrag == 9 and g.leute.size() == 8); await warte(6); await hin(Vector3(1, 0, 6)); schau(Vector3(-4, 8, 6)); await warte(.2); await bild("nachbarn")
 	for x in g.leute: print("Info %s bei %s, Weg offen %d" % [x.name_, x.position.round(), x.weg.size()])
-	if g.leute.size() < 5: print("Fehler: %d (abgebrochen)" % (fehler + 1)); get_tree().quit(); return
+	if g.leute.size() < 8: print("Fehler: %d (abgebrochen)" % (fehler + 1)); get_tree().quit(); return
+	# Schlüssel und Fahren
+	await warte(.6); g.sp.position = g.de.schluessel.position + Vector3(.6, -.6, .5); await warte(.8); await bild("schluessel"); soll("Schlüssel gefunden", g.auftrag == 10)
+	var f := g.de.mischer; await hin(f.position + Vector3(2.8, 0, 2.2)); await warte(.2); await knopf("steig"); soll("Sitzt im Mischer", g.sp.faehrt == f); g.stick = Vector2(0, 1); var p1 := f.position; var mx := 0.0; var hm := 0.0
+	for i in 260:
+		await get_tree().process_frame; mx = maxf(mx, absf(f.tempo)); g.stick = Vector2(.6 if i % 120 < 60 else -.25, 1) if f.rumms <= 0 else Vector2(.8, -1); hm = maxf(hm, f.position.y)
+		if i == 70: await bild("fahrt")
+	soll("Mischer fährt (%.0f m, Spitze %.0f km/h, Höhe %.1f)" % [f.strecke, mx * 3.6, f.position.y], f.strecke > 20 and mx > 7 and f.position.y > 4.0)
+	g.stick = Vector2(.5, 1); await bis(func() -> bool:
+		if f.rumms > 0: g.stick = Vector2(.9, -1)
+		elif randf() < .02: g.stick = Vector2(randf_range(-.6, .6), 1)
+		return g.auftrag == 11, 40.0); g.stick = Vector2.ZERO; soll("Runde gedreht", g.auftrag == 11); await knopf("steig"); await warte(.4); soll("Ausgestiegen, steht %s" % g.sp.steht, g.sp.faehrt == null)
 	# Glashaus für Kiri
-	var k: Kiesel = g.leute[2]; k.weg.clear(); await warte(.3); fuelle(Welt.GLAS, 900); g.mat = Welt.GLAS; await hin(k.position + Vector3(4.4, 0, 3.4)); g.form_wahl(1); schau(k.position + Vector3(0, .2, 0)); spr(true); await warte(.7); spr(false); await warte(1.5); for i in 3: schau(k.position + Vector3(1.6, .6 + i * .45, 1.3)); sau(true); await warte(.8); sau(false)
-	await warte(1.2); await bild("glas"); soll("Kiri hat ihr Glashaus: %s" % g.haus(k.position), k.hat_haus)
+	var k: Kiesel = g.leute.filter(func(x: Kiesel) -> bool: return x.name_ == "Kiri")[0]; k.weg.clear(); await warte(.3); fuelle(Welt.GLAS, 900); g.mat = Welt.GLAS; await hin(k.position + Vector3(4.4, 0, 3.4)); g.form_wahl(1); schau(k.position + Vector3(0, .2, 0)); spr(true); await warte(.7); spr(false); await warte(1.5); for i in 3: schau(k.position + Vector3(1.6, .6 + i * .45, 1.3)); sau(true); await warte(.8); sau(false)
+	await warte(1.2); await bild("glas"); soll("Kiri hat ihr Glashaus: %s" % g.haus(k.position), k.hat_haus and g.auftrag == 12)
+	# Möbel
+	g.form_wahl(4); await hin(k.position + Vector3(4.4, 0, 3.4)); g.sp.position = k.position + Vector3(1.4, .2, 1.2); fuelle(Welt.GUMMI, 200); g.mat = Welt.GUMMI
+	for i in 3: g.moebel_i = [0, 3, 6][i]; schau(k.position + Vector3([-1.2, 1.0, .2][i], .05, [-.8, -1.4, -.4][i])); await warte(.15); spr(true); await warte(.15); spr(false); await warte(.15)
+	schau(k.position + Vector3(-.3, .5, -.8)); await warte(.6); await bild("moebel"); soll("Möbel gestellt (%d)" % g.de.moebel.size(), g.de.moebel.size() >= 2 and g.auftrag == 13)
+	# Kahn
+	var b := g.de.kahn; g.sp.position = b.position + Vector3(0, 1.2, 0); await warte(.3); await knopf("steig"); soll("Sitzt im Kahn", g.sp.faehrt == b)
+	var z := g.au.asch.position; var st := g.t
+	while g.t - st < 60 and g.auftrag == 13:
+		var d := z - b.position; var wi := wrapf(atan2(d.x, d.z) - b.gier, -PI, PI); g.stick = Vector2(clampf(-wi * 2, -1, 1), 1 if absf(wi) < 1.2 else .3); if b.rumms > .4: g.stick = Vector2(1, -1); await warte(1.0)
+		await get_tree().process_frame
+		if absf(g.t - st - 3) < .02: await bild("kahn")
+	g.stick = Vector2.ZERO; soll("Über See zur Vulkaninsel (%.0f s, Rest %.0f m)" % [g.t - st, b.position.distance_to(z)], g.auftrag == 14); if g.sp.faehrt: await knopf("steig")
+	# Vulkan
+	await hin(g.de.leck + Vector3(-1.6, 0, 3.4)); schau(g.de.leck); await warte(.3); await bild("vulkan"); g.sp.position = g.de.lava[8] + Vector3(0, .3, 0); await warte(.15); soll("Lava wirft hoch", g.sp.v.y > 5); await warte(1.5)
+	fuelle(Welt.BETON, 500); g.mat = Welt.BETON; g.form_wahl(0); await hin(g.de.leck + Vector3(-1.9, 0, 3.0)); g.w.auftrag("strang", (g.de.leck - Welt.O) / Welt.V, (g.de.leck - Welt.O) / Welt.V, 2.6, 0, Welt.BETON, 5, 40); await warte(1.2); soll("Beton schmilzt", g.auftrag == 14 and g.w.abstand(g.de.leck) > 0)
+	fuelle(Welt.KERAMIK, 900); g.mat = Welt.KERAMIK
+	for i in 6: schau(g.de.leck + Vector3(sin(i * 2.0) * .5, .1 * i - .2, cos(i * 2.0) * .5)); spr(true); await warte(.4); spr(false); await warte(.1)
+	await warte(.8); soll("Leck gestopft (%d)" % g.menge(g.de.leck, 1.6, Welt.KERAMIK), g.auftrag == 15); await warte(3.0); await bild("vulkan2")
+	# Turm für Bruno
+	fuelle(Welt.BETON, 1700); g.mat = Welt.BETON; g.form_wahl(5); var br := g.au.bruno.position; await hin(Vector3(26.4, 0, 13.6)); schau(Vector3(25.8, g.w.boden(25.8, 18.4), 18.4)); spr(true); await warte(2.0); await bild("turm1"); spr(false); await warte(3.0); await bild("turm2"); soll("Turm steht (%.1f m), übrig %d" % [g.au._turm(br), g.lager[Welt.BETON]], g.auftrag == 16)
+	var tu := Vector3.ZERO; for x in range(-10, 11): for q in range(-10, 11): var h2 := g.w.boden(br.x + x * .8, br.z + q * .8); if h2 > tu.y and g.w.stoff(Vector3(br.x + x * .8, h2 - .1, br.z + q * .8)) == Welt.BETON: tu = Vector3(br.x + x * .8, h2, br.z + q * .8)
+	print("Info Turmspitze %s" % tu)
+	# Wendelrampe hochlaufen
+	var j: Vector3 = g._letzter_turm.m
+	var tr: Vector3 = g._letzter_turm.t; g.sp.position = j + tr * 1.4 + Vector3(0, .5, 0); await warte(.3); var wk := atan2(tr.z, tr.x); st = g.t; var ho := 0.0
+	schau(Vector3(j.x + tr.x * 1.45, g.sp.auge().y, j.z + tr.z * 1.45)); g.stick = Vector2(0, 1); await bis(func() -> bool: return Vector2(g.sp.position.x - j.x, g.sp.position.z - j.z).length() < 1.6, 2.5); g.stick = Vector2.ZERO; print("Info drin %s Turm %s" % [g.sp.position - j, tr])
+	while g.t - st < 14:
+		var q := g.sp.position - j; var wq := atan2(q.z, q.x) + .55; schau(Vector3(j.x + cos(wq) * 1.42, g.sp.auge().y, j.z + sin(wq) * 1.42)); g.stick = Vector2(0, .75); await get_tree().process_frame; ho = maxf(ho, g.sp.position.y - j.y)
+		if absf(g.t - st - 2.2) < .02: await bild("wendel")
+	g.stick = Vector2.ZERO; soll("Wendelrampe begehbar (%.1f m hoch)" % ho, ho > 3.5); await bild("turm3")
+	# Kletterhonig und Wolkenwatte
+	await hol("honig", 1); soll("Honig gefunden", g.taschen.honig >= 1); fuelle(Welt.HONIG, 400); fuelle(Welt.WOLKE, 400); var wo2 := Vector3(-11, g.w.boden(-11, 5), 5); var wk2 := (wo2 - Welt.O) / Welt.V; await hin(Vector3(6, 0, 1)); g.w.auftrag("wand", (Vector3(8, 6.6, -1) - Welt.O) / Welt.V, (Vector3(8, 6.6, 3) - Welt.O) / Welt.V, .95, 8, Welt.HONIG, 5, 40); g.w.auftrag("strang", wk2, wk2, 3.6, 0, Welt.WOLKE, 5, 40); await warte(.3); schau(Vector3(9, 8, 1)); var y1 := g.sp.position.y; g.stick = Vector2(0, 1); var y2 := y1; for i in 60: await warte(.02); y2 = maxf(y2, g.sp.position.y)
+	g.stick = Vector2.ZERO; soll("Honigwand erklettert (%.1f m)" % (y2 - y1), y2 - y1 > 2); g.sp.position = wo2 + Vector3(0, 2.6, 0); g.sp.v = Vector3.ZERO; y2 = 0; for i in 60: await warte(.03); y2 = maxf(y2, g.sp.v.y)
+	soll("Wolkenwatte schwebt (%.1f s)" % g.sp.schwebe, y2 > 5 and g.sp.schwebe > 0)
+	# Schaf, Rückgängig, Röhre
+	var sf: Dictionary = g.de.schafe[1]; await hin(sf.n.position + Vector3(2.2, 0, 1)); schau(sf.n.position + Vector3(0, .6, 0)); await warte(.1); await bild("schaf"); for i in 30: schau(sf.n.position + Vector3(0, .6, 0)); sau(true); await warte(.1); if g.taschen.watte >= 1: break
+	sau(false); await warte(.1); soll("Schaf geschoren", g.taschen.watte >= 1)
+	fuelle(Welt.BETON, 900); g.mat = Welt.BETON; await hin(Vector3(-2, 0, 1)); schau(Vector3(-6, 9, -4)); g.form_wahl(6); var vor := g.w.S.duplicate(); var lb: int = g.lager[Welt.BETON]; spr(true); await warte(.5); await bild("roehre1"); spr(false); await warte(2.0); var ge := vor != g.w.S; await bild("roehre2"); await knopf("zurueck"); await warte(.5); soll("Röhre gebaut und zurückgenommen (%d, %d)" % [lb, g.lager[Welt.BETON]], ge and vor == g.w.S and g.lager[Welt.BETON] == lb)
+	# Wolkeninsel, Regenbogen, Fest
+	g.sp.position = g.au.nuri.position + Vector3(2.5, .3, 2); g.sp.v = Vector3.ZERO; await warte(1.0); soll("Bei Nuri", g.auftrag == 17); fuelle(Welt.REGEN, 600); g.mat = Welt.REGEN; g.form_wahl(0); schau(g.au.nuri.position + Vector3(-2, .4, -2)); spr(true); for i in 26: g.sp.dreh += .05; await warte(.05)
+	spr(false); await warte(1.0); soll("Regenbogen gesprüht (%d)" % g.menge(g.au.nuri.position, 7, Welt.REGEN), g.auftrag == 18); schau(Vector3(17, 28, -20)); await warte(.3); await bild("regenbogen")
+	await hin(g.au.rita.position + Vector3(1, 0, 6.5)); await warte(1.0); schau(g.au.rita.position + Vector3(0, 4, 0)); await warte(9.0); await bild("fest"); await warte(15.0); soll("Fest gefeiert", g.auftrag == 19)
+	for i in 3: g.form_wahl(0)
+	await knopf("buch"); await warte(.2); await bild("buch"); soll("Buch offen, Erfolge %s" % g.au.stand, g.stand == "buch"); await knopf("zu"); soll("Buch zu", g.stand == "spiel")
 	# Wand und Knall
 	fuelle(Welt.KERAMIK, 900); g.mat = Welt.KERAMIK; await hin(Vector3(-2, 0, 11)); g.form_wahl(2); schau(g.sp.auge() + Vector3(-1.5, -1.0, -2)); spr(true); for i in 30: g.sp.dreh -= .035; await warte(.05)
 	spr(false); await warte(.8); await bild("wand"); soll("Wand aus Keramik %d" % g.menge(g.sp.position, 6, Welt.KERAMIK), g.menge(g.sp.position, 6, Welt.KERAMIK) > 90)
-	g.taschen.glut = 1; g.taschen.saft = 1; await misch("glut", "saft"); await warte(.3); soll("Knall schleudert weg", g.entdeckt.has(-1)); await warte(3)
+	g.de.mischer.position = Vector3(1.5, 7, 9.5); g.de.mischer.tempo = 0; g.taschen.glut = 1; g.taschen.saft = 1; await misch("glut", "saft"); await warte(.3); soll("Knall schleudert weg", g.entdeckt.has(-1)); await warte(3)
 	# Graben unter sich, dann nicht feststecken
-	await hin(Vector3(8, 0, 4)); schau(g.sp.position + Vector3(.1, -1, .1)); sau(true); await warte(4); sau(false); var y := g.sp.position.y; g.form_wahl(1); soll("Loch gegraben bis %.1f" % y, y < 5.5 and g.w.abstand(g.sp.position + Vector3(0, .9, 0)) > .1)
+	await hin(Vector3(7, 0, 6)); schau(g.sp.position + Vector3(.1, -1, .1)); sau(true); await warte(4); sau(false); var y := g.sp.position.y; g.form_wahl(1); soll("Loch gegraben bis %.1f" % y, y < 5.5 and g.w.abstand(g.sp.position + Vector3(0, .9, 0)) > .1)
 	print("Info Teilnetz %.2f ms" % g.w.ms); print("Fehler: %d" % fehler); get_tree().quit()

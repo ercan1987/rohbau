@@ -27,6 +27,15 @@ t = T(1.5); save("misch", lp(np.sign(sine(58 + 26 * np.sin(np.pi * t / 1.5), t))
 t = T(.8); save("matsch", bp(N(t), 90, 700) * np.sin(np.pi * np.minimum(t / .5, 1)) * (.5 + .5 * np.sin(t * 60)) * 2 + sine(130 + 50 * np.sin(t * 22), t) * env(t, .02, .18))
 t = T(1.6); save("bumm", lp(N(t), 380) * env(t, .003, .35) * 3 + sine(100 * np.exp(-t * 4) + 32, t) * env(t, .002, .4) * 1.6)
 t = T(1.1); save("kuppel", bp(N(t), 500, 3600) * np.sin(np.pi * t / 1.1) * .8 + sine(180 + 420 * t / 1.1, t) * np.sin(np.pi * t / 1.1) * .6 + sine(270 + 630 * t / 1.1, t) * np.sin(np.pi * t / 1.1) * .3)
+t = T(.7); h = lambda f, t: np.sign(sine(f, t)) + np.sign(sine(f * 1.26, t)); ga = ((t < .16) | ((t > .26) & (t < .62))) * 1.0; save("hupe", lp(h(330, t) * lp(ga, 60), 1700), gain=.45)
+t = T(.8); save("tut", lp(np.sign(sine(147, t)) + .6 * np.sign(sine(110, t)), 700) * np.minimum(1, t / .05) * np.minimum(1, np.maximum(0, .8 - t) / .15), gain=.5)
+t = T(.5); save("rumms", lp(N(t), 420) * env(t, .003, .08) * 3 + sine(90 * np.exp(-t * 6) + 40, t) * env(t, .002, .12) * 1.4)
+t = T(.9); save("zisch", bp(N(t), 2200, 9000) * env(t, .01, .25))
+t = T(.55); save("maeh", lp(np.sign(sine(310 + 18 * np.sin(t * 95), t)), 1500) * np.minimum(1, t / .04) * np.minimum(1, (.55 - t) / .12) + .3 * bp(N(t), 500, 1500) * .3, gain=.4)
+a = np.zeros(int(R * .8)); [put(a, (sine(f, T(.4)) + .5 * sine(2.7 * f, T(.4))) * env(T(.4), .001, .08), i * .07) for i, f in enumerate((1568, 1976, 2349, 3136))]; save("schluessel", a, gain=.45)
+a = np.zeros(int(R * .5)); [put(a, lp(np.sign(sine(f * (1 + .1 * np.sin(T(.09) * 60)), T(.09))), 1300) * np.sin(np.pi * T(.09) / .09), i * .085) for i, f in enumerate((240, 300, 260, 330, 250))]; save("plapper", a, gain=.4)
+t = T(1.3); save("rakete", sine(300 + 1500 * np.minimum(t / .5, 1), t) * (t < .5) * .25 * np.minimum(t / .05, 1) + np.roll(lp(N(t), 1200) * env(t, .002, .16) * 1.6 + bp(N(t), 3000, 9000) * env(t, .01, .3) * .4, int(.5 * R)))
+t = T(2.25); save("motor", loop(lp(np.sign(sine(52.0, t)) + .6 * np.sign(sine(78.0, t)), 360) * (.85 + .15 * np.sin(2 * np.pi * 12 * t)) + bp(N(t), 200, 700) * .12), True, .55)
 def kal(f, d=1.4): t = T(d); return (sine(f, t) + .35 * sine(f * 2.76, t) * np.exp(-t * 14) + .15 * sine(f * 5.4, t) * np.exp(-t * 30)) * env(t, .002, .3)
 m = lambda n: 440 * 2 ** ((n - 69) / 12)
 a = np.zeros(int(R * 1.2)); [put(a, kal(m(n), 1.0), i * .09) for i, n in enumerate((67, 72, 76))]; save("auftrag", a, gain=.6)
@@ -55,3 +64,13 @@ for k in range(16):
         put(a, tr(150) * .3, z); put(a, tr(220) * .2, z + 1.5 * b); put(a, tr(150) * .25, z + 2.5 * b); put(a, tr(220) * .16, z + 3 * b)
     if k in (6, 7, 10, 11, 14): [put(a, kal(m(n)) * .22, z + s * b) for n, s in ((84, 0), (83, 1), (79, 1.5), (76, 3))]
 a[:len(a) - L] += a[L:]; save("insel", a[:L], True, .6)
+
+# Festmusik: schneller, mit Bläsern
+b = 60 / 124; L = int(R * b * 4 * 8); a = np.zeros(L + R * 2)
+def bla(f, d): t = T(d); return lp(np.sign(sine(f, t)) + np.sign(sine(f * 1.006, t)), 2100) * np.minimum(1, t / .02) * np.minimum(1, np.maximum(0, d - t) / .05) * .3
+for k in range(8):
+    g, c = AK[k % 4]; z = k * 4 * b
+    for i in range(4): put(a, bas(m(g - 12 if i % 2 == 0 else g - 5)) * .6, z + i * b); put(a, tr(120) * .5, z + i * b); put(a, sh() * .16, z + (i + .5) * b); [put(a, bla(m(n), b * .3) * .5, z + (i + .5) * b) for n in c[:3]]
+    for i, n in enumerate(ME[k % 4]): put(a, kal(m(g + 12 + n)) * .3, z + i * .5 * b)
+    for s, n in [[(0, 79), (.75, 79), (1.5, 81), (2, 84), (3, 81)], [(0, 76), (.75, 76), (1.5, 79), (2, 81), (3, 79)], [(0, 77), (.75, 77), (1.5, 81), (2, 84), (3, 86)], [(0, 83), (1, 79), (2, 86), (3, 83)]][k % 4]: put(a, bla(m(n), b * .6) * .8, z + s * b)
+a[:len(a) - L] += a[L:]; save("fest", a[:L], True, .6)
