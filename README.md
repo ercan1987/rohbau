@@ -1,6 +1,6 @@
 # Rohbau (Arbeitstitel)
 
-**Aktuell: „Die runde Insel“**, Aufbau und Crafting ohne Würfel: [spielen](https://ercan1987.github.io/rohbau/insel/), Code in `insel/`. Frühere Versuche: [Das Hochhaus](https://ercan1987.github.io/rohbau/hochhaus/) in `hochhaus/` und die alte Blockwelt, die hier unten beschrieben ist.
+Hier liegen die alte Blockwelt (unten beschrieben) und [Das Hochhaus](https://ercan1987.github.io/rohbau/hochhaus/) in `hochhaus/`. „Die runde Insel“ heißt jetzt [Dollopelago](https://ercan1987.github.io/dollopelago/) und hat ein [eigenes Repo](https://github.com/ercan1987/dollopelago).
 
 **Im Browser spielen: https://ercan1987.github.io/rohbau/**
 

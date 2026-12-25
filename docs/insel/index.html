@@ -1,88 +1,11 @@
-<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Rohbau"><meta name="theme-color" content="#2b2640">
-<link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<title>Rohbau</title>
-<meta name="description" content="Eine Welt ohne Ecken. Saug sie auf, misch sie neu, form sie dir.">
-<style>
-html,body{margin:0;height:100%;background:#2b2640;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-body{position:fixed;inset:0}
-canvas{display:block;outline:0;width:100%;height:100%}
-#l{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#2b2640;color:#f7f5ee;font:18px/1.4 "Segoe UI",system-ui,sans-serif;text-align:left;padding:24px}
-#l b{font:900 clamp(44px,13vw,104px)/.9 "Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif;color:#ffc53d}
-#b{width:min(420px,80vw);height:14px;border-radius:7px;background:#3a4170;overflow:hidden}
-#b i{display:block;height:100%;width:0;background:#ffc53d;border-radius:7px}
-#m{min-height:3em;max-width:min(420px,80vw)}
-#s{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#t{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#2b2640bb;touch-action:auto;font:17px/1.4 "Segoe UI",system-ui,sans-serif;color:#2b2640}
-#t .k{background:#fff6ec;border-radius:28px;padding:22px;width:min(400px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;display:grid;gap:10px;box-shadow:0 6px 0 #2b2640}
-#t b{font-size:26px;color:#d94f35}#t p{margin:0}#t .m{min-height:1.4em;color:#1d6f68;font-weight:600}
-#t input,#t textarea,#t button{font:inherit;color:inherit;border-radius:22px;border:2px solid #2b264033;padding:10px 16px;min-height:44px;box-sizing:border-box;background:#fff;-webkit-user-select:text;user-select:text}
-#t button{background:#eadfd6;border:0;font-weight:700;cursor:pointer}#t .g{background:#ffc53d}#t :focus-visible{outline:3px solid #2fa9a0}
-</style></head><body>
-<canvas id="canvas" tabindex="0">Dein Browser unterstützt kein Canvas.</canvas>
-<div id="s"></div>
-<div id="l"><b>ROHBAU</b><div id="b"><i></i></div><div id="m">Insel wird geknetet</div></div>
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dollopelago ist umgezogen</title><link rel="canonical" href="https://ercan1987.github.io/dollopelago/"></head>
+<body style="font:18px/1.5 system-ui,sans-serif;background:#2b2640;color:#f7f5ee;padding:24px"><p>Das Spiel heißt jetzt Dollopelago. <a id="a" style="color:#ffc53d" href="../../dollopelago/">Hier geht es weiter</a></p>
 <script>
-{
-// Mehr als doppelte Schärfe kostet am Handy nur Akku und Tempo
-const real=window.devicePixelRatio||1, coarse=matchMedia('(pointer:coarse)').matches;
-if(coarse&&real>2) Object.defineProperty(window,'devicePixelRatio',{get:()=>2,configurable:true});
-const app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone===true;
-const ios=/iPhone|iPod/.test(navigator.userAgent);
-let once=false;
-const full=force=>{
-  const d=document.documentElement, f=d.requestFullscreen||d.webkitRequestFullscreen;
-  if(!f||app||document.fullscreenElement||(once&&!force)) return;
-  once=true;
-  Promise.resolve(f.call(d,{navigationUI:'hide'})).then(()=>0).catch(()=>{});
-};
-const H=new URLSearchParams(location.hash.slice(1));
-addEventListener('hashchange',()=>location.reload());
-const el=(t,c,p,x)=>{const e=document.createElement(t); if(c) e.className=c; if(x) e.textContent=x; p.append(e); return e};
-// Teilen läuft über echte Webknöpfe, weil Handys Teilen und Kopieren nur nach einem echten Tipp erlauben
-const teile=d=>{
-  const alt=document.getElementById('t'); if(alt) alt.remove();
-  const t=el('div','',document.body); t.id='t'; const k=el('div','k',t); el('b','',k,'Insel teilen'); el('p','',k,'Der Link enthält deine ganze Insel. Wer ihn öffnet, kann sie besuchen. Deine Insel ändert sich dadurch nicht.');
-  const n=el('input','',k); n.maxLength=20; n.placeholder='Dein Name (wenn du magst)'; n.setAttribute('aria-label','Dein Name'); try{n.value=localStorage.getItem('rohbau-name')||''}catch(e){}
-  const url=()=>{const s=n.value.trim(); try{localStorage.setItem('rohbau-name',s)}catch(e){} return location.origin+location.pathname+'#i='+d+(s?'&n='+encodeURIComponent(s):'')};
-  const m=el('p','m',k,d.length>12000?'Deine Insel ist riesig. Manche Apps kürzen so lange Links.':'');
-  const z=()=>{t.remove();document.getElementById('canvas').focus()};
-  if(navigator.share) el('button','g',k,'Senden').onclick=()=>navigator.share({title:'Rohbau',text:'Besuch meine Insel!',url:url()}).then(z,e=>{if(e.name!=='AbortError') m.textContent='Senden ging nicht. Kopier den Link.'});
-  el('button',navigator.share?'':'g',k,'Link kopieren').onclick=async()=>{const u=url(); try{await navigator.clipboard.writeText(u); m.textContent='Kopiert! Jetzt irgendwo einfügen.'}catch(e){const f=el('textarea','',k); f.value=u; f.focus(); f.select(); m.textContent='Bitte den markierten Text kopieren.'}};
-  el('button','',k,'Schließen').onclick=z;
-};
-const heim=()=>{history.replaceState(null,'',location.pathname+location.search);location.reload()};
-window.rohbau={full,teile,heim,info:()=>{const c=getComputedStyle(document.getElementById('s')),n=k=>parseFloat(c[k])||0;
-  return {dpr:window.devicePixelRatio||1,coarse,l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop'),b:n('paddingBottom'),tipp:ios&&!app,insel:(H.get('i')||''),name:(H.get('n')||'').slice(0,20),werte:/[?&]werte/.test(location.search)}}};
-if(coarse) document.addEventListener('touchend',()=>full(false),{capture:true,passive:true});
-for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.preventDefault());
-}
-</script>
-<script src="index.js?v=b9402d7081"></script>
-<script>
-{
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2416048,"index.wasm":20953363},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
-cfg.mainPack='index.pck?v=b9402d7081'; cfg.fileSizes[cfg.mainPack]=cfg.fileSizes['index.pck'];
-document.addEventListener('contextmenu',e=>e.preventDefault());
-const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e&&e.message||e)};
-const start=()=>{
-  const missing=Engine.getMissingFeatures({threads:false}).filter(f=>!/Secure|Cross/.test(f));
-  if(missing.length) return fail('Es fehlt '+missing.join(', '));
-  const eng=new Engine(cfg);
-  eng.startGame({onProgress:(a,t)=>{const p=t>0?a/t:Math.min(.95,a/48e6);bar.style.width=(p*100).toFixed(1)+'%';msg.textContent=p<.999?'Insel wird geknetet: '+(a/1e6).toFixed(0)+' MB':'Insel wird geformt'}})
-    .then(()=>{box.remove();document.getElementById('canvas').focus()},fail);
-};
+// Geteilte Inseln stecken hinter dem # im Link und müssen mit
+const z=new URL('../../dollopelago/',location.href); z.search=location.search; z.hash=location.hash; document.getElementById('a').href=z.href;
 (async()=>{
-  // Speicher auf dem Gerät: passt die Engine-Fassung nicht mehr, wird er vorher geleert
-  const n=navigator.serviceWorker, sw='sw.js?w=ed0d785014';
-  if(n&&location.protocol==='https:'||n&&location.hostname==='127.0.0.1') try{
-    if(n.controller&&!n.controller.scriptURL.endsWith(sw)) for(const k of await caches.keys()) if(k.startsWith('rohbau-insel-')) await caches.delete(k);
-    n.register(sw).then(()=>n.ready).then(()=>setTimeout(()=>{ if(n.controller) for(const u of ['index.wasm','index.js?v=b9402d7081','index.pck?v=b9402d7081']) fetch(u).then(r=>r.arrayBuffer()).catch(()=>0) },9000)).catch(()=>0);
-    if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>0);
-  }catch(e){}
-  start();
+  try{ for(const r of await navigator.serviceWorker.getRegistrations()) if(new URL(r.scope).pathname===new URL('./',location.href).pathname) await r.unregister();
+    for(const k of await caches.keys()) if(k.startsWith('rohbau-insel-')) await caches.delete(k) }catch(e){}
+  location.replace(z.href);
 })();
-}
 </script></body></html>
-
