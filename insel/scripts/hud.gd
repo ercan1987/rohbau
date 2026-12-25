@@ -89,6 +89,9 @@ func _draw() -> void:
 		var bx := size.x / 2 - bs / 2
 		for e: Array in L: var b := breit(fett, e[1], 18) + 36; _knopf(e[0], Rect2(bx, a.end.y - (158 if not hoch or not g.hand() else 344 + mehr()) - (18 if _wahl() else 0), b, 46), e[1], e[2], 18); bx += b + 8
 	if g.sp.faehrt: var t := "%d km/h" % int(absf(g.sp.faehrt.tempo) * 3.6); rand(fett, Vector2(size.x / 2 - 100, a.end.y - (118 if not hoch or not g.hand() else 250 + mehr())), t, HORIZONTAL_ALIGNMENT_CENTER, 200, 24, 8, TIN); tx(fett, Vector2(size.x / 2 - 100, a.end.y - (118 if not hoch or not g.hand() else 250 + mehr())), t, 24, GELB, HORIZONTAL_ALIGNMENT_CENTER, 200)
+	if g.rennen.an:
+		var y := a.position.y + (_kart + 40 if hoch else 40.0); var cx := size.x / 2 if hoch else (a.position.x + 10 + minf(a.size.x - 76, 470) + a.end.x - 56) / 2; var u := g.rennen.uhr(g.rennen.zeit); var t2 := "Tor %d von %d" % [g.rennen.i + 1, g.rennen.tore().size()] + ("   Bestzeit " + g.rennen.uhr(g.rennen.best.zeit) if g.rennen.hier() else "")
+		for e: Array in [[fett, u, 30, 9, GELB, 0.0], [text, t2, 14, 6, HELL, 20.0]]: rand(e[0], Vector2(cx - 150, y + e[5]), e[1], HORIZONTAL_ALIGNMENT_CENTER, 300, e[2], e[3], TIN); tx(e[0], Vector2(cx - 150, y + e[5]), e[1], e[2], e[4], HORIZONTAL_ALIGNMENT_CENTER, 300)
 	_texte_raus()
 	if _pok_t > 0: var k := minf(1, (4 - _pok_t) * 4) * minf(1, _pok_t * 3); var b := breit(fett, _pok, 22) + 90; var p := Vector2(size.x / 2 - b / 2, size.y * .22 - (1 - k) * 60); kasten(Rect2(p + Vector2(0, 4), Vector2(b, 56)), Color(TIN, k), 28); kasten(Rect2(p, Vector2(b, 56)), Color(GELB, k), 28); _stern(p + Vector2(32, 28), 15, Color(HELL, k)); tx(text, p + Vector2(58, 21), "Erfolg", 13, Color(TIN, k * .7)); tx(fett, p + Vector2(58, 43), _pok, 22, Color(TIN, k))
 	_texte_raus(); _meldung(a, hoch); _texte_raus()
@@ -108,7 +111,7 @@ func _stern(p: Vector2, r: float, c: Color) -> void:
 	draw_colored_polygon(o, c); o.append(o[0]); draw_polyline(o, c, 2.5, true)
 ## Sprechblasen über den Bewohnern
 func _blasen() -> void:
-	var a := flaeche(); var hoch := size.x < size.y; var spalte := g.formen_frei > 1 and size.y > 480 and not (g.sp.faehrt and hoch); var R := Rect2(a.position + Vector2(66 if spalte else 8, _kart + (14 if size.y > 480 else 62)), Vector2.ZERO); R.end = Vector2(a.end.x - (8 if hoch else 60), a.end.y - ((306 + mehr() if hoch else 120.0) if g.hand() else 120.0))
+	var a := flaeche(); var hoch := size.x < size.y; var spalte := g.formen_frei > 1 and size.y > 480 and not (g.sp.faehrt and hoch); var R := Rect2(a.position + Vector2(66 if spalte else 8, _kart + (14 if size.y > 480 else 62) + (62 if g.rennen.an and hoch else 0)), Vector2.ZERO); R.end = Vector2(a.end.x - (8 if hoch else 60), a.end.y - ((306 + mehr() if hoch else 120.0) if g.hand() else 120.0))
 	var alt: Array[Rect2] = []; var my := size.y * (.36 if hoch else .34)      # die Meldung in der Mitte bleibt lesbar
 	for x in g.leute:
 		if x.satz_t <= 0 or x.position.distance_to(g.sp.position) > 14: continue
@@ -137,8 +140,8 @@ func _bogen(m: Vector2, r: float, a: float, b: float) -> PackedVector2Array:
 	for i in 13: var k := lerpf(a, b, i / 12.0); o.append(m + Vector2(cos(k), sin(k)) * r)
 	return o
 func _wegweiser(a: Rect2, x: Dictionary) -> void:
-	if not x.has("ort"): return
-	var o: Vector3 = x.ort; var d := o.distance_to(g.sp.auge()); var c := g.sp.cam; var hinten := c.is_position_behind(o); var p := c.unproject_position(o); var r := a.grow(-60); r.position.y += 60; r.size.y -= 150; var drin := not hinten and r.has_point(p)
+	var rz: Variant = g.rennen.ziel(); if rz == null and not x.has("ort"): return
+	var o: Vector3 = rz if rz != null else x.ort; var d := o.distance_to(g.sp.auge()); var c := g.sp.cam; var hinten := c.is_position_behind(o); var p := c.unproject_position(o); var r := a.grow(-60); r.position.y += 60; r.size.y -= 150; var drin := not hinten and r.has_point(p)
 	if drin and d < 4: return
 	if not drin: var q := (p - size / 2) * (-1.0 if hinten else 1.0); q = q.normalized() * size.length(); p = (size / 2 + q).clamp(r.position, r.end)
 	else: p.y += sin(g.t * 4) * 5
@@ -184,6 +187,7 @@ func _formbild(i: int, p: Vector2, r: float) -> void:
 		4: kasten(Rect2(p + Vector2(-r * .4, -r * .05), Vector2(r * .8, r * .25)), f, 4); kasten(Rect2(p + Vector2(-r * .42, -r * .55), Vector2(r * .24, r * .7)), f, 4); for s in [-.3, .3]: draw_line(p + Vector2(r * s, r * .1), p + Vector2(r * s, r * .55), f, 3, true)
 		5: kasten(Rect2(p + Vector2(-r * .28, -r * .6), Vector2(r * .56, r * 1.2)), f, 4); kasten(Rect2(p + Vector2(-r * .42, -r * .66), Vector2(r * .84, r * .24)), f, 3)
 		6: draw_arc(p, r * .45, 0, TAU, 20, f, r * .24, true)
+		8: kasten(Rect2(p + Vector2(-r * .6, -r * .3), Vector2(r * 1.2, r * .5)), f, 6); kasten(Rect2(p + Vector2(-r * .32, -r * .58), Vector2(r * .64, r * .5)), f, 5); for s in [-.34, .34]: kreis(p + Vector2(r * s, r * .3), r * .24, f); kreis(p + Vector2(r * s, r * .3), r * .1, HELL)
 		7: kasten(Rect2(p + Vector2(-r * .55, -r * .55), Vector2(r * .75, r * .75)), Color(f, .45), 5); kasten(Rect2(p + Vector2(-r * .2, -r * .2), Vector2(r * .75, r * .75)), f, 5)
 func _welle(p: Vector2, r: float) -> PackedVector2Array:
 	var o := PackedVector2Array()
@@ -191,8 +195,8 @@ func _welle(p: Vector2, r: float) -> PackedVector2Array:
 	return o
 func _finger(a: Rect2, hoch: bool) -> void:
 	var k := gr(); var li: bool = g.einst.links; var o := g.stick_o if g._finger.values().has("stick") else Vector2(a.position.x + 86 if not li else a.end.x - 86, a.end.y - 92); kreis(o, 52, Color(TIN, .28)); draw_arc(o, 52, 0, TAU, 40, Color(HELL, .6), 3, true); kreis(o + Vector2(g.stick.x, -g.stick.y) * 34, 23, Color(HELL, .85))
-	var st := "Stellen" if Spiel.FORMEN[g.form][0] == "moebel" or (Spiel.FORMEN[g.form][0] == "stempel" and g.vorlage_i > 0) else "Kopieren" if Spiel.FORMEN[g.form][0] == "stempel" else "Sprühen"
-	for e: Array in [["spr", Vector2(-62, -72), 42.0, Color(Welt.FARBE[g.mat]), st, g.spruehen], ["sau", Vector2(-150, -50), 33.0, KOR, "Saugen", g.saugen], ["hopp", Vector2(-52, -160), 27.0, HELL, "Hupe" if g.sp.faehrt else "Hopp", false]]:
+	var st := "Stellen" if Spiel.FORMEN[g.form][0] == "moebel" or (Spiel.FORMEN[g.form][0] == "stempel" and g.vorlage_i > 0) else "Kopieren" if Spiel.FORMEN[g.form][0] == "stempel" else "Räder" if Spiel.FORMEN[g.form][0] == "fahrzeug" else "Sprühen"
+	for e: Array in [["spr", Vector2(-62, -72), 42.0, Color(Welt.FARBE[g.mat]), st, g.spruehen], ["sau", Vector2(-150, -50), 33.0, KOR, "Saugen", g.saugen], ["hopp", Vector2(-52, -160), 27.0, HELL, "Hupe" if g.sp.faehrt and g.sp.faehrt.art != "flitzer" else "Hopp", false]]:
 		var v: Vector2 = e[1] * k; var p := Vector2(a.end.x + v.x if not li else a.position.x - v.x, a.end.y + v.y); var r: float = e[2] * k; _kn[e[0]] = Rect2(p - Vector2.ONE * (r + 6), Vector2.ONE * (r + 6) * 2); kreis(p, r + 3, TIN); kreis(p, r * (.92 if e[5] else 1.0), e[3]); var z := int((14 if e[2] > 30 else 12) * k); tx(text, p + Vector2(-r, z * .36), e[4], z, TIN, HORIZONTAL_ALIGNMENT_CENTER, r * 2)
 func knopf_bei(p: Vector2) -> String:
 	for n: String in _kn: if (_kn[n] as Rect2).has_point(p): return n
@@ -248,8 +252,8 @@ func _buch(a: Rect2, hoch: bool) -> void:
 	if buch_tab == 0: _erfolge(r, hoch)
 	else: _optionen(r, hoch)
 func _erfolge(r: Rect2, hoch: bool) -> void:
-	var sp := 1 if hoch else 2; var ze := 12 / sp; var zh := minf(50.0, (r.size.y - 82) / ze); var sb := (r.size.x - 32) / sp
-	for i in 12:
+	var sp := 1 if hoch else 2; var ze := ceili(Auftraege.ERFOLGE.size() / float(sp)); var zh := minf(50.0, (r.size.y - 82) / ze); var sb := (r.size.x - 32) / sp
+	for i in Auftraege.ERFOLGE.size():
 		var e: Array = Auftraege.ERFOLGE[i]; var w: float = g.au.stand.get(e[0], 0); var da: bool = w >= e[3]; var p := r.position + Vector2(16 + (i / ze) * sb, 66 + (i % ze) * zh); _stern(p + Vector2(18, zh / 2), 12, GELB if da else Color(TIN, .18))
 		tx(text, p + Vector2(40, zh * .42), e[1], 16, TIN); tx(text, p + Vector2(40, zh * .42 + 15), e[2], 12, Color("8a5f6e")); tx(text, p + Vector2(0, zh * .42), "geschafft" if da else "%d / %d" % [int(w), e[3]], 12, TUE.darkened(.2) if da else Color("8a5f6e"), HORIZONTAL_ALIGNMENT_RIGHT, sb - 14)
 func _optionen(r: Rect2, hoch: bool) -> void:

@@ -16,13 +16,14 @@ var stand := {}                   # Erfolg -> Fortschritt
 var _red := 4.0
 const FREI := 19
 ## Reihenfolge der Aufträge. Die Nummern bleiben fest, damit alte Spielstände passen
-const ORDNUNG := [0, 1, 9, 10, 20, 2, 3, 4, 12, 5, 6, 7, 8, 11, 13, 14, 15, 16, 17, 18, 19]
+const ORDNUNG := [0, 1, 9, 10, 20, 2, 3, 4, 12, 5, 6, 7, 8, 11, 21, 22, 13, 14, 15, 16, 17, 18, 19]
+var stoffe := {}                  # woraus schon Fahrzeuge gebaut wurden
 var wege := {}                    # auf welche Arten jemand ans Ziel kam
 var bauten: Array = []            # zuletzt Gebautes, das Bewohner anschauen
 var _lt := 4.0
 var _klumpen := 0
 const NACHBARN := [["Kiri", "7fc7e8", "brille", .85, Vector2(-3.5, 9.5), Welt.GLAS, "Ich hätte gern ein Haus mit Glas zum Rausschauen."], ["Bo", "8fcf7a", "blume", .75, Vector2(-6.5, 3.5), Welt.MOOS, "Mein Haus soll grün und moosig sein!"], ["Mina", "e8a0d0", "zopf", .7, Vector2(6, -11.5), Welt.KERAMIK, "Ich will eine glänzende Kugel aus Keramik!"]]
-const ERFOLGE := [["misch", "Mixmeister", "Entdecke alle 12 Mischungen", 12], ["hoch", "Flummi", "Spring 9 Meter hoch", 9], ["rutsch", "Rutschpartie", "Rutsch 15 Meter auf Seife", 15], ["tempo", "Bleifuß", "Fahr 60 km/h mit dem Mischer", 60], ["turm", "Himmelhoch", "Bau 18 Meter über dem Meer", 18], ["grab", "Maulwurf", "Saug 8000 Liter Erde auf", 8000], ["haus", "Gute Nachbarn", "Gib allen Bewohnern ein Haus", 6], ["insel", "Inselhüpfer", "Besuch alle 5 Inseln", 5], ["schaf", "Schäfer", "Sammle 10 Wolkenwatten", 10], ["deko", "Wohnzauber", "Stell 12 Möbel auf", 12], ["blasen", "Blasenjäger", "Lass 25 Blasen platzen", 25], ["wege", "Querdenker", "Nutze 4 verschiedene Wege", 4]]
+const ERFOLGE := [["misch", "Mixmeister", "Entdecke alle 12 Mischungen", 12], ["hoch", "Flummi", "Spring 9 Meter hoch", 9], ["rutsch", "Rutschpartie", "Rutsch 15 Meter auf Seife", 15], ["tempo", "Bleifuß", "Fahr 60 km/h schnell", 60], ["turm", "Himmelhoch", "Bau 18 Meter über dem Meer", 18], ["grab", "Maulwurf", "Saug 8000 Liter Erde auf", 8000], ["haus", "Gute Nachbarn", "Gib allen Bewohnern ein Haus", 6], ["insel", "Inselhüpfer", "Besuch alle 5 Inseln", 5], ["schaf", "Schäfer", "Sammle 10 Wolkenwatten", 10], ["deko", "Wohnzauber", "Stell 12 Möbel auf", 12], ["blasen", "Blasenjäger", "Lass 25 Blasen platzen", 25], ["wege", "Querdenker", "Nutze 4 verschiedene Wege", 4], ["flitz", "Autobauer", "Fahrzeuge aus 5 Stoffen", 5], ["renn", "Rennfieber", "Gewinn 5 Rennen", 5]]
 const REDEN := {"Rita": ["Ecken? Kenn ich nicht mehr.", "Früher war hier alles Beton und Papierkram.", "Der Mischer mag dich.", "Zwei Zutaten, eine Überraschung!"], "Ole": ["Die Möwen klauen mir die Fritten.", "Heute beißen sie. Also die Fische.", "Mein Kahn hat keine Bremse. Nur Hoffnung."], "Frau Asch": ["Warme Füße, gute Laune.", "Der Vulkan schnarcht. Hörst du?", "Keramik hält alles aus. Sogar mich."], "Bruno": ["Honig ist der bessere Kleber.", "Auf Turbolack schafft der Mischer sechzig Sachen!", "Psst, die Bienen schlafen."], "Nuri": ["Von hier oben sieht alles rund aus.", "Wolkenschafe zählen macht munter.", "Spring! Ist doch nur Luft."], "Kiri": ["Hast du schon unter Wasser geschaut?", "Glas ist langsamer Regen, sagt man."], "Bo": ["Ich gieße mein Haus.", "Moos muss man streicheln."], "Mina": ["Glänzt es? Es glänzt!", "Ich poliere bis zum Mond."]}
 
 func text() -> Dictionary:
@@ -42,6 +43,8 @@ func text() -> Dictionary:
 		9: return _t("Rita", "Siehst du den Laster? Der Schlüssel ist verbuddelt!", "Saug ihn beim Pfeil aus dem Boden", -1.0, g.de.schluessel.position + Vector3(0, 1.6, 0))
 		10: return _t("Rita", "Los, fahr alle Blasen platt!" if g.sp.faehrt else "Steig ein! Wir fahren Blasen platt.", "Hopsen darf er auch, und schwimmen" if g.sp.faehrt else "Geh zum Mischer und %s" % ("tipp auf Einsteigen" if h else "drück F"), g.de.geplatzt / 5.0, _naechste_blase() if g.sp.faehrt else g.de.mischer.position + Vector3(0, 3.4, 0))
 		11: return _wunsch()
+		21: return _t("Kiri", "Dein Laster ist lahm. Bau dir was Eigenes!" if not g.w.fertig() or g.eigene.is_empty() else "Einsteigen und ausprobieren!", ("Sprüh ein kleines Ding, egal was. Dann Form Fahrzeug: draufzielen, %s halten, loslassen" % ("Räder" if h else spr)) if g.eigene.is_empty() else "Jeder Stoff fährt sich anders: Gummi hüpft, Wolke gleitet, Seife rutscht", -1.0, null if g.eigene.is_empty() else g.eigene[-1].position + Vector3(0, 3, 0))
+		22: var T := g.rennen.tore(); return _t("Kiri", "Wetten, ich bin schneller? Fahr durch alle Ringe!", "Durchs erste Tor startet die Uhr. Eigene Tore gibt es unter Form Möbel", g.rennen.i / float(maxi(1, T.size())) if g.rennen.an else -1.0, T[0].p + Vector3(0, 3.6, 0) if T and not g.rennen.an else null)
 		12: return _t(_wer_hat().name_, "So schön hier! Nur so leer. Stell mir zwei Möbel rein.", "Form Möbel: noch mal antippen wechselt das Möbelstück" if h else "Form Möbel (Taste 5): noch mal drücken wechselt das Möbelstück", minf(1, _moebel(_wer_hat().position) / 2.0), _k(_wer_hat()))
 		13: return _t("Ole", "SOS von der Vulkaninsel! Nimm meinen Kahn.", "Der Kahn liegt an Oles Insel. Einsteigen und losfahren", -1.0, _k(asch) if g.sp.faehrt == g.de.kahn or besucht.has(1) else g.de.kahn.position + Vector3(0, 2, 0))
 		14: return _t("Frau Asch", "Der Vulkan leckt! Stopf das Loch, schnell!", "Nur Keramik hält der Hitze stand: Lehm und Glutstein. Glut wächst hier überall", minf(1, g.menge(g.de.leck, 1.6, Welt.KERAMIK) / 32.0), g.de.leck + Vector3(0, 1.5, 0))
@@ -65,9 +68,9 @@ func _naechste_blase() -> Variant:
 func vorbei(n: int) -> bool: return ORDNUNG.find(nr) > ORDNUNG.find(n)
 ## Womit kam der Spieler gerade her? Zählt für den Erfolg Querdenker
 func _wie() -> String:
-	var wie := "Bau"; var alt := 25.0; if g.sp.faehrt: wie = "Mischer" if g.sp.faehrt == g.de.mischer else "Kahn"
+	var wie := "Bau"; var alt := 25.0; if g.sp.faehrt: wie = "Mischer" if g.sp.faehrt == g.de.mischer else "Kahn" if g.sp.faehrt == g.de.kahn else "Flitzer"
 	else: for k: String in g.sp.spur: if g.sp.zeit - g.sp.spur[k] < alt: alt = g.sp.zeit - g.sp.spur[k]; wie = k
-	wege[wie] = true; erfolg("wege", wege.size()); return {"Mischer": "Mit dem Laster? Genial!", "Kahn": "Mit dem Kahn! Elegant.", "Gummi": "Einfach hergefedert! Boing!", "Wolke": "Auf Wolken geschwebt! Schick.", "Honig": "Hochgeklebt! Und gar nicht klebrig.", "Bau": "Selbst gebaut! Sauber."}[wie]
+	wege[wie] = true; erfolg("wege", wege.size()); return {"Mischer": "Mit dem Laster? Genial!", "Kahn": "Mit dem Kahn! Elegant.", "Flitzer": "In deinem eigenen Flitzer! Respekt.", "Gummi": "Einfach hergefedert! Boing!", "Wolke": "Auf Wolken geschwebt! Schick.", "Honig": "Hochgeklebt! Und gar nicht klebrig.", "Bau": "Selbst gebaut! Sauber."}[wie]
 func _k(x: Kiesel) -> Vector3: return x.position + Vector3(0, 2, 0)
 func _wer_hat() -> Kiesel:
 	for x in g.leute: if x.hat_haus and x.wunsch: return x
@@ -107,6 +110,8 @@ func pruefe() -> void:
 		7: if g.sp.position.distance_to(g.de.antenne.position) < 2.0: g.de.antenne.visible = false; frei(7, -1); weiter("Antenne! " + _wie()); g.feier(g.sp.position); boot_t = 0; g.de.boot.visible = true
 		9: if g.w.abstand(g.de.schluessel.position) > .08 and g.sp.position.distance_to(g.de.schluessel.position) < 7: g.de.schluessel.visible = false; weiter("Der Schlüssel! Ab hinters Steuer."); Sfx.play("schluessel"); for i in 24: g.funke(g.de.schluessel.position, Vector3(randf_range(-2, 2), randf_range(2, 5), randf_range(-2, 2)), Welt.LEUCHT, 1.0)
 		10: if g.de.geplatzt >= 5: weiter("Fünf auf einen Streich! Und so viele Beeren!"); g.feier(g.sp.position)
+		21: if g.eigene.size() and g.sp.faehrt in g.eigene and absf(g.sp.faehrt.tempo) > 4: weiter("Das fährt ja wirklich!"); g.feier(g.sp.position)
+		22: g.rennen.strecke()
 		12: if _moebel(_wer_hat().position) >= 2: weiter("Jetzt ist es ein Zuhause!"); g.feier(_wer_hat().position); frei(6, -1); g.nacht_soll = 1
 		13: if g.sp.position.distance_to(asch.position) < 9: weiter("Gut, dass du da bist!")
 		14:
@@ -115,13 +120,13 @@ func pruefe() -> void:
 			elif g.w.abstand(g.de.leck) < -.15 and k < 20: g.w.saug(g.de.leck, 1.3); g.hud.sage("Das schmilzt weg! Nimm Keramik."); Sfx.play("zisch"); for i in 20: g.funke(g.de.leck, Vector3(randf_range(-2, 2), randf_range(1, 4), randf_range(-2, 2)), Welt.TURBO, .9)
 		15: if _turm(bruno.position) >= 6: weiter("Was für eine Aussicht! Da oben winkt ja jemand!"); g.feier(bruno.position)
 		16: if g.sp.position.distance_to(nuri.position) < 6 and g.sp.position.y > 17: weiter("Besuch! " + _wie()); g.feier(nuri.position)
-		17: if g.menge(nuri.position, 7.0, Welt.REGEN) >= 60: g.de.bogen.visible = true; g.nacht_soll = 0; weiter("Schau mal zum Himmel!"); g.feier(nuri.position); _zum_fest()
+		17: if g.menge(nuri.position, 7.0, Welt.REGEN) >= 60: g.bogen_fest = true; g.nacht_soll = 0; weiter("Schau mal zum Himmel!"); g.feier(nuri.position); _zum_fest()
 		18: if fest < 0 and g.sp.position.distance_to(rita.position) < 9: fest = 0; g.nacht_soll = 1; g.hud.sage("Auf die runde Welt! Hoch die Schaufeln!"); Sfx.song("fest" if g.einst.musik else "")
 	if vorbei(8):
 		for x in g.leute:
 			if x.wunsch and not x.hat_haus and x.weg.is_empty() and g.haus(x.position).gut and g.menge(x.position, 5.5, x.wunsch.m) >= 50:
 				x.hat_haus = true; x.heim = Vector2(x.position.x, x.position.z); g.feier(x.position); g.hud.sage(x.name_ + ": Genau so hab ich es mir gewünscht!")
-				if nr == 11: weiter(x.name_ + ": Genau so hab ich es mir gewünscht!")
+				if nr == 11: frei(9, -1); weiter(x.name_ + ": Genau so hab ich es mir gewünscht!")
 	# Fremde Häuser zählen auch
 	for x: Kiesel in [ole, asch, bruno]: if not x.hat_haus and x.position.distance_to(g.sp.position) < 14 and g.haus(x.position).gut: x.hat_haus = true; g.feier(x.position); g.hud.sage(x.name_ + ": Für mich? Du bist ja rührend!")
 	var i := g.de.insel(g.sp.position); if (g.sp.steht and Vector2(g.sp.position.x, g.sp.position.z).distance_to(Deko.INSELN[i]) < 19) and not besucht.has(i): besucht[i] = true
@@ -147,7 +152,7 @@ func _zum_fest() -> void:
 
 func schritt(dt: float) -> void:
 	g.de.schluessel.visible = nr == 9; _leben(dt)
-	if g.sp.faehrt == g.de.mischer: erfolg("tempo", absf(g.de.mischer.tempo) * 3.6)
+	if g.sp.faehrt and g.sp.faehrt != g.de.kahn: erfolg("tempo", absf(g.sp.faehrt.tempo) * 3.6)
 	erfolg("hoch", g.sp.hoehe - g.sp.sprung_ab if g.sp.schwebe <= 0 else 0.0); erfolg("rutsch", g.sp.rutsch)
 	# Plaudern
 	_red -= dt
@@ -172,7 +177,7 @@ func nachbarn() -> void:
 # ---------- Leben auf der Insel ----------
 const SAGT := {"stempel": ["Das kenn ich doch!", "Zwillinge!", "Hab ich gerade doppelt gesehen?"], "kuppel": ["Rund! Einfach rund!", "Da passt ja ein Wal rein."], "wand": ["Eine Wand ohne Ecken. Verrückt.", "Dahinter kann man sich gut verstecken."], "bruecke": ["Wohin geht es da?", "Ich geh mal zur Probe drüber."], "turm": ["Von da oben sieht man bestimmt alles!", "Mir wird schon beim Gucken schwindelig."], "roehre": ["Hallooo! Es hallt!", "Eine Abkürzung!"], "strang": ["Ist das Kunst?", "Sieht aus wie eine Nudel.", "Ich finde, da fehlt noch Schwung."]}
 const STOFFSATZ := {Welt.GUMMI: ["Boing! Boing!", "Ich fliege!"], Welt.SEIFE: ["Huiii!", "Vorsicht, glatt!"], Welt.REGEN: ["So viele Farben!"], Welt.WOLKE: ["Wie auf Wolken!"], Welt.LEUCHT: ["Da kann ich nachts lesen."], Welt.TURBO: ["Meine Füße wollen los!"], Welt.GLAS: ["Ich seh dich!"], Welt.KERAMIK: ["Ich kann mich drin sehen!"], Welt.HONIG: ["Mmh. Darf man das essen?"]}
-const MOEBELSATZ := {"hocker": "Aah. Genau meine Höhe.", "bett": "Nur fünf Minuten ...", "teppich": "So flauschig!", "tisch": "Gibt es Kuchen?", "lampe": "Hübsches Licht.", "blume": "Riecht nach Sommer.", "regal": "Da passt mein Steinchen rein!", "tuer": "Klopf, klopf!", "fahne": "Salutieren!"}
+const MOEBELSATZ := {"hocker": "Aah. Genau meine Höhe.", "bett": "Nur fünf Minuten ...", "teppich": "So flauschig!", "tisch": "Gibt es Kuchen?", "lampe": "Hübsches Licht.", "blume": "Riecht nach Sommer.", "regal": "Da passt mein Steinchen rein!", "tuer": "Klopf, klopf!", "fahne": "Salutieren!", "tor": "Auf die Plätze, fertig ..."}
 func neuer_bau(f: String, m: int, p: Vector3, n: int) -> void:
 	if f == "strang": _klumpen += n; if _klumpen < 45: return
 	_klumpen = 0; bauten.append({"f": f, "m": m, "p": p, "t": g.t, "wer": []}); if bauten.size() > 10: bauten.pop_front()
@@ -224,3 +229,9 @@ func _angekommen(x: Kiesel, T: Dictionary) -> void:
 	else: x.sag((STOFFSATZ[z.m] if STOFFSATZ.has(z.m) and randf() < .7 else SAGT[z.f]).pick_random()); x.jubel = 1.2; x.huepft = z.m == Welt.GUMMI
 	if x.position.distance_to(g.sp.position) < 12: Sfx.play("plapper", -14, 1.5 - x.scale.x * .5)
 func _geh_heim(x: Kiesel) -> void: x.tut.ph = 2; x.tut.um = 30.0; x.weg = [Vector2(x.tut.ab.x, x.tut.ab.z)]
+
+func wagen_da(m: int) -> void:
+	stoffe[m] = true; erfolg("flitz", stoffe.size())
+	for x in g.leute: if x.position.distance_to(g.sp.position) < 16: x.sag(["Das fährt?!", "Darf ich mitfahren?", "Sowas will ich auch!"].pick_random()); x.jubel = 1.5
+func rennen(gewonnen: bool) -> void:
+	if nr == 22: weiter("Kiri: Unfassbar, du hast gewonnen!" if gewonnen else "Kiri: Ha! Aber knapp war es.")

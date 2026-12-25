@@ -43,6 +43,9 @@ a = np.zeros(int(R * 2.6)); [put(a, kal(m(n)), s) for n, s in ((60, 0), (64, .1)
 t = T(2.25); save("saug", loop(bp(N(t), 350, 2400) * (.8 + .2 * np.sin(t * 2 * np.pi * 8)) + lp(np.sign(sine(118.0, t)), 500) * .35), True, .6)
 t = T(2.25); save("spruehen", loop(bp(N(t), 1400, 6500) * (.8 + .2 * np.sin(t * 2 * np.pi * 14)) + lp(np.sign(sine(86.0, t)), 420) * .3), True, .55)
 t = T(8.25); save("meer", loop(lp(N(t), 700) * (.45 + .35 * np.sin(2 * np.pi * t / 4 - 1) + .15 * np.sin(2 * np.pi * t / 8))), True, .6)
+t = T(4.25); reg = bp(N(t), 900, 7000) * .5 + lp(N(t), 400) * .35
+for _ in range(260): q = T(.05); put(reg, sine(rng.uniform(1400, 3600), q) * env(q, .001, .008) * rng.uniform(.3, 1.1), rng.uniform(0, 4.15))
+save("regen", loop(reg), True, .6)
 # Musik: Kalimba, weicher Bass, Shaker, Handtrommel, Luft
 def pad(f, d): t = T(d); return (sine(f, t) + sine(f * 1.004, t) + .4 * sine(f * 2, t)) * np.sin(np.pi * t / d) ** .6
 def bas(f): t = T(.6); return (sine(f, t) + .3 * sine(2 * f, t)) * env(t, .008, .22)

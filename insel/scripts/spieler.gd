@@ -21,6 +21,8 @@ var _seh := 1.5
 var _s := 0.0
 var _fall := 0.0
 var faehrt: Fahrzeug = null
+var zeigt := 1.0                  # Pistole ist beim Fahren weggesteckt, bis man sie benutzt
+var benutzt := false
 var schwebe := 0.0                 # Wolkenwatte: federleicht
 var wand := 0                     # Stoff der Wand, die ich berühre
 var sprung_ab := 0.0
@@ -43,7 +45,7 @@ func blick() -> Vector3: return -cam.global_basis.z
 func auge() -> Vector3: return cam.global_position
 func schaue(d: Vector2) -> void: dreh = wrapf(dreh - d.x, -PI, PI); neig = clampf(neig - d.y, -1.5, 1.45)
 func schritt(dt: float) -> void:
-	zeit += dt
+	zeit += dt; zeigt = move_toward(zeigt, 0.0 if faehrt and not benutzt else 1.0, dt * 4); geraet.visible = zeigt > .02
 	if faehrt: _mitfahren(dt); return
 	schwebe = maxf(0, schwebe - dt)
 	schwimmt = position.y < Welt.WASSER - .75; var r := Basis(Vector3.UP, dreh); var wo := r * Vector3(will.x, 0, -will.y); if wo.length() > 1: wo = wo.normalized()
@@ -89,4 +91,4 @@ func _honig() -> void:
 	wand = 0
 func _mitfahren(dt: float) -> void:
 	var alt := faehrt.gier; faehrt.schritt(dt, will.y, will.x); dreh = wrapf(dreh + (faehrt.gier - alt), -PI, PI); position = position.lerp(faehrt.sitz(), minf(1, dt * 22)); v = Vector3.ZERO; steht = false; schwimmt = false; ruck = maxf(faehrt.rumms * .5, ruck - dt * 3); hoehe = position.y; sprung_ab = position.y
-	rotation.y = dreh; cam.position.y = 1.5 + sin(Time.get_ticks_msec() * .03) * .006 * minf(1, absf(faehrt.tempo) * .3) - ruck * .12; cam.rotation = Vector3(neig, 0, clampf(-will.x * faehrt.tempo * .004, -.08, .08)); geraet.position = Vector3(links * (.34 if cam.fov < 80 else .24), -.3 - ruck * .03, -.6 + ruck * .05)
+	rotation.y = dreh; cam.position.y = 1.5 + sin(Time.get_ticks_msec() * .03) * .006 * minf(1, absf(faehrt.tempo) * .3) - ruck * .12; cam.rotation = Vector3(neig, 0, clampf(-will.x * faehrt.tempo * .004, -.08, .08)); geraet.position = Vector3(links * (.34 if cam.fov < 80 else .24), -.3 - ruck * .03 - (1 - zeigt) * .5, -.6 + ruck * .05)

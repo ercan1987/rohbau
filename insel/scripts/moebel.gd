@@ -1,7 +1,7 @@
 class_name Moebel
 extends RefCounted
 ## Runde Möbel. Farbteile (Alpha .7) nehmen die Farbe des gewählten Materials an
-const ARTEN := [["bett", "Bett"], ["tisch", "Tisch"], ["hocker", "Hocker"], ["lampe", "Lampe"], ["blume", "Topfpflanze"], ["regal", "Regal"], ["teppich", "Teppich"], ["tuer", "Runde Tür"], ["fahne", "Fahne"]]
+const ARTEN := [["bett", "Bett"], ["tisch", "Tisch"], ["hocker", "Hocker"], ["lampe", "Lampe"], ["blume", "Topfpflanze"], ["regal", "Regal"], ["teppich", "Teppich"], ["tuer", "Runde Tür"], ["fahne", "Fahne"], ["tor", "Renntor"]]
 static var netz := {}
 static func bau(art: String) -> ArrayMesh:
 	if netz.has(art): return netz[art]
@@ -21,4 +21,5 @@ static func bau(art: String) -> ArrayMesh:
 		"teppich": k.lathe(Vector3.ZERO, [[0, .03], [.45, .035]], F2, 26); k.lathe(Vector3.ZERO, [[.45, .035], [.8, .035]], W, 26); k.lathe(Vector3.ZERO, [[.8, .035], [1.1, .03], [1.15, 0]], F, 26)
 		"tuer": k.lathe(Vector3(0, 1.02, 0), [[.98, -.1], [1.12, -.1], [1.15, 0], [1.12, .1], [.98, .1]], H, 28, Basis(Vector3.RIGHT, PI / 2)); k.lathe(Vector3(0, 1.02, 0), [[0, -.05], [.98, -.05], [.98, .05], [0, .05]], F, 28, Basis(Vector3.RIGHT, PI / 2)); k.ball(Vector3(.6, 1.0, .1), Vector3.ONE * .07, Color("ffc53d"), 9); k.lathe(Vector3(0, 1.35, 0), [[0, -.07], [.26, -.07], [.26, .07], [0, .07]], Color("a8e6ea"), 18, Basis(Vector3.RIGHT, PI / 2))
 		"fahne": k.lathe(Vector3.ZERO, [[.05, -.3], [.04, 2.9]], W, 8); k.ball(Vector3(0, 2.95, 0), Vector3.ONE * .09, Color("ffc53d"), 9); for i in 6: k.ball(Vector3(.16 + i * .17, 2.55 + sin(i * 1.1) * .05, 0), Vector3(.14, .3 - i * .02, .035), F if i % 2 else F2, 10)
+		"tor": k.lathe(Vector3(0, 1.5, 0), [[2.35, -.16], [2.68, -.16], [2.76, 0], [2.68, .16], [2.35, .16], [2.28, 0], [2.35, -.16]], F, 30, Basis(Vector3.RIGHT, PI / 2)); for i in 9: var a := i * PI / 8; k.ball(Vector3(cos(a) * 2.52, 1.5 + sin(a) * 2.52, 0), Vector3(.17, .17, .25), W, 8)
 	netz[art] = k.mesh(); return netz[art]

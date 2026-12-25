@@ -61,7 +61,7 @@ func _init() -> void:
 				if y < 4: d = minf(d, -.5); m = Welt.STEIN
 				w.S[i] = clampi(int(128 + d / Welt.V * Welt.K), 1, 255); w.M[i] = m
 	w.alles(); w.backen = true; var t0 := Time.get_ticks_msec()
-	w.rechne(1000000000); print("Netz: %d ms" % (Time.get_ticks_msec() - t0)); w.sichern("res://assets/welt/insel.bin", true)
+	w.rechne(1000000000); print("Netz: %d ms" % (Time.get_ticks_msec() - t0)); w.sichern("/tmp/insel_roh.bin"); print("Jetzt: python3 tools/packen.py")
 	var ec := 0
 	for b: Variant in w._block: if b != null: ec += b[0].size()
 	print("Ecken %d, Fernmodelle %d, Beispiel %s" % [ec, w.fern.size(), w.fern.values()[40].keys().map(func(k: float) -> Array: return [snappedf(k, .01), w.fern.values()[40][k].size() / 3])]); quit()

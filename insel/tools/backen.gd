@@ -1,6 +1,7 @@
 extends SceneTree
-## Rechnet nur die groben Netze für die Ferne neu, die Insel selbst bleibt unverändert.  godot --headless --path . -s tools/backen.gd
+## Rechnet alle Netze und die groben Netze für die Ferne neu, die Insel selbst bleibt unverändert.
+## godot --headless --path . -s tools/backen.gd && python3 tools/packen.py
 func _init() -> void:
-	var f := FileAccess.open_compressed("res://assets/welt/insel.bin", FileAccess.READ, FileAccess.COMPRESSION_ZSTD); var w := Welt.new(); w.S = f.get_buffer(Welt.NN * Welt.NY); w.M = f.get_buffer(Welt.NN * Welt.NY); w._block = f.get_var(); f = null; w.fern = {}; w.backen = true
+	var w := Welt.new(); w.laden("res://assets/welt/insel.bin"); w.fern = {}; w.backen = true; w._block.fill(null); w.alles(); w.rechne(1000000000); w.fern = {}
 	for i in w._netz.size(): w._setze(i)
-	w.sichern("res://assets/welt/insel.bin", true); print("Säulen mit Fernmodell: %d" % w.fern.size()); quit()
+	w.sichern("/tmp/insel_roh.bin"); print("Säulen mit Fernmodell: %d" % w.fern.size()); quit()

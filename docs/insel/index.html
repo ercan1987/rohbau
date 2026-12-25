@@ -59,11 +59,11 @@ if(coarse) document.addEventListener('touchend',()=>full(false),{capture:true,pa
 for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.preventDefault());
 }
 </script>
-<script src="index.js?v=6e6ae61d93"></script>
+<script src="index.js?v=b9402d7081"></script>
 <script>
 {
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4708468,"index.wasm":20953363},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
-cfg.mainPack='index.pck?v=6e6ae61d93'; cfg.fileSizes[cfg.mainPack]=cfg.fileSizes['index.pck'];
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2416048,"index.wasm":20953363},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
+cfg.mainPack='index.pck?v=b9402d7081'; cfg.fileSizes[cfg.mainPack]=cfg.fileSizes['index.pck'];
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e&&e.message||e)};
 const start=()=>{
@@ -78,7 +78,7 @@ const start=()=>{
   const n=navigator.serviceWorker, sw='sw.js?w=ed0d785014';
   if(n&&location.protocol==='https:'||n&&location.hostname==='127.0.0.1') try{
     if(n.controller&&!n.controller.scriptURL.endsWith(sw)) for(const k of await caches.keys()) if(k.startsWith('rohbau-insel-')) await caches.delete(k);
-    n.register(sw).then(()=>n.ready).then(()=>setTimeout(()=>{ if(n.controller) for(const u of ['index.wasm','index.js?v=6e6ae61d93','index.pck?v=6e6ae61d93']) fetch(u).then(r=>r.arrayBuffer()).catch(()=>0) },9000)).catch(()=>0);
+    n.register(sw).then(()=>n.ready).then(()=>setTimeout(()=>{ if(n.controller) for(const u of ['index.wasm','index.js?v=b9402d7081','index.pck?v=b9402d7081']) fetch(u).then(r=>r.arrayBuffer()).catch(()=>0) },9000)).catch(()=>0);
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>0);
   }catch(e){}
   start();

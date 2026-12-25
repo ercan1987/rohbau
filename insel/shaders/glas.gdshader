@@ -1,8 +1,9 @@
 shader_type spatial;
 render_mode unshaded, cull_back, blend_mix, depth_draw_opaque;
 uniform float nacht = 0.0;
+uniform bool lose = false;
 varying vec3 wn;
-void vertex() { wn = NORMAL; }
+void vertex() { wn = lose ? mat3(MODEL_MATRIX) * NORMAL : NORMAL; }
 void fragment() {
 	float r = pow(1.0 - clamp(dot(normalize(VIEW), normalize(NORMAL)), 0.0, 1.0), 2.0);
 	vec3 n = normalize(wn);

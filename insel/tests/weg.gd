@@ -110,11 +110,19 @@ func _ready() -> void:
 	if g.leute.size() < 8: print("Fehler: %d (abgebrochen)" % (fehler + 1)); get_tree().quit(); return
 	# Glashaus für Kiri
 	var k: Kiesel = g.leute.filter(func(x: Kiesel) -> bool: return x.name_ == "Kiri")[0]; k.weg.clear(); await warte(.3); fuelle(Welt.GLAS, 900); g.mat = Welt.GLAS; await hin(k.position + Vector3(4.4, 0, 3.4)); g.form_wahl(1); schau(k.position + Vector3(0, .2, 0)); spr(true); await warte(.7); spr(false); await warte(1.5); for i in 3: schau(k.position + Vector3(1.6, .6 + i * .45, 1.3)); sau(true); await warte(.8); sau(false)
-	await warte(1.2); await bild("glas"); soll("Kiri hat ihr Glashaus: %s" % g.haus(k.position), k.hat_haus and g.auftrag == 13)
+	await warte(1.2); await bild("glas"); soll("Kiri hat ihr Glashaus: %s" % g.haus(k.position), k.hat_haus and g.auftrag == 21)
 	# Möbel
 	g.form_wahl(4); await hin(k.position + Vector3(4.4, 0, 3.4)); g.sp.position = k.position + Vector3(1.4, .2, 1.2); fuelle(Welt.GUMMI, 200); g.mat = Welt.GUMMI
 	for i in 3: g.moebel_i = [0, 3, 6][i]; schau(k.position + Vector3([-1.2, 1.0, .2][i], .05, [-.8, -1.4, -.4][i])); await warte(.15); spr(true); await warte(.15); spr(false); await warte(.15)
-	schau(k.position + Vector3(-.3, .5, -.8)); await warte(.6); await bild("moebel"); soll("Möbel gestellt (%d)" % g.de.moebel.size(), g.de.moebel.size() >= 2 and g.auftrag == 13)
+	schau(k.position + Vector3(-.3, .5, -.8)); await warte(.6); await bild("moebel"); soll("Möbel gestellt (%d)" % g.de.moebel.size(), g.de.moebel.size() >= 2 and g.auftrag == 21)
+	# Eigenes Fahrzeug aus Gummi, dann Kiris Rennen
+	fuelle(Welt.GUMMI, 300); g.mat = Welt.GUMMI; g.form_wahl(0); await hin(Vector3(-10, 0, 4)); g.sp.dreh = PI / 2; g.sp.neig = -.62; await warte(.1); spr(true); for i in 20: g.sp.dreh += .02 * (1 if i % 8 < 4 else -1); await warte(.05)
+	spr(false); await warte(.6);
+	g.form_wahl(8); soll("Form Fahrzeug frei", g.form == 8); await warte(.2); spr(true); await warte(.9); await bild("raeder"); spr(false); await warte(1.6); await bild("flitzer"); soll("Aus dem Klumpen wurde ein %s" % (g.eigene[-1].fahrname() if g.eigene else "nichts"), g.eigene.size() == 1)
+	if g.eigene.size(): var fl := g.eigene[0]; g.sp.position = fl.position + Vector3(1.6, .3, 1.0); await warte(.3); await knopf("steig"); g.stick = Vector2(0, 1); await warte(1.6); g.stick = Vector2.ZERO; soll("Fährt: %s, %.0f km/h" % [g.sp.faehrt == fl, fl.tempo * 3.6], g.auftrag == 22); await warte(.8)
+	var T := g.rennen.tore(); soll("Kiris Tore stehen (%d)" % T.size(), T.size() >= 5); await bild("tore")
+	for m: Dictionary in T: var q: Vector3 = Basis(Vector3.UP, m.d) * Vector3(0, .8, 1.2); g.sp.faehrt.position = m.p - q + Vector3(0, .8, 0); await warte(.1); g.sp.faehrt.position = m.p + Vector3(q.x, .8, q.z); await warte(.25)
+	await warte(.3); soll("Rennen gewonnen: %s" % g.hud._sag, g.auftrag == 13); await knopf("steig"); await warte(.3); g.form_wahl(0)
 	# Vorlage: Ritas Haus kopieren und für Mina aus Keramik hinstellen
 	var mina: Kiesel = g.leute.filter(func(x: Kiesel) -> bool: return x.name_ == "Mina")[0]; mina.position = Vector3(6, g.w.boden(6, -11.5), -11.5); mina.weg = []; g.form_wahl(7); soll("Vorlagen frei", g.form == 7); var rh := g.au.bauten.filter(func(x: Dictionary) -> bool: return x.f == "kuppel" and x.m == Welt.BETON)
 	await hin(r + Vector3(5.2, 0, 4)); schau(r + Vector3(1.2, 2.2, .8)); await warte(.1); spr(true); await warte(1.5); await bild("vorlage1"); spr(false); await warte(.3); soll("Haus kopiert (%s)" % [g.vorlagen.map(func(v: Dictionary) -> Dictionary: return v.n)], g.vorlagen.size() == 1)

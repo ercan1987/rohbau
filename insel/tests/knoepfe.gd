@@ -4,7 +4,7 @@ var g: Spiel
 func warte(n: int) -> void: for i in n: await get_tree().process_frame
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); g = load("res://scenes/main.tscn").instantiate(); add_child(g); await warte(8); g.los(); await warte(20); var fehler := 0
-	g.formen_frei = 8; g.w.rueck.append({}); for m in 14: g.lager[m] = 200
+	g.formen_frei = 9; g.w.rueck.append({}); for m in 14: g.lager[m] = 200
 	for x in a:
 		var t := x.split("x"); if t.size() != 2 or not t[0].is_valid_int(): continue
 		get_window().size = Vector2i(int(t[0]), int(t[1]))

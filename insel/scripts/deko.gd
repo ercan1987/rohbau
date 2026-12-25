@@ -30,6 +30,7 @@ const MISCHER := Vector2(1.5, 9.5)
 const SCHLUESSEL := Vector2(4.4, 11.2)      # verbuddelt neben dem Mischer
 var blasen: Array = []            # schwebende Beerenblasen zum Platzfahren {n, p, weg}
 var geplatzt := 0
+var regen := 0.0
 const INSELN := [Vector2(0, 0), Vector2(-33, -27), Vector2(32, 28), Vector2(35, -33), Vector2(20, -16)]
 
 func _n(k: Bau, m: Material, schatten := true) -> MeshInstance3D: var o := MeshInstance3D.new(); o.mesh = k.mesh(); o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if schatten else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return o
@@ -207,7 +208,7 @@ func schritt(dt: float, du: Vector3, nacht: float) -> void:
 		elif w.abstand(e.p + Vector3(0, .5, 0)) < -.1: e.p.y += .4; e.wach = true
 	for e: Dictionary in dinge:
 		if e.weg > 0:
-			e.weg -= dt
+			e.weg -= dt * (1 + regen * 3)
 			if e.weg <= 0: e.wach = true; e.a = e.p
 		elif e.wach: e.a = e.a.lerp(e.p, minf(1, dt * 6)); e.k = lerpf(e.k, 1.0, minf(1, dt * 3)); setze(e); if e.a.distance_to(e.p) < .01 and e.k > .99: e.wach = false
 	for v: Dictionary in voegel: _huepf(v, dt, du, 2.2, .35, 2.2)

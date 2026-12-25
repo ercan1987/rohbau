@@ -6,9 +6,11 @@ uniform float sonne = 0.3;
 uniform vec3 dunst : source_color = vec3(0.98, 0.80, 0.72);
 varying vec3 wp;
 varying vec3 wn;
+uniform bool lose = false;      // Fahrzeug: Muster hängt am Netz, Licht und Dunst an der Welt
+varying vec3 wo;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float r(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-void vertex() { wp = VERTEX; wn = NORMAL; }
+void vertex() { wp = VERTEX; wn = NORMAL; wo = VERTEX; if (lose) { wo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wp.y += 9.0; wn = mat3(MODEL_MATRIX) * NORMAL; } }
 void fragment() {
 	vec3 n = normalize(wn);
 	vec3 c = COLOR.rgb;
@@ -37,7 +39,7 @@ void fragment() {
 	vec3 sp = reflect(-VIEW, NORMAL);
 	e += glatt * pow(clamp(sp.y * 0.6 + sp.x * 0.4 + 0.1, 0.0, 1.0), 14.0) * 0.55;
 	e = mix(e, c * mix(1.05, 1.25, nacht) + 0.06, UV.x);
-	float d = smoothstep(34.0, 125.0, length(wp - CAMERA_POSITION_WORLD));
+	float d = smoothstep(34.0, 125.0, length(wo - CAMERA_POSITION_WORLD));
 	ALBEDO = c * ao * (1.0 - UV.x * 0.7) * (1.0 - d);
 	EMISSION = mix(e, dunst, d * 0.75);
 	ROUGHNESS = 1.0; SPECULAR = 0.0;
