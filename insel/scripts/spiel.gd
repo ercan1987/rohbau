@@ -1,13 +1,14 @@
 class_name Spiel
 extends Node3D
 ## Rohbau: runde Insel. Aufsaugen, mischen, formen. Hier: Ablauf, Pistole, Formen, Aufträge, Licht, Eingabe
-const FORMEN := [["strang", "Strang"], ["kuppel", "Kuppel"], ["wand", "Wand"], ["bruecke", "Brücke"], ["moebel", "Möbel"], ["turm", "Turm"], ["roehre", "Röhre"]]
+const FORMEN := [["strang", "Strang"], ["kuppel", "Kuppel"], ["wand", "Wand"], ["bruecke", "Brücke"], ["moebel", "Möbel"], ["turm", "Turm"], ["roehre", "Röhre"], ["stempel", "Vorlage"]]
 const ZUTAT := [["sand", "Sand"], ["lehm", "Lehm"], ["stein", "Stein"], ["pilz", "Leuchtpilz"], ["saft", "Blubberbeere"], ["glut", "Glutstein"], ["honig", "Honig"], ["watte", "Watte"]]
 const REZEPT := {"sand+stein": Welt.BETON, "glut+sand": Welt.GLAS, "lehm+saft": Welt.GUMMI, "pilz+stein": Welt.LEUCHT, "glut+lehm": Welt.KERAMIK, "saft+sand": Welt.SEIFE, "lehm+pilz": Welt.MOOS, "honig+lehm": Welt.HONIG, "glut+honig": Welt.TURBO, "saft+watte": Welt.WOLKE, "pilz+watte": Welt.REGEN, "glut+saft": -1}
 const KANN := {Welt.BETON: "Fest und glatt. Der Klassiker.", Welt.GLAS: "Durchsichtig. Gut für Fenster.", Welt.GUMMI: "Spring drauf. Je tiefer der Fall, desto höher!", Welt.LEUCHT: "Leuchtet im Dunkeln.", Welt.KERAMIK: "Glänzt wie frisch glasiert.", Welt.SEIFE: "Rutschig! Bau eine Rutsche.", Welt.MOOS: "Weich, grün und gemütlich.", Welt.HONIG: "Klebt! Damit kletterst du Wände hoch.", Welt.TURBO: "Macht Füße und Räder schnell.", Welt.WOLKE: "Macht dich federleicht.", Welt.REGEN: "Alle Farben auf einmal."}
 const JE := 800                   # Menge je Mischung
 const ROH := 80                   # Rohstoff je Mischung
 static var frisch := false
+static var test_link := ""
 var w := Welt.new()
 var sp := Spieler.new()
 var de := Deko.new()
@@ -52,13 +53,17 @@ var auftrag: int:                 # Kurzform für den laufenden Auftrag
 var _pr := 0.0
 var gegraben := 0.0
 var moebel_i := 0
-var einst := {"grafik": 0, "blick": 1, "musik": true}
+var vorlagen: Array = []          # kopierte Bauten
+var vorlage_i := 0                # 0 = neu kopieren
+var besuch := ""                  # Name, wenn das hier die Insel von jemand anderem ist
+var link_fehler := ""
+var einst := {"grafik": 0, "blick": 1, "musik": true, "links": false, "gross": false, "vibra": true}
 var tageszeit := 0.0
 var nacht := 0.0
 var nacht_soll := 0.0
 var morgen := 0.0
 var licht_p: Array[Vector3] = []
-var _tief := Image.create(Welt.N, Welt.N, false, Image.FORMAT_R8)
+var _tief := Image.create_empty(Welt.N, Welt.N, false, Image.FORMAT_R8)
 var _tief_t: ImageTexture
 var sich := 0.0
 var stufe := 0
@@ -97,16 +102,18 @@ func menge(p: Vector3, r: float, m: int) -> int:
 			for x in range(maxi(0, int(c.x) - g), mini(Welt.N, int(c.x) + g)): if k[i + x] == m and s[i + x] < 128: o += 1
 	return o
 func feier(p: Vector3) -> void:
+	brumm(60)
 	konfetti = 2.0; Sfx.play("sieg", -4)
 	for x in leute: if x.position.distance_to(p) < 14: x.jubel = 3
 	for i in 40: funke(p + Vector3(randf_range(-1.5, 1.5), 2.5, randf_range(-1.5, 1.5)), Vector3(randf_range(-2.5, 2.5), randf_range(2, 6), randf_range(-2.5, 2.5)), [Welt.GUMMI, Welt.LEUCHT, Welt.KERAMIK, Welt.SEIFE][i % 4], 1.8)
 # ---------- Aufbau ----------
 func mensch(n: String, f: String, hut: String, g: float, p: Vector2) -> Kiesel: var x := Kiesel.new(f, hut, g, de.mat); x.name_ = n; x.position = Vector3(p.x, w.boden(p.x, p.y), p.y); x.heim = p; add_child(x); leute.append(x); return x
 func _ready() -> void:
-	_browser(); add_child(w); add_child(sp); var probe := "--test" in OS.get_cmdline_user_args() and not "--sichern" in OS.get_cmdline_user_args(); var alt := not frisch and not probe and (FileAccess.file_exists("user://insel2.dat") or FileAccess.file_exists("user://insel.dat"))
+	_browser(); add_child(w); add_child(sp); var probe := "--test" in OS.get_cmdline_user_args() and not "--sichern" in OS.get_cmdline_user_args(); var alt: bool = not frisch and not probe and (FileAccess.file_exists("user://insel2.dat") or FileAccess.file_exists("user://insel.dat"))
 	w.laden("res://assets/welt/insel.bin"); add_child(de); de.bau(w); au.g = self
 	au.rita = mensch("Rita", "ff8a5c", "helm", 1.0, Vector2(4.6, 4.0)); au.ole = mensch("Ole", "5f8fd0", "suedwester", 1.1, Vector2(20, -15.6)); au.asch = mensch("Frau Asch", "d85a6a", "brille", 1.05, Vector2(-27.5, -15.0)); au.bruno = mensch("Bruno", "ffc53d", "imker", 1.2, Vector2(22.5, 20.5)); au.nuri = mensch("Nuri", "c9b8f5", "zopf", .8, Vector2(35, -32)); au.rita.redet = 99
 	sp.bau(w, de.mat); sp.position = Vector3(7.0, w.boden(7.0, 11.8) + .1, 11.8); sp.dreh = .28
+	if info.get("insel", "") != "" and not frisch: if _besuche(): alt = false      # kaputter Link: die eigene Insel laden
 	if alt: _lade()
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color("fac8b8"); e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; var we := WorldEnvironment.new(); we.environment = e; add_child(we)
 	var k := SphereMesh.new(); k.radius = 240; k.height = 480; k.radial_segments = 24; k.rings = 16; himmel.mesh = k; himmel.material_override = _sm("himmel"); himmel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; himmel.sorting_offset = -200; add_child(himmel)
@@ -131,6 +138,7 @@ func _browser() -> void:
 	if OS.has_feature("web"):
 		var j: Variant = JavaScriptBridge.eval("window.rohbau ? JSON.stringify(window.rohbau.info()) : ''", true)
 		if j is String and j != "": var d: Variant = JSON.parse_string(j); if d is Dictionary: info = d
+	if test_link != "": info.insel = test_link
 	if "--touch" in OS.get_cmdline_user_args(): info = {"coarse": true, "dpr": 1.0}
 func hand() -> bool: return info.get("coarse", false)
 func _fit() -> void:
@@ -145,14 +153,34 @@ func neu() -> void:
 	for n in ["insel.dat", "insel.cfg", "insel2.dat", "insel2.cfg"]: DirAccess.remove_absolute("user://" + n)
 	frisch = true; get_tree().reload_current_scene()
 
+# ---------- Insel teilen ----------
+func beschreibung() -> Dictionary:
+	var L := []; var D := []
+	for x in leute: L.append([x.position, x.hat_haus])
+	for m: Dictionary in de.moebel: D.append([Moebel.ARTEN.find_custom(func(a: Array) -> bool: return a[0] == m.art), m.m, m.p, m.d])
+	return {"pos": sp.position, "dreh": sp.dreh, "moebel": D, "licht": licht_p, "leute": L, "bogen": de.bogen.visible, "kalt": de.lava_kalt > .5}
+func teile() -> void:
+	if not w.fertig() or jobs.size(): return
+	var s := Teilen.packen(w, beschreibung()); if OS.has_feature("web"): JavaScriptBridge.eval("window.rohbau.teile('%s')" % s)
+func heim() -> void: if OS.has_feature("web"): JavaScriptBridge.eval("window.rohbau.heim()")
+func _besuche() -> bool:
+	var d: Variant = Teilen.auspacken(w, info.insel); var c := ConfigFile.new(); if c.load("user://insel2.cfg") == OK: einst.merge(c.get_value("s", "einst", {}), true)
+	if d is String: link_fehler = d; w.laden("res://assets/welt/insel.bin"); w._offen.clear(); w._geaendert.clear(); return false
+	besuch = str(info.get("name", "")).strip_edges().left(20); if besuch == "": besuch = "einem Freund"
+	au.nachbarn(); auftrag = Auftraege.FREI; formen_frei = FORMEN.size(); lager = {Welt.LEHM: 200, Welt.BETON: 600, Welt.GUMMI: 500, Welt.WOLKE: 400}; mat = Welt.GUMMI; w.rechne(100000000); sp.position = d.pos + Vector3(0, .2, 0); sp.dreh = d.dreh; licht_p.assign(d.licht); de.antenne.visible = false; de.bogen.visible = d.bogen; de.lava_kalt = 1.0 if d.kalt else 0.0
+	if w.abstand(sp.position + Vector3(0, 1, 0)) < 0: sp.position.y = w.boden(sp.position.x, sp.position.z) + .1
+	for i in mini(leute.size(), d.leute.size()): var x := leute[i]; x.position = d.leute[i][0]; x.hat_haus = d.leute[i][1]; x.weg = []; x.heim = Vector2(x.position.x, x.position.z)
+	for e: Array in d.moebel: _stelle(Moebel.ARTEN[mini(e[0], Moebel.ARTEN.size() - 1)][0], clampi(e[1], 1, Welt.FARBE.size() - 1), e[2], e[3])
+	return true
+
 # ---------- Speichern ----------
 func _sichere() -> void:
-	if ("--test" in OS.get_cmdline_user_args() and not "--sichern" in OS.get_cmdline_user_args()) or not w.fertig() or jobs.size(): return
+	if ("--test" in OS.get_cmdline_user_args() and not "--sichern" in OS.get_cmdline_user_args()) or not w.fertig() or jobs.size() or besuch != "": return
 	w.stand_sichern("user://insel2.dat"); var c := ConfigFile.new(); var L := []; var D := []; var W := []
 	for x in leute: L.append([x.name_, x.position, x.hat_haus])
 	for m: Dictionary in de.moebel: D.append([m.art, m.m, m.p, m.d])
 	for e: Dictionary in de.dinge: if e.art == "baum" and e.weg > 0: W.append(e.p)
-	for a: Array in [["lager", lager], ["taschen", taschen], ["mat", mat], ["form", form], ["frei", formen_frei], ["entdeckt", entdeckt], ["auftrag", auftrag], ["pos", sp.position], ["dreh", sp.dreh], ["leute", L], ["licht", licht_p], ["nacht", nacht_soll], ["gebaut", gebaut], ["moebel", D], ["erfolge", au.stand], ["besucht", au.besucht], ["gegraben", gegraben], ["einst", einst], ["mischer", [de.mischer.position, de.mischer.gier]], ["kahn", [de.kahn.position, de.kahn.gier]], ["baeume", W]]: c.set_value("s", a[0], a[1])
+	for a: Array in [["lager", lager], ["taschen", taschen], ["mat", mat], ["form", form], ["frei", formen_frei], ["entdeckt", entdeckt], ["auftrag", auftrag], ["pos", sp.position], ["dreh", sp.dreh], ["leute", L], ["licht", licht_p], ["nacht", nacht_soll], ["gebaut", gebaut], ["moebel", D], ["erfolge", au.stand], ["ord", 1], ["wege", au.wege], ["blasen", de.geplatzt], ["vorlagen", vorlagen.map(func(v: Dictionary) -> Dictionary: var o := v.duplicate(); o.erase("netz"); o.s = v.s.compress(FileAccess.COMPRESSION_ZSTD); o.m = v.m.compress(FileAccess.COMPRESSION_ZSTD); o.l = v.s.size(); return o)], ["besucht", au.besucht], ["gegraben", gegraben], ["einst", einst], ["mischer", [de.mischer.position, de.mischer.gier]], ["kahn", [de.kahn.position, de.kahn.gier]], ["baeume", W]]: c.set_value("s", a[0], a[1])
 	c.save("user://insel2.cfg")
 ## Spielstände der ersten, kleineren Insel übernehmen: deren Mitte liegt genau in der neuen Welt
 func _uebernimm() -> bool:
@@ -172,11 +200,15 @@ func _lade() -> void:
 	var c := ConfigFile.new(); var neu2 := FileAccess.file_exists("user://insel2.dat")
 	if c.load("user://insel2.cfg" if neu2 else "user://insel.cfg") != OK or not (w.stand_laden("user://insel2.dat") if neu2 else _uebernimm()): return
 	w.rechne(100000000); lager = c.get_value("s", "lager", {}); taschen.merge(c.get_value("s", "taschen", {}), true); mat = c.get_value("s", "mat", mat); form = c.get_value("s", "form", 0); formen_frei = c.get_value("s", "frei", 1); entdeckt = c.get_value("s", "entdeckt", {}); auftrag = c.get_value("s", "auftrag", 0); sp.position = c.get_value("s", "pos", sp.position) + Vector3(0, .2, 0); sp.dreh = c.get_value("s", "dreh", 0.0); licht_p.assign(c.get_value("s", "licht", [])); nacht_soll = c.get_value("s", "nacht", 0.0); nacht = nacht_soll; gebaut = c.get_value("s", "gebaut", 0); gegraben = c.get_value("s", "gegraben", 0.0); au.stand = c.get_value("s", "erfolge", {}); au.besucht = c.get_value("s", "besucht", {}); einst.merge(c.get_value("s", "einst", {}), true)
-	if auftrag > 7: de.antenne.visible = false
+	if c.get_value("s", "ord", 0) == 0: auftrag = {9: 11, 10: 11, 12: 13}.get(auftrag, auftrag); if auftrag > 12: formen_frei = maxi(formen_frei, 6)      # Reihenfolge seit dem 25.12.2026 neu
+	au.wege = c.get_value("s", "wege", {}); de.geplatzt = c.get_value("s", "blasen", 0)
+	for v: Dictionary in c.get_value("s", "vorlagen", []): v.s = v.s.decompress(v.l, FileAccess.COMPRESSION_ZSTD); v.m = v.m.decompress(v.l, FileAccess.COMPRESSION_ZSTD); vorlagen.append(v)
+	if au.vorbei(8): formen_frei = FORMEN.size()
+	if au.vorbei(7): de.antenne.visible = false
 	if auftrag == 8: au.boot_t = 0; de.boot.visible = true
-	if auftrag > 8: de.boot.visible = true; de.boot.position = Vector3(5, Welt.WASSER, 17.6); de.boot.rotation.y = PI + .3; au.nachbarn()
-	if auftrag > 14: de.lava_kalt = 1
-	if auftrag > 17: de.bogen.visible = true
+	if au.vorbei(8): de.boot.visible = true; de.boot.position = Vector3(5, Welt.WASSER, 17.6); de.boot.rotation.y = PI + .3; au.nachbarn()
+	if au.vorbei(14): de.lava_kalt = 1
+	if au.vorbei(17): de.bogen.visible = true
 	for e: Array in c.get_value("s", "leute", []): for x in leute: if x.name_ == e[0]: x.position = e[1]; x.hat_haus = e[2]; x.weg = []; x.heim = Vector2(e[1].x, e[1].z)
 	for e: Array in c.get_value("s", "moebel", []): _stelle(e[0], e[1], e[2], e[3])
 	for p: Vector3 in c.get_value("s", "baeume", []): for e: Dictionary in de.dinge: if e.art == "baum" and e.p.distance_to(p) < .5: e.weg = 200; e.k = 0; de.setze(e)
@@ -227,8 +259,13 @@ func _funken(dt: float) -> void:
 		mm.set_instance_transform(j, Transform3D(Basis.from_scale(Vector3.ONE * minf(1, l * 5)), p)); var f := Welt.PAL[m]; mm.set_instance_color(j, Color(f.x, f.y, f.z)); j += 1
 	mm.visible_instance_count = j; for k: String in ["p", "v", "t", "s"]: _teil[k].resize(j)
 
+## In die Luft gezielt: der Boden unter der Stelle, auf die man schaut
+func _unten(a: Vector3, r: Vector3) -> Variant:
+	for l: float in [7.0, 5.0, 3.5]: var b: Variant = w.strahl(a + r * l, Vector3.DOWN, 6.0); if b != null and b.y > Welt.WASSER - .6 and w.strahl(a, r, l) == null: return b
+	return null
 func _pistole(dt: float) -> void:
-	var a := sp.auge(); var r := sp.blick(); ziel = w.strahl(a, r, 9.0); _biss -= dt; var mu := sp.muendung.global_position
+	var a := sp.auge(); var r := sp.blick(); ziel = w.strahl(a, r, 9.0); _biss -= dt; if ziel == null and FORMEN[form][0] in ["kuppel", "turm", "stempel"] and not saugen: ziel = _unten(a, r)
+	var mu := sp.muendung.global_position
 	Sfx.loop("saug", saugen, -13); Sfx.loop("spruehen", spruehen and lager.get(mat, 0) > 0 and FORMEN[form][0] in ["strang", "wand"], -13)
 	(sp.kugel.material_override as ShaderMaterial).set_shader_parameter("farbe", Color(Welt.FARBE[mat])); sp.kugel.scale = sp.kugel.scale.lerp(Vector3.ONE * (.62 + .36 * minf(1, lager.get(mat, 0) / 400.0)), minf(1, dt * 6))
 	var wasch := (1 if spruehen else 0) + (2 if saugen else 0)
@@ -239,7 +276,13 @@ func _pistole(dt: float) -> void:
 	if not spruehen:
 		if _start != null and f in ["kuppel", "bruecke", "turm", "roehre"]: _baue_ab(f)
 		if f == "moebel" and ziel != null and a.distance_to(ziel) < 6.5: _zeige_moebel(ziel)
+		if f == "stempel" and vorlage_i == 0 and _start != null: _kopiere()
+		if f == "stempel" and vorlage_i > 0 and ziel != null: _zeige_vorlage(ziel)
 		_start = null; _halt = 0; return
+	if f == "stempel" and vorlage_i == 0:
+		if _start == null and ziel != null: _start = ziel; _halt = 0
+		if _start != null: _halt += dt; _zeige("kuppel", _start, _start, _vr())
+		return
 	if lager.get(mat, 0) <= 0 and mat < 4 and roh() > 0: mat = _meist()
 	if lager.get(mat, 0) <= 0: if _halt == 0: hud.sage(str(Welt.NAME[mat]) + " ist leer. " + ("Saug etwas auf" if mat < 4 else "Misch neues")); Sfx.play("nein", -8)
 	if lager.get(mat, 0) <= 0: _halt += dt; _start = null; return
@@ -268,6 +311,9 @@ func _pistole(dt: float) -> void:
 		"moebel":
 			if _halt == 0 and ziel != null and a.distance_to(ziel) < 6.5: _moebel_ab(ziel)
 			_halt += dt
+		"stempel":
+			if _halt == 0 and ziel != null: _stempel(ziel)
+			_halt += dt
 		"turm":
 			if _start == null:
 				if ziel == null: return
@@ -282,8 +328,8 @@ func _kr() -> float: return minf(clampf(1.7 + _halt * 1.9, 1.7, 5.5), maxf(1.7, 
 ## Turmhöhe über dem Boden
 func _th() -> float: return minf(clampf(2.6 + _halt * 4.0, 2.6, 11.5), maxf(2.6, lager.get(mat, 0) / 125.0))
 ## Kuppel über einem Bewohner automatisch auf ihn ausrichten
-func _mitte(p: Vector3) -> Vector3:
-	for x in leute: if Vector2(x.position.x - p.x, x.position.z - p.z).length() < 2.6: return x.position
+func _mitte(p: Vector3, weit := 2.6) -> Vector3:
+	for x in leute: if Vector2(x.position.x - p.x, x.position.z - p.z).length() < weit: return x.position
 	return p
 ## Die Brücke beginnt immer vor den Füßen
 func _fuss(r: Vector3) -> Vector3: return Vector3(sp.position.x, maxf(sp.position.y, Welt.WASSER + .1) - .12, sp.position.z) + Vector3(r.x, 0, r.z).normalized() * 1.0
@@ -294,7 +340,7 @@ func _ende(a: Vector3, r: Vector3) -> Vector3:
 func _job(f: String, a: Vector3, b: Vector3, r: float, h: float) -> Dictionary:
 	var A := (a - Welt.O) / Welt.V; var B := (b - Welt.O) / Welt.V; var k := Welt.rahmen(f, A, B, r / Welt.V, h / Welt.V); return {"f": f, "a": A, "b": B, "r": r / Welt.V, "h": h / Welt.V, "m": mat, "y": floori(k.position.y), "y1": ceili(k.end.y), "p": (a + b) * .5}
 func _baue_ab(f: String) -> void:
-	if f == "kuppel": jobs.append(_job("kuppel", _start, _start, .37, _kr())); Sfx.play("kuppel", -3)
+	if f == "kuppel": jobs.append(_job("kuppel", _start, _start, .37, _kr())); brumm(30); Sfx.play("kuppel", -3)
 	elif f == "turm": var j := _job("turm", _start, sp.position, .37, _th()); j.b.y = j.a.y; jobs.append(j); _letzter_turm = {"m": _start, "t": Vector3(sp.position.x - _start.x, 0, sp.position.z - _start.z).normalized()}; Sfx.play("kuppel", -3, .8)
 	else:
 		var e := _ende(sp.auge(), sp.blick()); var l := Vector2(e.x - _start.x, e.z - _start.z).length()
@@ -306,6 +352,34 @@ func _baue_ab(f: String) -> void:
 			for i in 9: de.maehe((_start as Vector3).lerp(e, i / 8.0), 1.6)
 			jobs.append(_job("roehre", _start + Vector3(0, 1.25, 0), e + Vector3(0, 1.1, 0), .37, 0))
 		Sfx.play("kuppel", -3)
+# ---------- Vorlagen: Gebautes kopieren und noch mal hinstellen ----------
+func _vr() -> float: return clampf(1.4 + _halt * 2.4, 1.4, 6.5)
+func _kopiere() -> void:
+	var wer: Variant = null
+	for x in leute: if x.hat_haus and x.position.distance_to(_start) < _vr(): wer = Vector3(x.heim.x, x.position.y, x.heim.y); break
+	var v: Variant = w.kopiere(_start, _vr(), wer)
+	if v == null: hud.sage("Hier steht nichts Gebautes"); Sfx.play("nein", -6); return
+	vorlagen.append(v); if vorlagen.size() > 8: vorlagen.pop_front()
+	vorlage_i = vorlagen.size(); Sfx.play("auftrag", -4); hud.sage("Kopiert! Jetzt woanders hinstellen"); brumm(30)
+	for i in 20: funke((_start as Vector3) + Vector3(randf_range(-2, 2), randf_range(0, 3), randf_range(-2, 2)), Vector3(0, 2, 0), Welt.LEUCHT, .8)
+func _viertel() -> int: return posmod(roundi(sp.dreh / (PI / 2)), 4)
+func _zeige_vorlage(p: Vector3) -> void:
+	var v: Dictionary = vorlagen[vorlage_i - 1]; if not v.has("netz"): v.netz = Welt.vorschau(v)
+	p = ((_mitte(p, 3.6) - Welt.O) / Welt.V).round() * Welt.V + Welt.O; geist.visible = true; geist.mesh = v.netz; geist_mat.albedo_color = Color(Color(Welt.FARBE[mat]).lightened(.3), .4 + sin(t * 7) * .06); geist.transform = Transform3D(Basis(Vector3.UP, _viertel() * PI / 2), p)
+func _stempel(p: Vector3) -> void:
+	var v: Dictionary = vorlagen[vorlage_i - 1]; var tausch := {}; var kosten := {}
+	for m: int in v.n:
+		var zu := mat if m == v.haupt else m; var k := ceili(v.n[m] * .6)
+		if zu != mat and lager.get(zu, 0) - kosten.get(zu, 0) < k: zu = mat
+		tausch[m] = zu; kosten[zu] = kosten.get(zu, 0) + k
+	for m: int in kosten: if lager.get(m, 0) < kosten[m]: hud.sage("Dafür fehlen noch %d %s" % [kosten[m] - lager.get(m, 0), Welt.NAME[m]]); Sfx.play("nein", -6); return
+	var q := _mitte(p, 3.6); var n := w.stemple(v, q, _viertel(), tausch)
+	if n < 10: hud.sage("Hier ist kein Platz"); Sfx.play("nein", -6); return
+	for m: int in kosten: lager[m] -= kosten[m]
+	gebaut += n; de.maehe(q, v.g * Welt.V * .5); au.neuer_bau("stempel", mat, q, n); Sfx.play("kuppel", -2, 1.1); sp.ruck = .5; brumm(40)
+	for i in 30: var a := randf() * TAU; funke(q + Vector3(cos(a), .2, sin(a)) * v.g * Welt.V * .5, Vector3(cos(a), 2.5, sin(a)), mat, .8)
+## Kurzes Brummen am Handy
+func brumm(ms: int) -> void: if hand() and einst.vibra: Input.vibrate_handheld(ms)
 # ---------- Möbel ----------
 func _zeige_moebel(p: Vector3) -> void:
 	geist.visible = true; geist.mesh = Moebel.bau(Moebel.ARTEN[moebel_i][0]); geist_mat.albedo_color = Color(Color(Welt.FARBE[mat]).lightened(.3), .4 + sin(t * 7) * .06); geist.transform = Transform3D(Basis(Vector3.UP, _md()), Vector3(p.x, p.y, p.z))
@@ -317,7 +391,9 @@ func _stelle(art: String, m: int, p: Vector3, d: float) -> void:
 	if not _mmat.has(m): var q := de.mat.duplicate() as ShaderMaterial; q.set_shader_parameter("farbe", Color(Welt.FARBE[m])); _mmat[m] = q
 	var n := MeshInstance3D.new(); n.mesh = Moebel.bau(art); n.material_override = _mmat[m]; n.position = p; n.rotation.y = d; n.visibility_range_end = 45; add_child(n); de.moebel.append({"n": n, "art": art, "m": m, "p": p, "d": d}); if art == "lampe": licht_p.append(p + Vector3(0, 1.3, 0))
 var _mmat := {}
-func moebel_wechsel(d := 1) -> void: moebel_i = wrapi(moebel_i + d, 0, Moebel.ARTEN.size()); Sfx.play("klick")
+func moebel_wechsel(d := 1) -> void:
+	if FORMEN[form][0] == "stempel": vorlage_i = wrapi(vorlage_i + d, 0, vorlagen.size() + 1); Sfx.play("klick"); return
+	moebel_i = wrapi(moebel_i + d, 0, Moebel.ARTEN.size()); Sfx.play("klick")
 func zurueck() -> void:
 	if jobs.size() or saugen or spruehen: return
 	var r := w.rueck_nimm()
@@ -342,8 +418,9 @@ func _baue() -> void:
 		if n > 0 and j.m == Welt.LEUCHT and not licht_p.any(func(q: Vector3) -> bool: return q.distance_to(j.p) < 2.5): licht_p.append(j.p + Vector3(0, .8, 0))
 		if j.y == int(j.a.y): de.maehe(j.p, j.h * Welt.V if j.f == "kuppel" else 2.8 if j.f == "turm" else 1.4 if j.f == "roehre" else 1.0)
 		j.y += 1; if lager[j.m] <= 0 and n > 0: j.y = 999; hud.sage(str(Welt.NAME[j.m]) + " ist leer")
-		if j.y > j.y1: jobs.pop_front()
-		elif j.f in ["kuppel", "turm"]: break      # eine Schicht je Bild: man sieht sie wachsen
+		j.n = j.get("n", 0) + n
+		if j.y > j.y1: jobs.pop_front(); if j.n > 0: au.neuer_bau(j.f, j.m, j.p, j.n)
+		if j.y <= j.y1 and j.f in ["kuppel", "turm"]: break      # eine Schicht je Bild: man sieht sie wachsen
 		if Time.get_ticks_usec() - t0 > us: break
 
 func _saug(dt: float, a: Vector3, r: Vector3, mu: Vector3) -> void:
@@ -363,6 +440,7 @@ func _saug(dt: float, a: Vector3, r: Vector3, mu: Vector3) -> void:
 		elif best.has("n"): best.n.rotation.z = sin(t * 38) * .12
 		else: best.a = best.a + (mu - best.a).normalized() * dt * 3 * best.zug; best.wach = true; de.setze(best, sin(t * 38) * .12)
 		if best.zug >= 1:
+			brumm(20)
 			best.zug = 0; Sfx.play("plopp")
 			if best.has("wolle"): best.wolle = 0.0; best.n.rotation.z = 0; taschen.watte += 1; hud.plus("watte"); Sfx.play("maeh", -4); au.erfolg("schaf", au.stand.get("schaf", 0) + 1)
 			elif best.has("n"): lager[best.m] = lager.get(best.m, 0) + 20; best.n.queue_free(); de.moebel.erase(best); licht_p = licht_p.filter(func(q: Vector3) -> bool: return best.art != "lampe" or q.distance_to(best.p) > 1.6)
@@ -376,7 +454,7 @@ func _saug(dt: float, a: Vector3, r: Vector3, mu: Vector3) -> void:
 	for x in leute: if Vector2(ziel.x - x.position.x, ziel.z - x.position.z).length() < 1.7 and ziel.y < x.position.y + .35: return
 	for i in 2: var q: Vector3 = ziel + Vector3(randf() - .5, randf() * .4, randf() - .5); funke(q, (mu - q) * 3.0, 100 + maxi(1, w.stoff(ziel - r * -.2)), .32)
 	if _biss <= 0:
-		_biss = .1; var o := w.saug(ziel - r * .3, .95); de.maehe(ziel, 1.3)
+		brumm(8); _biss = .1; var o := w.saug(ziel - r * .3, .95); de.maehe(ziel, 1.3)
 		for m: int in o: var k: int = Welt.ROHVON.get(m, m); gegraben += o[m] * 2; lager[k] = lager.get(k, 0) + o[m] * 2
 		au.erfolg("grab", gegraben)
 		if mat < 4 and (lager.get(mat, 0) < 40 or auftrag == 0): mat = _meist()
@@ -394,7 +472,7 @@ func _process(dt: float) -> void:
 			if k == Vector2.ZERO: k = stick
 			sp.will = k; _pistole(dt)
 		else: sp.will = Vector2.ZERO; Sfx.loop("saug", false); Sfx.loop("spruehen", false)
-		sp.schritt(dt); himmel.position = sp.position; _umfeld(dt); _pr += dt
+		sp.links = -1.0 if einst.links else 1.0; sp.schritt(dt); himmel.position = sp.position; _umfeld(dt); _platz(dt); _pr += dt
 		if _pr > .5: _pr = 0; au.pruefe()
 		au.schritt(dt); sich += dt; if sich > 20 and w.fertig() and jobs.is_empty(): sich = 0; _sichere()
 		if t > 5 and einst.grafik == 0 and not "--test" in OS.get_cmdline_user_args():
@@ -407,15 +485,21 @@ func _process(dt: float) -> void:
 	if w.tief.size() and w.fertig():
 		for z: int in w.tief.keys().slice(0, 4): _tiefe(z); w.tief.erase(z)
 		if w.tief.is_empty(): _tief_t.update(_tief)
+## Beerenblasen: platt fahren oder dagegen hüpfen
+func _platz(dt: float) -> void:
+	var f := sp.faehrt == de.mischer
+	for p in de.blasen_schritt(dt, t, au.nr == 10 or au.vorbei(10), sp.position + Vector3(0, -.6, 0) + (de.mischer.vorn() if f else Vector3(0, 1.4, 0)), 3.0 if f else 1.7):
+		taschen.saft += 1; hud.sage(["Platsch! Eine Beere!", "Und noch eine!", "Blubb!", "Volltreffer!"][de.geplatzt % 4]); Sfx.play("plopp", 0, .7 + de.geplatzt % 5 * .12); Sfx.play("matsch", -8, 1.5); sp.ruck = .4; brumm(35); au.erfolg("blasen", de.geplatzt)
+		for i in 34: funke(p, Vector3(randf_range(-5, 5), randf_range(1, 7), randf_range(-5, 5)), Welt.GUMMI, 1.1)
 ## Fahrzeuge in der Nähe, Lava, Stupser, höchster Bau
 func _umfeld(dt: float) -> void:
 	_nah = (sp.position.distance_to(de.mischer.position) < 4.6 if not sp.faehrt else sp.faehrt == de.mischer); _nah_f = null
-	for f: Fahrzeug in [de.mischer, de.kahn]: if (f == de.kahn and auftrag > 6) or (f == de.mischer and auftrag > 9): if sp.position.distance_to(f.position) < (4.2 if f == de.mischer else 3.6): _nah_f = f
+	for f: Fahrzeug in [de.mischer, de.kahn]: if (f == de.kahn and au.vorbei(6)) or (f == de.mischer and au.vorbei(9)): if sp.position.distance_to(f.position) < (4.2 if f == de.mischer else 3.6): _nah_f = f
 	if sp.faehrt == null and de.heiss(sp.position): sp.v.y = 12; sp.steht = false; sp.v.x *= -.6; sp.v.z *= -.6; sp.ruck = 1; hud.blitz = .25; hud.sage("Heiß! Heiß! Heiß!"); Sfx.play("zisch")
 	if absf(de.mischer.tempo) > 1.5: for x in leute: var d := x.position - de.mischer.position; d.y = 0; if d.length() < 2.6: x.stups = d.normalized() * (3 + absf(de.mischer.tempo) * .6); x.jubel = .5; x.satz = ["He!", "Hoppla!", "Bremse links!"][randi() % 3]; x.satz_t = 1.6
 	for f: Fahrzeug in [de.mischer, de.kahn]: if f != sp.faehrt and (absf(f.tempo) > .05 or f.position.distance_to(sp.position) < 14): f.schritt(dt, 0, 0)
 	Sfx.loop("motor", sp.faehrt != null, -20 + minf(8, absf(sp.faehrt.tempo) * .6) if sp.faehrt else -20)
-	if auftrag > 14: de.lava_kalt = move_toward(de.lava_kalt, 1, dt * .3)
+	if au.vorbei(14): de.lava_kalt = move_toward(de.lava_kalt, 1, dt * .3)
 	de.lava_mat.set_shader_parameter("kalt", de.lava_kalt)
 	if sp.steht and w.stoff(sp.position - Vector3(0, .1, 0)) in [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]: au.erfolg("turm", sp.position.y - Welt.WASSER)
 func steig() -> void:
@@ -434,6 +518,7 @@ func stelle_ein(n: String) -> void:
 	match n:
 		"grafik": einst.grafik = (einst.grafik + 1) % 3; stufe = [0, 0, 2][einst.grafik]; _fit()
 		"blick": einst.blick = (einst.blick + 1) % 3
+		"links", "gross", "vibra": einst[n] = not einst[n]; brumm(30)
 		"musik": einst.musik = not einst.musik; Sfx.song("insel" if einst.musik else "")
 	sich = maxf(sich, 17)
 func werte() -> String: return JSON.stringify({"bild": _lupe * 1000, "netz": w.ms, "stufe": stufe, "auftrag": auftrag, "stand": stand, "rufe": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "cpu": Performance.get_monitor(Performance.TIME_PROCESS) * 1000})
@@ -441,7 +526,7 @@ func _licht(dt: float) -> void:
 	if morgen > 0:
 		morgen -= dt
 		if morgen <= 0: nacht_soll = 0; tageszeit = 0
-	elif auftrag > 5 and au.fest < 0 and stand != "titel":
+	elif au.vorbei(5) and au.fest < 0 and stand != "titel":
 		tageszeit += dt; if tageszeit > 330: tageszeit = 0
 		nacht_soll = 1.0 if tageszeit > 245 else 0.0
 	nacht = move_toward(nacht, nacht_soll, dt * .22); var so := lerpf(.17, .05, nacht) * (1.0 if sonne.shadow_enabled else 6.0); var du := Color("fac8b8").lerp(Color("55406e"), nacht); sonne.light_color = Color("fff0d6").lerp(Color("a8b8ff"), nacht)
@@ -463,7 +548,7 @@ func _lampen() -> void:
 func _notification(n: int) -> void: if n == NOTIFICATION_APPLICATION_FOCUS_OUT: spruehen = false; saugen = false; _finger.clear(); stick = Vector2.ZERO
 func form_wahl(i: int) -> void:
 	if i >= formen_frei: return
-	if form == i and FORMEN[i][0] == "moebel": moebel_wechsel(); return
+	if form == i and FORMEN[i][0] in ["moebel", "stempel"]: moebel_wechsel(); return
 	form = i; _start = null; Sfx.play("klick"); hud.sage(FORMEN[i][1])
 func buch_auf() -> void: stand = "buch"; spruehen = false; saugen = false; stick = Vector2.ZERO; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; Sfx.play("tuer")
 func buch_zu() -> void:
@@ -497,7 +582,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_SPACE: hopp()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7: if stand == "spiel": form_wahl(e.physical_keycode - KEY_1)
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8: if stand == "spiel": form_wahl(e.physical_keycode - KEY_1)
 			KEY_E:
 				if stand == "misch": mische_zu()
 				elif _nah: mische_auf()
@@ -515,8 +600,8 @@ func _touch(e: InputEventScreenTouch) -> void:
 		match k:
 			"spr": spruehen = true; _finger[e.index] = "spr"
 			"sau": saugen = true; _finger[e.index] = "sau"
-			"hopp": hopp(); _finger[e.index] = "hopp"
-			"": if e.position.x < hud.size.x * .42 and not _finger.values().has("stick"): _finger[e.index] = "stick"; stick_o = e.position; stick = Vector2.ZERO
+			"hopp": hopp(); brumm(12); _finger[e.index] = "hopp"
+			"": if (e.position.x < hud.size.x * .42 if not einst.links else e.position.x > hud.size.x * .58) and not _finger.values().has("stick"): _finger[e.index] = "stick"; stick_o = e.position; stick = Vector2.ZERO
 			_: hud.tippe(e.position); return
 		if k == "" and not _finger.has(e.index): _finger[e.index] = "blick"
 	else:

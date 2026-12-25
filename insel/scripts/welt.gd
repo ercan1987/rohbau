@@ -37,7 +37,7 @@ func _init() -> void:
 	if PAL.is_empty():
 		for h: String in FARBE: var c := Color(h); PAL.append(Vector3(c.r, c.g, c.b))
 	fest.shader = load("res://shaders/boden.gdshader"); glas.shader = load("res://shaders/glas.gdshader")
-	_block.resize(B * B * 8); _netz.resize(B * B)          # B/2 * B/2 * 4 Brocken
+	_block.resize(B * B * 8); _netz.resize(B * B / 4)      # Brocken sind Säulen aus 2 x 2 x 8 Teilnetzen
 
 func laden(pfad: String) -> bool:
 	var f := FileAccess.open_compressed(pfad, FileAccess.READ, FileAccess.COMPRESSION_ZSTD); if not f: return false
@@ -48,6 +48,98 @@ func laden(pfad: String) -> bool:
 		for i in _netz.size(): if not _netz[i]: _setze(i)
 	else: alles()
 	return S.size() == NN * NY
+## Die unveränderte Startinsel, zum Vergleichen
+static func start() -> Array:
+	var f := FileAccess.open_compressed("res://assets/welt/insel.bin", FileAccess.READ, FileAccess.COMPRESSION_ZSTD); return [f.get_buffer(NN * NY), f.get_buffer(NN * NY)]
+## Abstände im Kasten wieder stimmig machen: benachbarte Zellen unterscheiden sich höchstens um eine Zellenbreite
+func glaette(a: Vector3i, b: Vector3i) -> void:
+	var x0 := maxi(1, a.x); var x1 := mini(N - 2, b.x); var y0 := maxi(1, a.y); var y1 := mini(NY - 2, b.y); var z0 := maxi(1, a.z); var z1 := mini(N - 2, b.z); var K1 := int(K)
+	for r in 2:
+		var g := 1 if r == 0 else -1
+		for y: int in range(y0, y1 + 1) if r == 0 else range(y1, y0 - 1, -1):
+			for z: int in range(z0, z1 + 1) if r == 0 else range(z1, z0 - 1, -1):
+				var i := (x0 if r == 0 else x1) + z * N + y * NN
+				for x in x1 - x0 + 1:
+					var s := S[i]; var p := S[i - g]; var q := S[i - g * N]; var t := S[i - g * NN]
+					if s > 127: S[i] = maxi(128, mini(s, mini(p, mini(q, t)) + K1))
+					else: S[i] = mini(127, maxi(s, maxi(p, maxi(q, t)) - K1))
+					i += g
+## Gebautes aus einer Kugel kopieren (nur gemischte Materialien). null, wenn dort nichts steht
+func kopiere(mitte: Vector3, radius: float, anker: Variant = null) -> Variant:
+	var c := (mitte - O) / V; var r := radius / V; var a := Vector3i(maxi(1, int(c.x - r)), maxi(1, int(c.y - r)), maxi(1, int(c.z - r))); var b := Vector3i(mini(N - 2, ceili(c.x + r)), mini(NY - 2, ceili(c.y + r)), mini(N - 2, ceili(c.z + r)))
+	var P := []; var lo := Vector3i(999, 999, 999); var hi := Vector3i.ZERO; var fest := 0; var zahl := {}
+	for y in range(a.y, b.y + 1):
+		for z in range(a.z, b.z + 1):
+			for x in range(a.x, b.x + 1):
+				var i := x + z * N + y * NN; var s: int = S[i]; var d := Vector3(x, y, z).distance_to(c) - r
+				if d > 1.0: continue
+				var m: int = M[i]; var ist := s < 128 and m >= BETON and m <= REGEN; if s > 127: ist = _gebaut(i - 1) or _gebaut(i + 1) or _gebaut(i - N) or _gebaut(i + N) or _gebaut(i - NN) or _gebaut(i + NN)
+				if not ist: continue
+				s = maxi(s, clampi(int(128 + d * K), 0, 255)); P.append([x, y, z, s, m]); if s < 128: fest += 1; zahl[m] = zahl.get(m, 0) + 1; lo = Vector3i(mini(lo.x, x), mini(lo.y, y), mini(lo.z, z)); hi = Vector3i(maxi(hi.x, x), maxi(hi.y, y), maxi(hi.z, z))
+	if fest < 30: return null
+	var mx := (lo.x + hi.x) / 2; var mz := (lo.z + hi.z) / 2; if anker != null: mx = roundi((anker.x - O.x) / V); mz = roundi((anker.z - O.z) / V)      # Bewohner im Haus: um ihn herum
+	var ha: int = maxi(maxi(hi.x - mx, mx - lo.x), maxi(hi.z - mz, mz - lo.z)) + 2; var g := ha * 2 + 1; var h := hi.y - lo.y + 3; var s2 := PackedByteArray(); s2.resize(g * g * h); s2.fill(255); var m2 := PackedByteArray(); m2.resize(s2.size())
+	for e: Array in P: var x: int = e[0] - mx + ha; var y: int = e[1] - lo.y + 1; var z: int = e[2] - mz + ha; if x >= 0 and z >= 0 and x < g and z < g and y >= 0 and y < h: s2[x + z * g + y * g * g] = e[3]; m2[x + z * g + y * g * g] = e[4]
+	var haupt: int = zahl.keys().reduce(func(o: int, k: int) -> int: return k if zahl[k] > zahl[o] else o, zahl.keys()[0]); return {"g": g, "h": h, "s": s2, "m": m2, "n": zahl, "haupt": haupt}
+## Netz einer Vorlage für die Vorschau, Ursprung in der Mitte unten
+static func vorschau(v: Dictionary) -> ArrayMesh:
+	var u := Welt.new(); u.S.resize(NN * NY); u.S.fill(255); u.M.resize(NN * NY); var g: int = v.g; var h: int = v.h; var L := {}
+	for y in mini(h, NY - 12):
+		for z in g:
+			for x in g:
+				var j := x + z * g + y * g * g; var i := x + 8 + (z + 8) * N + (y + 8) * NN; u.S[i] = v.s[j]; u.M[i] = v.m[j]
+	var o := Vector3(8 + g / 2, 9, 8 + g / 2) * V + O; var ve := PackedVector3Array(); var no := PackedVector3Array(); var ix := PackedInt32Array()
+	for by in (mini(h, NY - 12) + 8) / 8 + 1:
+		for bz in (g + 8) / 8 + 1:
+			for bx in (g + 8) / 8 + 1:
+				var t: Variant = u._teilnetz(bx, by, bz); if t == null: continue
+				var k := ve.size()
+				for p: Vector3 in t[0]: ve.append(p - o)
+				no.append_array(t[1])
+				for q: int in t[4]: ix.append(q + k)
+				for q: int in t[5]: ix.append(q + k)
+	u.free(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = ve; a[Mesh.ARRAY_NORMAL] = no; a[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); if ix.size(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+func _gebaut(i: int) -> bool: return S[i] < 128 and M[i] >= BETON and M[i] <= REGEN
+## Vorlage aufstellen, um Viertel gedreht. tausch: Material -> Material
+func stemple(v: Dictionary, p: Vector3, viertel: int, tausch: Dictionary, probe := false) -> int:
+	var g: int = v.g; var h: int = v.h; var ha := g / 2; var c := Vector3i(((p - O) / V).round()); var y0 := c.y - 1; var s2: PackedByteArray = v.s; var m2: PackedByteArray = v.m; var neu := 0; var a := Vector3i(maxi(1, c.x - ha), maxi(1, y0), maxi(1, c.z - ha)); var b := Vector3i(mini(N - 2, c.x + ha), mini(NY - 3, y0 + h - 1), mini(N - 2, c.z + ha))
+	if b.x < a.x or b.y < a.y or b.z < a.z: return 0
+	if not probe: _merke(maxi(1, a.x - 3), maxi(1, a.y - 12), maxi(1, a.z - 3), mini(N - 2, b.x + 3), mini(NY - 3, b.y + 3), mini(N - 2, b.z + 3))
+	for y in range(a.y, b.y + 1):
+		for z in range(a.z, b.z + 1):
+			for x in range(a.x, b.x + 1):
+				var u := x - c.x; var w := z - c.z
+				match viertel & 3:
+					1: var t := u; u = -w; w = t
+					2: u = -u; w = -w
+					3: var t := u; u = w; w = -t
+				var j := u + ha + (w + ha) * g + (y - y0) * g * g; var s := s2[j]; if s > 254: continue
+				var i := x + z * N + y * NN; if s >= S[i]: continue
+				if s < 128:
+					if S[i] > 127: neu += 1
+					if not probe: M[i] = tausch.get(m2[j], m2[j])
+				if not probe: S[i] = s
+	# Fundament: Wände am Hang nach unten verlängern, bis Boden kommt
+	if not probe:
+		for z in range(a.z, b.z + 1):
+			for x in range(a.x, b.x + 1):
+				var u := x - c.x; var w := z - c.z
+				match viertel & 3:
+					1: var t := u; u = -w; w = t
+					2: u = -u; w = -w
+					3: var t := u; u = w; w = -t
+				var j := u + ha + (w + ha) * g; var tief_y := 1; while tief_y < 6 and tief_y < h and s2[j + tief_y * g * g] > 254: tief_y += 1
+				if tief_y >= mini(6, h): continue
+				var s := 255; var mm := 0
+				for q in range(tief_y, mini(tief_y + 3, h)): if s2[j + q * g * g] < s: s = s2[j + q * g * g]; mm = m2[j + q * g * g]
+				for y in range(y0 + tief_y, maxi(2, a.y - 9), -1):
+					var i := x + z * N + y * NN; if S[i] < 128 and M[i] < BETON or S[i] < 60: break
+					if s < S[i]:
+						if s < 128 and S[i] > 127: neu += 1; M[i] = tausch.get(mm, mm)
+						S[i] = s
+	if not probe: a.y = maxi(1, a.y - 9); glaette(a - Vector3i.ONE * 3, b + Vector3i.ONE * 3); _melde(Vector3i(maxi(1, a.x - 3), maxi(1, a.y - 3), maxi(1, a.z - 3)), Vector3i(mini(N - 2, b.x + 3), mini(NY - 3, b.y + 3), mini(N - 2, b.z + 3)))
+	return neu
 func sichern(pfad: String, netze: bool) -> void:
 	var f := FileAccess.open_compressed(pfad, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD); if not f: return
 	f.store_buffer(S); f.store_buffer(M); f.store_var(_block if netze else null); f.store_var(fern if netze else null)
@@ -212,7 +304,7 @@ func rechne(us: int) -> void:
 	if _schmutz.is_empty(): return
 	var t := Time.get_ticks_usec(); var n := 0
 	for i: int in _schmutz.keys():
-		_block[i] = _teilnetz(i % B, i / (B * B), (i / B) % B); _schmutz.erase(i); _brocken[(i % B) / 2 + ((i / B) % B) / 2 * (B / 2) + i / (2 * B * B) * (B * B / 4)] = true; n += 1
+		_block[i] = _teilnetz(i % B, i / (B * B), (i / B) % B); _schmutz.erase(i); _brocken[(i % B) / 2 + ((i / B) % B) / 2 * (B / 2)] = true; n += 1
 		if Time.get_ticks_usec() - t > us: break
 	ms = lerpf(ms, (Time.get_ticks_usec() - t) / 1000.0 / n, .1)
 	if _schmutz.is_empty():
@@ -221,9 +313,9 @@ func rechne(us: int) -> void:
 func fertig() -> bool: return _schmutz.is_empty()
 
 func _setze(k: int) -> void:
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var gx := PackedInt32Array(); var bx := k % (B / 2) * 2; var bz := k / (B / 2) % (B / 2) * 2; var by := k / (B * B / 4) * 2
-	for j in 8:
-		var b: Variant = _block[bx + (j & 1) + (bz + (j >> 1 & 1)) * B + (by + (j >> 2)) * B * B]
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var gx := PackedInt32Array(); var bx := k % (B / 2) * 2; var bz := k / (B / 2) * 2
+	for j in 32:
+		var b: Variant = _block[bx + (j & 1) + (bz + (j >> 1 & 1)) * B + (j >> 2) * B * B]
 		if b == null: continue
 		var o := v.size(); v.append_array(b[0]); n.append_array(b[1]); c.append_array(b[2]); u.append_array(b[3])
 		if o == 0: ix.append_array(b[4]); gx.append_array(b[5])

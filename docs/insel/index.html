@@ -14,6 +14,11 @@ canvas{display:block;outline:0;width:100%;height:100%}
 #b i{display:block;height:100%;width:0;background:#ffc53d;border-radius:7px}
 #m{min-height:3em;max-width:min(420px,80vw)}
 #s{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#t{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#2b2640bb;touch-action:auto;font:17px/1.4 "Segoe UI",system-ui,sans-serif;color:#2b2640}
+#t .k{background:#fff6ec;border-radius:28px;padding:22px;width:min(400px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;display:grid;gap:10px;box-shadow:0 6px 0 #2b2640}
+#t b{font-size:26px;color:#d94f35}#t p{margin:0}#t .m{min-height:1.4em;color:#1d6f68;font-weight:600}
+#t input,#t textarea,#t button{font:inherit;color:inherit;border-radius:22px;border:2px solid #2b264033;padding:10px 16px;min-height:44px;box-sizing:border-box;background:#fff;-webkit-user-select:text;user-select:text}
+#t button{background:#eadfd6;border:0;font-weight:700;cursor:pointer}#t .g{background:#ffc53d}#t :focus-visible{outline:3px solid #2fa9a0}
 </style></head><body>
 <canvas id="canvas" tabindex="0">Dein Browser unterstützt kein Canvas.</canvas>
 <div id="s"></div>
@@ -32,17 +37,33 @@ const full=force=>{
   once=true;
   Promise.resolve(f.call(d,{navigationUI:'hide'})).then(()=>0).catch(()=>{});
 };
-window.rohbau={full,info:()=>{const c=getComputedStyle(document.getElementById('s')),n=k=>parseFloat(c[k])||0;
-  return {dpr:window.devicePixelRatio||1,coarse,l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop'),b:n('paddingBottom'),tipp:ios&&!app,werte:/[?&]werte/.test(location.search)}}};
+const H=new URLSearchParams(location.hash.slice(1));
+addEventListener('hashchange',()=>location.reload());
+const el=(t,c,p,x)=>{const e=document.createElement(t); if(c) e.className=c; if(x) e.textContent=x; p.append(e); return e};
+// Teilen läuft über echte Webknöpfe, weil Handys Teilen und Kopieren nur nach einem echten Tipp erlauben
+const teile=d=>{
+  const alt=document.getElementById('t'); if(alt) alt.remove();
+  const t=el('div','',document.body); t.id='t'; const k=el('div','k',t); el('b','',k,'Insel teilen'); el('p','',k,'Der Link enthält deine ganze Insel. Wer ihn öffnet, kann sie besuchen. Deine Insel ändert sich dadurch nicht.');
+  const n=el('input','',k); n.maxLength=20; n.placeholder='Dein Name (wenn du magst)'; n.setAttribute('aria-label','Dein Name'); try{n.value=localStorage.getItem('rohbau-name')||''}catch(e){}
+  const url=()=>{const s=n.value.trim(); try{localStorage.setItem('rohbau-name',s)}catch(e){} return location.origin+location.pathname+'#i='+d+(s?'&n='+encodeURIComponent(s):'')};
+  const m=el('p','m',k,d.length>12000?'Deine Insel ist riesig. Manche Apps kürzen so lange Links.':'');
+  const z=()=>{t.remove();document.getElementById('canvas').focus()};
+  if(navigator.share) el('button','g',k,'Senden').onclick=()=>navigator.share({title:'Rohbau',text:'Besuch meine Insel!',url:url()}).then(z,e=>{if(e.name!=='AbortError') m.textContent='Senden ging nicht. Kopier den Link.'});
+  el('button',navigator.share?'':'g',k,'Link kopieren').onclick=async()=>{const u=url(); try{await navigator.clipboard.writeText(u); m.textContent='Kopiert! Jetzt irgendwo einfügen.'}catch(e){const f=el('textarea','',k); f.value=u; f.focus(); f.select(); m.textContent='Bitte den markierten Text kopieren.'}};
+  el('button','',k,'Schließen').onclick=z;
+};
+const heim=()=>{history.replaceState(null,'',location.pathname+location.search);location.reload()};
+window.rohbau={full,teile,heim,info:()=>{const c=getComputedStyle(document.getElementById('s')),n=k=>parseFloat(c[k])||0;
+  return {dpr:window.devicePixelRatio||1,coarse,l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop'),b:n('paddingBottom'),tipp:ios&&!app,insel:(H.get('i')||''),name:(H.get('n')||'').slice(0,20),werte:/[?&]werte/.test(location.search)}}};
 if(coarse) document.addEventListener('touchend',()=>full(false),{capture:true,passive:true});
 for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.preventDefault());
 }
 </script>
-<script src="index.js?v=2828dc45aa"></script>
+<script src="index.js?v=6e6ae61d93"></script>
 <script>
 {
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4653464,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
-cfg.mainPack='index.pck?v=2828dc45aa'; cfg.fileSizes[cfg.mainPack]=cfg.fileSizes['index.pck'];
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4708468,"index.wasm":20953363},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
+cfg.mainPack='index.pck?v=6e6ae61d93'; cfg.fileSizes[cfg.mainPack]=cfg.fileSizes['index.pck'];
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e&&e.message||e)};
 const start=()=>{
@@ -54,10 +75,10 @@ const start=()=>{
 };
 (async()=>{
   // Speicher auf dem Gerät: passt die Engine-Fassung nicht mehr, wird er vorher geleert
-  const n=navigator.serviceWorker, sw='sw.js?w=2d0edd56ae';
+  const n=navigator.serviceWorker, sw='sw.js?w=ed0d785014';
   if(n&&location.protocol==='https:'||n&&location.hostname==='127.0.0.1') try{
     if(n.controller&&!n.controller.scriptURL.endsWith(sw)) for(const k of await caches.keys()) if(k.startsWith('rohbau-insel-')) await caches.delete(k);
-    n.register(sw).then(()=>n.ready).then(()=>setTimeout(()=>{ if(n.controller) for(const u of ['index.wasm','index.js?v=2828dc45aa','index.pck?v=2828dc45aa']) fetch(u).then(r=>r.arrayBuffer()).catch(()=>0) },9000)).catch(()=>0);
+    n.register(sw).then(()=>n.ready).then(()=>setTimeout(()=>{ if(n.controller) for(const u of ['index.wasm','index.js?v=6e6ae61d93','index.pck?v=6e6ae61d93']) fetch(u).then(r=>r.arrayBuffer()).catch(()=>0) },9000)).catch(()=>0);
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>0);
   }catch(e){}
   start();

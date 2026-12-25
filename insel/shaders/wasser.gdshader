@@ -12,7 +12,7 @@ void fragment() {
 	float w = sin(wp.x * 0.9 + TIME * 0.8 + sin(wp.z * 0.7)) * sin(wp.z * 1.1 - TIME * 0.6 + sin(wp.x * 0.5));
 	vec3 c = mix(vec3(0.42, 0.86, 0.82), vec3(0.13, 0.56, 0.70), smoothstep(0.05, 0.8, t));
 	c += smoothstep(0.86, 0.95, w) * 0.10;
-	float s = smoothstep(0.10, 0.03, abs(t - 0.10 - 0.05 * sin(TIME * 0.9 + wp.x * 0.4 + wp.z * 0.3))) + smoothstep(0.05, 0.0, t);
+	float s = smoothstep(0.10, 0.03, abs(t - 0.10 - 0.05 * sin(TIME * 0.9 + wp.x * 0.4 + wp.z * 0.3))) + smoothstep(0.03, 0.0, t) * 0.55;
 	c = mix(c, vec3(1.0, 0.98, 0.94), clamp(s, 0.0, 1.0) * 0.75);
 	c = mix(c, c * vec3(0.30, 0.36, 0.62), nacht);
 	float d = smoothstep(35.0, 190.0, length(wp - CAMERA_POSITION_WORLD));

@@ -11,6 +11,9 @@ var hat_haus := false
 var satz := ""                    # Sprechblase
 var satz_t := 0.0
 var stups := Vector3.ZERO          # vom Mischer weggeschubst
+var tut := {}                     # schaut sich gerade etwas an oder sitzt (Auftraege._leben)
+var huepft := false               # Trampolin
+var platz := {}                   # Möbelstück, auf dem jemand sitzt oder liegt
 var wunsch := {}                  # {m: Material, n: Menge, text}
 var _t := randf() * 9
 var _leib := MeshInstance3D.new()
@@ -37,12 +40,24 @@ func _init(farbe: String, hut: String, gross: float, mat: Material) -> void:
 	for o: MeshInstance3D in [_leib, _fuss[0], _fuss[1], _arm[0], _arm[1]]: o.material_override = mat; o.visibility_range_end = 90 if o == _leib else 26; add_child(o)
 	scale = Vector3.ONE * gross
 func gehe(p: Array) -> void: weg = p
+func sag(s: String) -> void: satz = s; satz_t = 3.6; redet = 1.6
+func nimm_platz(m: Dictionary) -> void:
+	platz = m; weg = []; var lang: bool = m.art == "bett"; position = m.p + Basis(Vector3.UP, m.d) * (Vector3(0, .5, .5) if lang else Vector3(0, .34 if m.art == "hocker" else .02, 0)); rotation = (Basis(Vector3.UP, m.d) * Basis(Vector3.RIGHT, -PI / 2)).get_euler() if lang else Vector3(0, m.d, 0)
+func steh_auf() -> void:
+	huepft = false; if platz.is_empty(): return
+	position += Basis(Vector3.UP, platz.d) * Vector3(1.0, .1, 0); rotation = Vector3(0, rotation.y, 0); platz = {}
 func schritt(dt: float, w: Welt, du: Vector3) -> void:
 	satz_t -= dt
 	if stups.length() > .1:
 		if w.abstand(position + stups * dt * 3 + Vector3(0, .9, 0)) > .3: position += stups * dt
 		stups = stups.lerp(Vector3.ZERO, minf(1, dt * 3))
+		if stups.length() <= .1 and tut.is_empty() and weg.is_empty(): weg = [heim]      # wieder an den alten Platz
 	if position.distance_squared_to(du) > 3600 and weg.is_empty(): return      # weit weg: Rechenzeit sparen
+	if platz:
+		_t += dt; redet = maxf(0, redet - dt); var lang: bool = platz.art == "bett"; _leib.position.y = 0; _leib.rotation.z = 0; _leib.scale = Vector3(1, 1 + sin(_t * 1.8) * .03, 1)
+		for i in 2: _fuss[i].position.y = 0.0 if lang else .06; _fuss[i].position.z = .05 if lang else .34 + sin(_t * 2 + i * 2) * .05; _arm[i].position.y = .68; _arm[i].rotation = Vector3(0, 0, (-1.0 if i == 0 else 1.0) * .3)
+		if lang and satz_t < -5: satz = "Zzz ..."; satz_t = 2.5
+		return
 	_t += dt; jubel = maxf(0, jubel - dt); redet = maxf(0, redet - dt); var geht := false
 	if weg.is_empty() and not bleibt and randf() < dt * .25: weg = [heim + Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))]
 	if weg.size() and jubel <= 0:
@@ -66,7 +81,12 @@ func schritt(dt: float, w: Welt, du: Vector3) -> void:
 	else:
 		var h: Variant = w.strahl(position + Vector3(0, .9, 0), Vector3.DOWN, 6.0); var b: float = h.y if h != null else position.y - .5
 		if position.y > b + .05: _y -= 16 * dt; position.y = maxf(b, position.y + _y * dt)
-		else: _y = 0; position.y = lerpf(position.y, b, minf(1, dt * 14))
+		else:
+			_y = 0; position.y = lerpf(position.y, b, minf(1, dt * 14))
+			if h != null and tut:
+				var st := w.stoff(Vector3(position.x, b - .1, position.z)); var n := w.normale(Vector3(position.x, b, position.z)) if st == Welt.SEIFE else Vector3.UP
+				if huepft and st == Welt.GUMMI: _y = randf_range(5.0, 7.5); position.y = b + .07; jubel = .8; rotation.y += randf_range(-1, 1)
+				elif st == Welt.SEIFE and n.y < .97 and w.abstand(position + Vector3(n.x, .9, n.z)) > .3: position += Vector3(n.x, 0, n.z) * dt * 9; jubel = .3
 	var hu := absf(sin(_t * 8)) * .35 if jubel > 0 else absf(sin(_t * 9)) * .06 if geht else 0.0; _leib.position.y = hu; _leib.rotation.z = sin(_t * 9) * .09 if geht else 0.0; _leib.scale = Vector3(1 - sin(_t * 2.3) * .012, 1 + sin(_t * 2.3) * .02 + (sin(_t * 17) * .025 if redet > 0 else 0.0), 1)
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; _fuss[i].position.y = hu + (maxf(0, sin(_t * 9 + i * PI)) * .1 if geht else 0.0); _fuss[i].position.z = cos(_t * 9 + i * PI) * .12 if geht else 0.0; _arm[i].position.y = .68 + hu

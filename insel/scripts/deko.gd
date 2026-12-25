@@ -27,6 +27,9 @@ var _z := 0
 static var netz := {}
 const ZFARBE := {"pilz": "7ef0c8", "saft": "ff5f8f", "glut": "ff7a2a", "honig": "ffb52e", "watte": "fdf6ff"}
 const MISCHER := Vector2(1.5, 9.5)
+const SCHLUESSEL := Vector2(4.4, 11.2)      # verbuddelt neben dem Mischer
+var blasen: Array = []            # schwebende Beerenblasen zum Platzfahren {n, p, weg}
+var geplatzt := 0
 const INSELN := [Vector2(0, 0), Vector2(-33, -27), Vector2(32, 28), Vector2(35, -33), Vector2(20, -16)]
 
 func _n(k: Bau, m: Material, schatten := true) -> MeshInstance3D: var o := MeshInstance3D.new(); o.mesh = k.mesh(); o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if schatten else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return o
@@ -46,13 +49,35 @@ func bau(welt: Welt) -> void:
 	var k := Bau.new(); k.cyl(Vector3.ZERO, .05, 1.7, Color("e8e2d8"), 8); k.lathe(Vector3(0, 1.3, .1), [[0, 0], [.35, .06], [.55, .2]], Color("ff7a5c"), 16, Basis(Vector3.RIGHT, 1.0)); k.ball(Vector3(0, 1.75, 0), Vector3.ONE * .1, Bau.lampe("ff5f5f"), 8); k.cyl(Vector3.ZERO, .3, .15, Color("6b6478"), 12)
 	antenne.mesh = k.mesh(); antenne.material_override = mat; antenne.position = Vector3(-15.5, w.boden(-15.5, 11.4), 11.4); add_child(antenne)
 	k = Bau.new(); var g := Bau.lampe("ffd34d"); k.lathe(Vector3(0, .38, 0), [[.1, -.05], [.2, -.05], [.24, 0], [.2, .05], [.1, .05]], g, 18, Basis(Vector3.RIGHT, PI / 2)); k.cyl(Vector3(0, -.3, 0), .05, .5, g, 9); k.box(Vector3(.12, -.22, 0), Vector3(.2, .08, .07), g, .02); k.box(Vector3(.1, -.06, 0), Vector3(.15, .08, .07), g, .02)
-	schluessel.mesh = k.mesh(); schluessel.material_override = mat; schluessel.visible = false; var sh: Variant = w.strahl(Vector3(-7.2, 8, -8.2), Vector3.DOWN, 5.0); schluessel.position = (sh as Vector3) + Vector3(0, .9, 0) if sh != null else Vector3(-7.2, 7, -8.2); add_child(schluessel)
+	schluessel.mesh = k.mesh(); schluessel.material_override = mat; schluessel.visible = false; schluessel.position = Vector3(SCHLUESSEL.x, w.boden(SCHLUESSEL.x, SCHLUESSEL.y) - .75, SCHLUESSEL.y); add_child(schluessel); _blasen()
 	# Regenbogen über dem Archipel
 	var v := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array(); var F := [Color("ff6a6a"), Color("ffb04d"), Color("ffe36b"), Color("7fd87a"), Color("6bb8f5"), Color("a98af0")]
 	for j in 6: for i in 41: var a := PI * i / 40; for s in 2: var R := 27.0 - (j + s) * .8; v.append(Vector3(cos(a) * R, sin(a) * R, 0)); c.append(Color(F[j], .62 * smoothstep(0, .25, sin(a) + .08)))
 	for j in 6: for i in 40: var o := j * 82 + i * 2; ix.append_array([o, o + 1, o + 2, o + 1, o + 3, o + 2])
 	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = v; A[Mesh.ARRAY_COLOR] = c; A[Mesh.ARRAY_INDEX] = ix; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; bm.vertex_color_use_as_albedo = true; bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bogen.mesh = am; bogen.material_override = bm; bogen.position = Vector3(17, 5, -20); bogen.rotation.y = .72; bogen.visible = false; bogen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(bogen)
+
+# ---------- Beerenblasen ----------
+func _blasen() -> void:
+	var k := Bau.new(); k.ball(Vector3.ZERO, Vector3.ONE * .95, Color("ff7fa8"), 16); k.ball(Vector3(-.34, .42, .62), Vector3(.22, .16, .1), Color("fff0f5"), 8, Basis(Vector3.RIGHT, -.5)); for i in 6: k.ball(Vector3(cos(i * 1.05) * .9, sin(i * 2.1) * .3, sin(i * 1.05) * .9), Vector3.ONE * .2, Color("ff5f8f"), 7)
+	var m := k.mesh(); var P: Array[Vector3] = []
+	for i in 240:      # gut verteilt, nur auf flachem Boden
+		if P.size() >= 7: break
+		var a := i * 2.4 + .9; var d := 8.0 + fmod(i * 1.7, 7.5); var q := Vector2(2 + cos(a) * d, 1 + sin(a) * d); var y := w.boden(q.x, q.y)
+		if y < 5.5 or y > 8.2 or w.normale(Vector3(q.x, y, q.y)).y < .88 or q.distance_to(MISCHER) < 5 or P.any(func(o: Vector3) -> bool: return Vector2(o.x, o.z).distance_to(q) < 6.5): continue
+		P.append(Vector3(q.x, y + 1.35, q.y))
+	for p in P: var o := MeshInstance3D.new(); o.mesh = m; o.material_override = mat; o.position = p; o.visible = false; o.visibility_range_end = 80; add_child(o); blasen.append({"n": o, "p": p, "weg": 0.0})
+## Liefert die Orte der Blasen, die gerade geplatzt sind
+func blasen_schritt(dt: float, t: float, an: bool, wo: Vector3, weit: float) -> Array[Vector3]:
+	var L: Array[Vector3] = []
+	for i in blasen.size():
+		var b: Dictionary = blasen[i]; var n: MeshInstance3D = b.n
+		if b.weg > 0: b.weg -= dt
+		n.visible = an and b.weg <= 0
+		if not n.visible: continue
+		n.position = b.p + Vector3(0, sin(t * 1.6 + i) * .18, 0); n.scale = Vector3(1 + sin(t * 3 + i) * .04, 1 - sin(t * 3 + i) * .04, 1); n.rotation.y = t * .4
+		if n.position.distance_to(wo) < weit: b.weg = 40.0; geplatzt += 1; n.visible = false; L.append(n.position)
+	return L
 
 # ---------- Pflanzen ----------
 func _pflanzennetze() -> void:

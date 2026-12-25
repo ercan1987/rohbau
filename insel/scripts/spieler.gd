@@ -26,6 +26,9 @@ var wand := 0                     # Stoff der Wand, die ich berühre
 var sprung_ab := 0.0
 var hoehe := 0.0                  # höchster Punkt seit dem Absprung
 var rutsch := 0.0
+var spur := {}                    # wann zuletzt gefedert, geschwebt, geklettert
+var zeit := 0.0
+var links := 1.0                  # -1: Pistole in der linken Hand
 const R := .36
 func bau(welt: Welt, mat: Material) -> void:
 	w = welt; add_child(cam); cam.fov = 72; cam.near = .06; cam.far = 400; cam.position.y = 1.5
@@ -40,6 +43,7 @@ func blick() -> Vector3: return -cam.global_basis.z
 func auge() -> Vector3: return cam.global_position
 func schaue(d: Vector2) -> void: dreh = wrapf(dreh - d.x, -PI, PI); neig = clampf(neig - d.y, -1.5, 1.45)
 func schritt(dt: float) -> void:
+	zeit += dt
 	if faehrt: _mitfahren(dt); return
 	schwebe = maxf(0, schwebe - dt)
 	schwimmt = position.y < Welt.WASSER - .75; var r := Basis(Vector3.UP, dreh); var wo := r * Vector3(will.x, 0, -will.y); if wo.length() > 1: wo = wo.normalized()
@@ -64,7 +68,7 @@ func schritt(dt: float) -> void:
 	# Schritte
 	var g := Vector2(v.x, v.z).length(); if steht and g > 1 and not glatt: _s += g * dt; if _s > 2.1: _s = 0; Sfx.play("schritt", -14, .8 if stoff == Welt.SAND else 1.1)
 	_wipp = lerpf(_wipp, g if steht else 0.0, minf(1, dt * 8)); var t := _s / 2.1 * TAU; ruck = maxf(0, ruck - dt * 3); _seh = lerpf(_seh, 1.5, minf(1, dt * 10))
-	cam.position.y = _seh + sin(t) * .035 * minf(1, _wipp / 5) - ruck * .16; cam.rotation = Vector3(neig, 0, -will.x * .012); rotation.y = dreh; geraet.position = Vector3((.34 if cam.fov < 80 else .24) + cos(t * .5) * .012 * _wipp / 5, -.3 + sin(t) * .01 * _wipp / 5 - ruck * .03, -.6 + ruck * .05)
+	cam.position.y = _seh + sin(t) * .035 * minf(1, _wipp / 5) - ruck * .16; cam.rotation = Vector3(neig, 0, -will.x * .012); rotation.y = dreh; geraet.position = Vector3(links * (.34 if cam.fov < 80 else .24) + cos(t * .5) * .012 * _wipp / 5, -.3 + sin(t) * .01 * _wipp / 5 - ruck * .03, -.6 + ruck * .05)
 ## Drei Kugeln vom Fuß bis zum Kopf aus dem Material schieben
 func _loese() -> void:
 	for h: float in [R, .95, 1.45]:
@@ -74,15 +78,15 @@ func _loese() -> void:
 		if d < -.5: position.y += .3; v.y = maxf(v.y, 0); continue
 		if n.y > .55 and h < 1.2:
 			var alt := position.y; position.y += minf(.5, (R - d) / n.y); stoff = w.stoff(p - n * (d + .15)); steht = true; _seh = clampf(_seh - (position.y - alt), 1.1, 1.5)
-			if stoff == Welt.GUMMI and v.y < -2.0: v.y = minf(15.5, -v.y * .72 + 5.4); steht = false; ruck = .7; Sfx.play("boing", -4, clampf(1.5 - v.y * .05, .6, 1.4)); return
-			if stoff == Welt.WOLKE: schwebe = 3.2; if v.y < 1: v.y = 6.5; steht = false; Sfx.play("boing", -12, 1.7); return
+			if stoff == Welt.GUMMI and v.y < -2.0: spur["Gummi"] = zeit; v.y = minf(15.5, -v.y * .72 + 5.4); steht = false; ruck = .7; Sfx.play("boing", -4, clampf(1.5 - v.y * .05, .6, 1.4)); return
+			if stoff == Welt.WOLKE: spur["Wolke"] = zeit; schwebe = 3.2; if v.y < 1: v.y = 6.5; steht = false; Sfx.play("boing", -12, 1.7); return
 			if stoff == Welt.SEIFE: v = v.slide(n) if v.dot(n) < 0 else v
 			else: v.y = maxf(v.y, -.5 if v.y > -1 else 0)
 		else: position += n * (R - d); wand = maxi(wand, 0) if h > 1.2 else w.stoff(p - n * (d + .15)); var k := v.dot(n); if k < 0: v -= n * k
 
 func _honig() -> void:
-	if wand == Welt.HONIG and will.y > .2: v.y = maxf(v.y, 4.4); _luft = .12
+	if wand == Welt.HONIG and will.y > .2: v.y = maxf(v.y, 4.4); _luft = .12; spur["Honig"] = zeit
 	wand = 0
 func _mitfahren(dt: float) -> void:
 	var alt := faehrt.gier; faehrt.schritt(dt, will.y, will.x); dreh = wrapf(dreh + (faehrt.gier - alt), -PI, PI); position = position.lerp(faehrt.sitz(), minf(1, dt * 22)); v = Vector3.ZERO; steht = false; schwimmt = false; ruck = maxf(faehrt.rumms * .5, ruck - dt * 3); hoehe = position.y; sprung_ab = position.y
-	rotation.y = dreh; cam.position.y = 1.5 + sin(Time.get_ticks_msec() * .03) * .006 * minf(1, absf(faehrt.tempo) * .3) - ruck * .12; cam.rotation = Vector3(neig, 0, clampf(-will.x * faehrt.tempo * .004, -.08, .08)); geraet.position = Vector3((.34 if cam.fov < 80 else .24), -.3 - ruck * .03, -.6 + ruck * .05)
+	rotation.y = dreh; cam.position.y = 1.5 + sin(Time.get_ticks_msec() * .03) * .006 * minf(1, absf(faehrt.tempo) * .3) - ruck * .12; cam.rotation = Vector3(neig, 0, clampf(-will.x * faehrt.tempo * .004, -.08, .08)); geraet.position = Vector3(links * (.34 if cam.fov < 80 else .24), -.3 - ruck * .03, -.6 + ruck * .05)

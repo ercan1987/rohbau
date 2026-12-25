@@ -7,19 +7,23 @@ Zuletzt: 25.12.2026. **Aktuelle Richtung: „Die runde Insel“ (Ordner `insel/`
 - Bruchbude und Hochhaus waren ihm „ein komplett anderes Game“. Nicht wieder abdriften
 - Klare Führung und Ziel, lebendig, am Handy flüssig, darf sich nicht wie Arbeit anfühlen
 
-## Die runde Insel (ausgebaut am 25.12.2026)
-- Kern: Saugen, Mischen (8 Zutaten, 12 Entdeckungen), Formen (Strang, Kuppel, Wand, Brücke, Möbel, Turm mit Wendelrampe, Röhre, die auch Tunnel bohrt). Alles verschmilzt. Rückgängig-Knopf für die letzten 12 Bauten
-- Welt: fünf Inseln (Heimat, Oles Insel, Vulkan, Pilzinsel, schwebende Wolkeninsel), Tag und Nacht, Wolkenschafe, Vögel, Fische, acht Bewohner mit Sprüchen
-- Fahrzeuge: Betonmischer (Schlüssel liegt in der Höhle, fährt, springt, schwimmt) und Oles Kahn
-- Materialien mit Eigenschaften: Gummi federt, Seife rutscht, Leuchtbeton leuchtet, Honig zum Klettern, Wolkenwatte lässt schweben, Turbo macht schnell, Keramik hält Lava, Regenbogen, Glas
-- Geschichte mit 19 Aufträgen (`auftraege.gd`) bis zum großen Fest, danach frei bauen. 10 Erfolge im Stern-Buch, dort auch Grafik, Blick und Musik
-- Spielstand: speichert nur Änderungen (etwa 13 KB). Alte Spielstände vom 24.12. werden übernommen (`_uebernimm`)
-- Tempo: Rechenzeit je Bild halbiert (0,44 auf 0,22 ms nativ), ferne Inseln als vorberechnete einfachere Netze in `assets/welt/insel.bin`, automatische Sparstufe. Ab dem zweiten Start lädt alles vom Gerät, auch offline (`web/fest/sw.js`, Dateien mit `?v=` je Fassung)
-- Technik: Abstandsfeld 256x64x256 mit weichem Netz direkt in GDScript, ein Teilnetz etwa 0,45 ms nativ. Keine Physik-Engine, Kollision gegen das Feld. Wände brauchen mindestens 0,37 m halbe Dicke, sonst entstehen Löcher
+## Die runde Insel (Stand 25.12.2026, zweiter Ausbau)
+Ercan hat am 25.12. zugestimmt: erste 5 Minuten, kleinere Engine, Teilen per Link, Handy-Feinschliff, alles nacheinander. Ist umgesetzt.
+- Kern: Saugen, Mischen (8 Zutaten, 12 Entdeckungen), Formen (Strang, Kuppel, Wand, Brücke, Möbel, Turm, Röhre, Vorlage). Alles verschmilzt. Rückgängig für die letzten 12 Bauten
+- **Anfang**: saugen, sprühen, Schlüssel aus dem Boden saugen, mit dem Mischer fünf Beerenblasen platt fahren, Gummi mischen und hüpfen. Erst danach Beton und das erste Haus. Reihenfolge steht in `ORDNUNG` in `auftraege.gd`, die Nummern der Aufträge bleiben fest (alte Spielstände)
+- **Mehrere Wege** zu Ole, Antenne und Nuri (Brücke, Mischer, Kahn, Gummi, Honig, Wolke), die Bewohner kommentieren den Weg
+- **Bewohner reagieren** (`_leben` in `auftraege.gd`): schauen sich Bauten an, hüpfen auf Gummi, rutschen auf Seife, sitzen und schlafen auf Möbeln, gehen wieder heim
+- **Vorlagen**: Gebautes in einer Kugel kopieren und aus beliebigem Material neu hinstellen, mit Fundament am Hang (`kopiere`, `stemple` in `welt.gd`). Bis zu 8 werden gespeichert
+- **Insel teilen** (Stern-Buch, Optionen): die ganze Insel steckt im Link hinter `#i=`, kein Server, keine Datenbank. Normale Insel etwa 3.500 Zeichen, komplett durchgespielt etwa 6.300 (`teilen.gd`, lernender Bereichskodierer). Besuch speichert nie über den eigenen Stand. **Achtung: Wird `insel.bin` neu geformt, passen alte Links nicht mehr** (Kennung im Link, Meldung im Spiel). Kurze Links gingen nur mit Datenbank, dafür bräuchte es Ercans Freigabe
+- Welt: fünf Inseln, Tag und Nacht, Schafe, Vögel, Fische, acht Bewohner. Fahrzeuge: Betonmischer und Oles Kahn. 19 Aufträge bis zum Fest, 12 Erfolge
+- Handy: Vibration, große Knöpfe, Linkshänder (alles in den Optionen)
+- **Schlanke Engine**: eigene Godot-Vorlage ohne ungenutzte Teile, 5,2 statt 9,6 MB Download und etwa 10 % schneller beim Formen. Gebaut über GitHub Actions im Zweig `engine`, Ergebnis in `engine-fertig-tempo`. `web/bauen.sh` holt sie und bricht ab, wenn das Spiel eine fehlende Klasse benutzt (`web/engine/pruefe.py`). Dann im Zweig `engine` `profil.py` neu laufen lassen und pushen, dauert grob eine Stunde. Veraltete Funktionen fehlen darin (zum Beispiel `Image.create`, stattdessen `create_empty`)
+- Tempo: Zeichenaufrufe am Handy halbiert (Start 261 auf 131, Pilzinsel 401 auf 222): Anzeige zeichnet Kreise und Kästen aus einer Textur und sortiert Texte, Boden in Säulen. Rechenzeit je Bild etwa 0,22 ms nativ. Ab dem zweiten Start lädt alles vom Gerät, auch offline (`web/fest/sw.js`)
+- Technik: Abstandsfeld 256x64x256 mit weichem Netz direkt in GDScript. Keine Physik-Engine. Wände brauchen mindestens 0,37 m halbe Dicke, sonst entstehen Löcher. `tools/backen.gd` rechnet nur die Fernmodelle neu
 - Achtung in GDScript: `if a: x; if b: y` in einer Zeile, danach `else:` hängt am inneren `if`
-- Geprüft: ganze Geschichte automatisch in drei Bedienarten, Spielstand, Knopf-Überdeckung auf fünf Bildschirmgrößen (`tests/lauf.sh knoepfe`), Chrome mit Handy-Simulation samt Offline-Start
-- Nicht geprüft: echtes Handy, iPhone, Musik mit dem Ohr, ob es Menschen Spaß macht
-- Nächste Ideen: Insel mit Freunden teilen (Spielstand als Link), eigene Formen speichern, selbst gebaute Fahrzeuge, Wetter
+- Tests: siehe `insel/README.md`. Ganze Geschichte in drei Bedienarten, Spielstand samt Besuch und kaputtem Link, Bewohner, Vorlagen, Knöpfe auf sechs Bildschirmgrößen, Chrome mit Handy-Simulation
+- Nicht geprüft: echtes Handy, iPhone, Musik mit dem Ohr, ob es Menschen Spaß macht. Service Worker läuft im Browserfenster der Claude-App nicht (liegt an dem Fenster)
+- Nächste Ideen: selbst gebaute Fahrzeuge, Wetter, Rennen auf selbst gebauten Strecken, Besucher können Grüße hinterlassen (bräuchte Datenbank)
 
 ## Das Hochhaus (früherer Versuch, bleibt spielbar)
 - Anlass: Ercan will, dass Rohbau ein Aufbauspiel bleibt, aber keine Minecraft-Kopie ist. Deshalb keine Würfel, kein Abbauen, keine Egosicht
