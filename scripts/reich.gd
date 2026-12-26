@@ -42,7 +42,7 @@ func ertrag() -> int:
 	for k: Vector3i in betriebe: n += int(betriebe[k].ertrag)
 	return n if betriebe_pause <= 0 else 0
 func miete() -> int:
-	var n := 0
+	var n := game.krieg.ertrag()
 	for v: String in viertel: n += 60 if v == "kiez" else int(Gangs.WER[v].miete)
 	return n
 
@@ -118,6 +118,8 @@ func _fahne(v: String) -> void:
 	if fahnen.has(v): fahnen[v].queue_free()
 	var t := c.to_html(false); var n := Toon.node([["b", Vector3(.95, 0, 0), Vector3(1.7, 1.1, .05), t, Vector3.ZERO, false], ["b", Vector3(.95, -.1, 0), Vector3(.7, .26, .07), "17212c"], ["b", Vector3(.65, .14, 0), Vector3(.12, .26, .07), "17212c"], ["b", Vector3(.95, .14, 0), Vector3(.12, .3, .07), "17212c"], ["b", Vector3(1.25, .14, 0), Vector3(.12, .26, .07), "17212c"]], Toon.mat(), self, Vector3(m) + Vector3(.5, h, .5)); n.visibility_range_end = 260; n.scale = Vector3.ONE * 1.3; fahnen[v] = n
 func erobern(v: String) -> void:
+	for k: Vector2i in game.krieg.grund.keys(): if Karte.viertel(k) == v: game.krieg.grund.erase(k)
+	for k: Vector2i in game.krieg.tuerme: if game.krieg.tuerme[k].v == v: game.krieg.tuerme[k].leer = true
 	viertel[v] = true; Sfx.play("fanfare")
 	if v != "kiez":
 		_fahne(v); game.fx.confetti(Vector3(game.gangs.mast(v)) + Vector3(0, 3, 0)); ruhm(400 if v != "bank" else 5000, "")
@@ -128,7 +130,7 @@ func spruehen(z: Vector3i, n: Vector3i) -> void:
 	Sfx.play("spray"); var k := Vector2i(z.x >> 5, z.z >> 5); var neu := not tags.any(func(t: Array) -> bool: return Vector2i(t[0].x >> 5, t[0].z >> 5) == k)
 	tags.append([z, n]); _tag(z, n)
 	if tags.size() > 60: tags.pop_front()
-	Bus.quest_event.emit("tag", 1); ruhm(30 if neu else 6, "Dein Zeichen in %s" % Karte.VIERTEL.get(Karte.viertel(k), "der Stadt")); if neu: game.police.crime("Schmiererei", 1, 10)
+	Bus.quest_event.emit("tag", 1); game.krieg.gesprueht(k); ruhm(30 if neu else 6, "Dein Zeichen in %s" % Karte.VIERTEL.get(Karte.viertel(k), "der Stadt")); if neu: game.police.crime("Schmiererei", 1, 10)
 func _tag(z: Vector3i, n: Vector3i) -> void:
 	if _tagm.is_empty(): var m := StandardMaterial3D.new(); m.albedo_color = Color("ff2f92"); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; var t := TextMesh.new(); t.font = UI.bold; t.text = "LH"; t.font_size = 60; t.pixel_size = .02; t.depth = .01; _tagm = {"m": m, "t": t}
 	var q := MeshInstance3D.new(); q.mesh = _tagm.t; q.material_override = _tagm.m; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.visibility_range_end = 70; q.position = Vector3(z) + Vector3.ONE * .5 + Vector3(n) * .515; add_child(q); q.look_at(q.position - Vector3(n)); q.rotate_object_local(Vector3.FORWARD, randf_range(-.2, .2)); q.set_meta("tag", z)

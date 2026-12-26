@@ -32,8 +32,9 @@ func _draw() -> void:
 ## Viertel einfärben: Gelb gehört dir, sonst die Farbe der Gang
 func viertel(k: CanvasItem, a: float) -> void:
 	for y in range(-6, 6): for x in range(-6, 6):
-		var v := Karte.viertel(Vector2i(x, y)); if v == "": continue
-		k.draw_rect(Rect2(x * 32, y * 32, 32, 32), Color(UI.YELLOW if game.reich.meins(v) else Karte.FARBE[v], a))
+		var q := Vector2i(x, y); if Karte.viertel(q) == "": continue
+		k.draw_rect(Rect2(x * 32, y * 32, 32, 32), Color(game.krieg.farbe(q), a))
+		if game.krieg.tuerme.has(q) and not game.krieg.tuerme[q].leer: k.draw_circle(Vector2(x * 32 + 16, y * 32 + 16), 4, Color(Gangs.WER[game.krieg.tuerme[q].v].farbe))
 func punkte(k: CanvasItem, tf: Transform2D, g: float) -> void:
 	for b: Vector3i in game.reich.betriebe: _dot(k, tf, Vector3(b), 4 * g, Color("8fe0a4"))
 	for v: Vehicle in game.traffic.cars():

@@ -166,6 +166,12 @@ func _reich() -> void:
 	for k: String in Karte.VIERTEL:
 		var c := _card(Color("2d3b26") if r.meins(k) else Color("1d2732")); var chef := "" if k == "kiez" else str(Gangs.WER[k].boss)
 		c.add_child(UI.label(Karte.VIERTEL[k], 19, UI.YELLOW if r.meins(k) else UI.PAPER, UI.bold)); c.add_child(_para("Gehört dir: %d $ pro Minute" % (60 if k == "kiez" else Gangs.WER[k].miete) if r.meins(k) else "Beschütze deinen ersten Laden, dann gehört es dir" if k == "kiez" else "%s ist weg. Hiss deine Fahne auf dem Dach!" % chef if game.gangs.frei.has(k) else "Hier regiert %s. Räum das Hauptquartier und hiss deine Fahne" % chef, 14, Color("cfd9e2")))
+		if k == "kiez" or r.meins(k): continue
+		var w := game.krieg; var b: float = w.bezug[k]; _balken(c, "Verhältnis: %s" % ("Verbündet" if w.verbuendet(k) else "Freundlich" if b > 40 else "Gereizt" if b < -40 else "Misstrauisch" if b < 0 else "Neutral"), (b + 100) / 200, Color("3f8f56") if b > 20 else Color("b03a2a") if b < -20 else Color("8b949c"))
+		var bu := HBoxContainer.new(); c.add_child(bu); _knopf(bu, "Geschenk %s" % _d(Krieg.GABE), Color("2a3642"), func() -> void: w.schenken(k); refresh(), game.money < Krieg.GABE)
+		if w.verbuendet(k): _knopf(bu, "Bündnis kündigen", Color("5a2018"), func() -> void: w.kuendigen(k); refresh())
+		else: _knopf(bu, "Bündnis %s" % _d(Krieg.BUND), Color("2a3642"), func() -> void: w.verbuenden(k); refresh(), game.money < Krieg.BUND or b < 45)
+	screen.add_child(_para("Deine Straßen außerhalb eigener Viertel: %d, sie bringen %s pro Minute. Sprüh dein Zeichen auf fremdes Gebiet, um eine Straße zu übernehmen. Ein Geschütz auf dem Grundstück hält sie auch ohne dich. Verbündete lassen dich in Ruhe, bis die Beute zu verlockend wird." % [game.krieg.meine(), _d(game.krieg.ertrag())], 14, Color("9fb0bf")))
 	_titel("Betriebe")
 	if r.betriebe.is_empty(): screen.add_child(_para("Noch keine. Unter Bauen findest du fertige Läden, oder du stellst eine Kasse, einen Tresen oder ein DJ-Pult in einen eigenen Raum mit Dach. Große, edle Räume verdienen mehr.", 15, Color("9fb0bf")))
 	if r.betriebe_pause > 0: screen.add_child(_para("Nach dem Überfall wird noch %d Sekunden renoviert." % int(r.betriebe_pause), 15, Color("ffb59d")))

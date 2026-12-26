@@ -123,6 +123,7 @@ func feindlich() -> bool: return tot < 0 and (job == "gang" and wut > 0 or job =
 ## Treffer. von = Ort des Schützen, taeter = Spieler oder Person
 func treffer(n: float, von: Vector3, taeter: Node = null, stoss := 2.0) -> void:
 	if tot >= 0: return
+	if boss and game.krieg.bosstreffer(self): return
 	hp -= n; _flash = .12; var d := (body.pos - von) as Vector3; d.y = 0; body.vel += d.normalized() * stoss
 	if job == "gang": wut = maxf(wut, 25); game.gangs.alarm(gang, body.pos, 26)
 	elif job in ["gehen", "stehen", "laden", "tanz"]: angst = 14; goal = Vector3.INF
@@ -148,7 +149,7 @@ func _aus(von: Vector3, taeter: Node) -> void:
 		if job == "cop": game.police.crime("Angriff auf Beamte", 1)
 		elif job != "gang": game.police.crime("Angriff auf Passanten", 1)
 		else: game.reich.ruhm(8 if not boss else 250, "")
-	if job == "gang" and Gangs.WER.has(gang): game.gangs.verlust(self)
+	if job == "gang" and Gangs.WER.has(gang): game.gangs.verlust(self); if ich and not raub: game.krieg.aendern(gang, -2)
 
 # ---------- Takt ----------
 var _acc := 0.0
@@ -232,6 +233,7 @@ func _gruss(dt: float) -> void:
 ## Gemeinsames Verhalten für alle Bewaffneten
 func _kaempfer(dt: float, dp: float) -> Vector3:
 	var pl := game.player; var p: Vector3 = body.pos; var z: Node3D = null
+	if boss: game.krieg.bosstakt(self, dt)
 	if feind and (not is_instance_valid(feind) or feind.tot >= 0): feind = null
 	if job == "freund":
 		if not feind or randf() < dt * .5: feind = game.people.naechster_feind(self, 26)
@@ -264,6 +266,9 @@ func kampf(z: Node3D, dt: float) -> Vector3:
 	_sicht_t -= dt
 	if _sicht_t <= 0: _sicht_t = .25; _sicht = game.world.sees(p + Vector3(0, 1.45, 0), zp + Vector3(0, 1.2, 0))
 	var weit := 1.7 if g.is_empty() else clampf(float(g.range) * .42, 8, 24)
+	if has_meta("turm"):
+		weit = 36
+		if not _sicht or d > weit: return Vector3.ZERO
 	if not _sicht or d > weit: _zielt = maxf(_zielt, 0); return _geh(zp, 4.9 if not boss else 4.2, dt, 1.2)
 	_dreh(zp, dt, 10); _zielt = .5; _schuss -= dt; _seite_t -= dt
 	if _seite_t < 0: _seite_t = randf_range(.8, 2.2); _seite = [-1.0, 0.0, 1.0].pick_random()
@@ -276,6 +281,6 @@ func kampf(z: Node3D, dt: float) -> Vector3:
 			var salve: bool = g.auto and randf() < .75; _schuss = g.rate * (1.6 if salve else 1.0) if salve else randf_range(.7, 1.5) * (.7 if boss else 1.0)
 			var m := p + Vector3(0, 1.32, 0) + Vector3(-sin(yaw), 0, -cos(yaw)) * .7; var q := zp + Vector3(0, .95, 0); var streu := .05 + d * .0012 + (.03 if z is Player and Vector2(z.body.vel.x, z.body.vel.z).length() > 5 else 0.0)
 			game.kampf.schuss(m, (q - m).normalized(), g, self, streu, .42 if not boss else .6)
-	if g.is_empty(): return Vector3.ZERO
+	if g.is_empty() or has_meta("turm"): return Vector3.ZERO
 	var s := Vector3(cos(yaw), 0, -sin(yaw)) * _seite * 2.4
 	return s if not game.world.box_hits(p + s.normalized() * .6 + Vector3(0, .05, 0), HW, H) else Vector3.ZERO

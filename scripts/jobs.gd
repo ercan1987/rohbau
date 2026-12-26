@@ -143,7 +143,7 @@ func _process(dt: float) -> void:
 					if points.is_empty(): points = [Vector3.ZERO]; pay = [2500, 1200, 600, 200][mini(da, 3)]; Bus.toast.emit("Platz %d!" % (da + 1), "schluessel"); if da == 0: Bus.quest_event.emit("rennen_sieg", 1); _win("Straßenrennen", [150, 60, 30, 10][mini(da, 3)])
 
 func _hinterhalt(o: Vector3, n: int) -> void:
-	var v: String = ["hafen", "neon", "villen"].pick_random()
+	var fe := game.krieg.feinde(); fe.erase("bank"); var v: String = fe.pick_random() if fe.size() else "hafen"
 	for i in n:
 		for j in 10:
 			var w := randf() * TAU; var at := o + Vector3(cos(w), 0, sin(w)) * randf_range(8, 15)

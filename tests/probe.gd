@@ -291,3 +291,32 @@ func sz_handel() -> void:
 	h.liefern("kiez", ""); await hin(Vector3(20, 25.02, 9)); await warte(1); var c: Vehicle = g.traffic.nodes.get("lieferwagen"); print("  Lieferwagen ", c != null); g.traffic.enter(c); await warte(.5); await shot("selbst"); var z: Vector3 = h.fahrten[-1].zielort; c.body.pos = z; g.player.body.pos = z; await laden(); await warte(1.5); print("  selbst: ", h.gesamt, " Geld ", g.money)
 	h.bestellen(); g.open_phone("handel"); await warte(.3); await shot("handy_handel"); g.close_phone(); for i in 60: if h.fahrten.any(func(q: Dictionary) -> bool: return q.rein): await warte(2)
 	print("  Bestellung: Käse ", h.kaese)
+func sz_krieg() -> void:
+	g.story.idx = g.story.schritt("strasse"); g.reich.erobern("kiez"); g.reich.erobern("hafen"); g.reich.follower = 5000; g.money = 60000; _waffe("mp"); var w := g.krieg; print("  Straßen ", w.zahl("ich"), " ", w.zahl("neon"), " ", w.zahl("villen"), " ", w.zahl("bank"))
+	var k := Vector2i(-2, 3); await hin(w.mitte(k)); g.reich.spruehen(Vector3i(k.x * 32 + 12, 26, k.y * 32 + 12), Vector3i(0, 0, -1)); print("  Streit ", w.streit.get("von", "-")); await warte(5); print("  Gegner ", w.streit.leute.size(), " ", w.zeile()); await shot("strasse")
+	for i in 6: g.player.hp = 100; for m: Variant in w.streit.get("leute", []): if is_instance_valid(m): m.treffer(400, g.player.pos(), g.player); await warte(.5)
+	await warte(1); print("  Besitzer ", w.besitzer(k), " Schwäche ", w.schwaeche("neon"), " Ertrag ", w.ertrag(), " Bezug ", w.bezug)
+	w.schenken("neon"); w.schenken("neon"); w.schenken("neon"); w.verbuenden("neon"); print("  Bund ", w.bund); await hin(g.gangs.mitte("neon") + Vector3(0, 0, -7)); await warte(2); print("  verbündet: wütend ", g.people.all().filter(func(m: Person) -> bool: return m.job == "gang" and m.wut > 0).size()); g.open_phone("reich"); g.phone.scroll.scroll_vertical = 200; await warte(.2); g.phone.scroll.scroll_vertical = 260; await shot("handy_reich"); g.phone.tab = "karte"; g.phone.refresh(); await warte(.2); await shot("handy_karte"); g.close_phone(); w.kuendigen("neon")
+	await hin(w.mitte(Vector2i(-3, -1))); w._turm_neu(); for i in 12: if w.tuerme.is_empty(): w._turm_neu()
+	print("  Türme ", w.tuerme); if w.tuerme.size():
+		var t: Vector3 = w.tuerme.values()[0].pos; var fr := Vector3.ZERO; for i in 24: var q := t + Vector3(1.5, .05, 1.5) + Vector3(cos(i * .26), 0, sin(i * .26)) * 11; if not g.world.box_hits(q, .4, 1.8) and g.world.solid(floori(q.x), 24, floori(q.z)) and g.world.sees(q + Vector3(0, 1.6, 0), t + Vector3(1.5, 4, 1.5)): fr = q
+		await hin(fr, atan2(fr.x - t.x - 1.5, fr.z - t.z - 1.5)); g.player.pitch = .2; await warte(3); await shot("turm"); print("  Turmwachen ", w._wachen.values()[0].map(func(m: Variant) -> Vector3: return m.body.pos) if w._wachen.size() else "keine"); for l: Array in w._wachen.values(): for m: Variant in l: m.treffer(400, g.player.pos(), g.player)
+	await warte(2); print("  nach Turm: Straßen ", w.meine()); w._angriff(); print("  Angriff ", w.streit.get("k", "-"), " ", w.zeile()); w.streit.zeit = .5; await warte(1.5); print("  verloren ", w.streit, " ", w.grund)
+func sz_bosse() -> void:
+	g.reich.follower = 9000; _waffe("sturmgewehr"); g.player.panzer = 100
+	for v: String in ["hafen", "neon", "villen", "bank"]:
+		var at := g.gangs.ort(v, Gangs.WER[v].bossort); await hin(at + Vector3(0, .1, -5) if v != "bank" else at + Vector3(-4, .1, 0)); await warte(1.5); var b: Person = null
+		for m: Person in g.people.all(): if m.boss: b = m
+		if b == null: print("  ", v, " kein Boss"); continue
+		b.wut = 99; await warte(.3); var n := 0
+		while is_instance_valid(b) and b.tot < 0 and n < 60:
+			g.player.hp = 100; if v == "villen" and n == 4: print("   Generatoren ", g.krieg._gen.keys()); await shot("feld"); for z: Vector3i in g.krieg._gen.keys(): g.kampf.explosion(Vector3(z) + Vector3(.5, .5, .5), 1.8, 40, g.player)
+			b.treffer(18, g.player.pos(), g.player); n += 1; await warte(.15)
+		print("  ", v, " Treffer ", n, " frei ", g.gangs.frei.has(v), " Zeile ", g.zeile(), " Gegner ", g.people.all().filter(func(m: Person) -> bool: return m.job == "gang" and m.tot < 0).size())
+		if v == "neon":
+			var s: Dictionary = g.krieg._boss.neon
+			for i in 8: await warte(1); if s.get("flucht") is Vehicle and is_instance_valid(s.flucht): print("    Wagen ", s.flucht.body.pos, " ", int(s.flucht.speed)); if i == 2: await hin(s.flucht.body.pos + Vector3(3, 0, 5)); await shot("lametta")
+			if is_instance_valid(s.flucht): s.flucht.schaden(140, g.player)
+			await warte(2); print("    da ", s.has("da"), " warte ", s.get("warte")); if s.has("warte"): await hin(s.warte + Vector3(3, 0, 3)); await warte(1.5)
+			if s.has("da"): s.da.treffer(999, g.player.pos(), g.player); await warte(.3)
+			print("    frei ", g.gangs.frei)

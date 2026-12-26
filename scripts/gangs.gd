@@ -38,7 +38,9 @@ func _process(dt: float) -> void:
 		var c := mitte(v); var hoehe: float = 0.0 if v != "bank" else 1.0
 		if Vector2(c.x - pp.x, c.z - pp.z).length() > 62 or not game.world.is_loaded(floori(c.x), floori(c.z)): continue
 		var posten: Array = WER[v].posten
+		var schwach := game.krieg.schwaeche(v)
 		for i in posten.size() + 1:
+			if i < schwach: continue
 			var id := "%s_%d" % [v, i]
 			if tote.has(id) or (_da.has(id) and is_instance_valid(_da[id]) and not _da[id].is_queued_for_deletion()): continue
 			var p: Vector3 = WER[v].bossort if i == posten.size() else posten[i] + Vector3(0, 25.02, 0)
@@ -55,6 +57,7 @@ func _process(dt: float) -> void:
 
 ## Bewaffnet aufs Gelände oder zu nah dran: Dann wird geschossen
 func _wachsam(v: String, pp: Vector3) -> void:
+	if game.krieg.verbuendet(v): return
 	var pl := game.player; var laut := pl.bewaffnet()
 	for m: Person in game.people.all():
 		if m.job != "gang" or m.gang != v or m.tot >= 0 or m.wut > 0 or not m.has_meta("id"): continue
@@ -89,13 +92,13 @@ func hissen(v: String) -> void:
 ## Ein paar Leute der örtlichen Gang laufen durchs Viertel, eigene Leute grüßen
 func _patrouille(pp: Vector3) -> void:
 	var v := Karte.viertel_bei(pp)
-	if v == "" or v == "kiez" or game.reich.meins(v) or pp.distance_to(mitte(v)) < 50 or pp.y > 40: return
+	if v == "" or v == "kiez" or game.reich.meins(v) or game.krieg.besitzer(Karte.bei(pp)) == "ich" or pp.distance_to(mitte(v)) < 50 or pp.y > 40: return
 	var k := Karte.bei(pp) + Vector2i(randi_range(-1, 1), randi_range(-1, 1)); var at := Vector3(k.x * 32 + 9.5, Karte.Y, k.y * 32 + 9.5)
 	if not Karte.stadt(k) or at.distance_to(pp) < 22 or game.people._seen(at): return
 	for i in 2: var m := neu(v, at + Vector3(i * .9, 0, i * .5)); m.home = at
 
 func _angriff_start() -> void:
-	var offen := WER.keys().filter(func(v: String) -> bool: return not game.reich.meins(v)); rache = randf_range(480, 720)
+	var offen := WER.keys().filter(func(v: String) -> bool: return not game.reich.meins(v) and not game.krieg.verbuendet(v)); rache = randf_range(480, 720)
 	if offen.is_empty() or game.police.stars > 0: return
 	var ziel: Vector3i = game.reich.betriebe.keys().pick_random()
 	if Vector3(ziel).distance_to(game.player.pos()) > 180: return

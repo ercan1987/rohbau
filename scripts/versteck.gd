@@ -140,6 +140,7 @@ func ueberfall(wer: String, vorlauf: float) -> void:
 		# Zu weit weg: Deine Leute regeln das, je nach Verteidigung
 		var ab := staerke() * randf_range(.7, 1.3) >= n * 1.5; var weg := 0 if ab else int(beute * .25); beute -= weg; Bus.toast.emit("Deine Leute haben einen Überfall auf das Versteck abgewehrt" if ab else "Überfall auf dein Versteck: %s $ Beute weg. Mehr Geschütze und Wachen helfen" % Hud.tsd(weg), "beutetresor"); if ab: gewonnen += 1; game.reich.ruhm(40, "")
 		return
+	for v: String in game.krieg.bund: if v != wer and pd < 60: for m: Person in game.krieg._truppe(v, Vector3(20, 25, 20), 2, 6, 12): m.job = "freund"; m.home = m.body.pos; m.sagt("Wir sind auf deiner Seite!", 4)
 	raub = {"wer": wer, "n": n, "vor": vorlauf, "leute": [], "getan": 0.0, "weg": 0, "zeit": 0.0, "wellen": 2 if stufe > 3 else 1}; _schaden.clear(); feld = Wegfeld.new(game.world, tresor()); Sfx.play("alarm", .7)
 	game.hud.kapitel("Razzia!" if wer == "polizei" else "%s kommen!" % name_von(wer), "Zurück zum Versteck und den Beutetresor schützen")
 func name_von(w: String) -> String: return "Die Polizei" if w == "polizei" else str(Gangs.WER[w].name)

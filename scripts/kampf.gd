@@ -63,6 +63,7 @@ func _wand(h: Dictionary, at: Vector3, who: Node, dmg: float) -> void:
 	var id: int = h.id; var z: Vector3i = h.zelle; var b: Dictionary = DB.blocks[id]
 	game.fx.chips(at, id, 4); Sfx.at("hieb_" + str(b.snd), at, .35)
 	if b.key == "dynamit": zuender.append([z, .05, who]); return
+	if id == 100: game.krieg.generator(z, dmg); return
 	if DB.weak[id] == 1 and (id == 41 or dmg >= 12):
 		game.world.set_block(z, 0, false); game.fx.chips(Vector3(z) + Vector3.ONE * .5, id, 12)
 		if id == 107: game.fx.drop(Vector3(z) + Vector3.ONE * .5, DB.id("schmuck"), 1)
@@ -130,6 +131,7 @@ func explosion(c: Vector3, r: float, dmg: float, who: Node, bloecke := true) -> 
 				"tresor":
 					if game.coups.tresor(v): w.set_block(v, 0, false); continue
 					beute += randi_range(900, 1600); Bus.quest_event.emit("tresor", 1); if randf() < .6: game.fx.drop(Vector3(v) + Vector3.ONE * .5, DB.id("schmuck"), 1)
+				"generator": game.krieg.gen_weg(v)
 				"vitrine": game.fx.drop(Vector3(v) + Vector3.ONE * .5, DB.id("schmuck"), 1)
 				"gold": game.fx.drop(Vector3(v) + Vector3.ONE * .5, id, 1)
 			if teile.size() < 34 and (randf() < .5 or d > r * .6): teile.append([v, id])
