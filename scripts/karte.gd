@@ -32,6 +32,8 @@ static func ch(k: Vector2i) -> String:
 	if k.x < -6 or k.y < -6 or k.x > 5 or k.y > 5: return "~"
 	return PLAN[k.y + 6][k.x + 6]
 static func stadt(k: Vector2i) -> bool: return k.x >= -6 and k.y >= -6 and k.x <= 5 and k.y <= 5
+## Hier fährt Verkehr. Die Strandstraße ganz im Süden bleibt frei: Rennstrecke mit Rampen
+static func fahrbar(k: Vector2i) -> bool: return stadt(k) and k.y < 5
 ## Straße an der West- und Nordkante eines Grundstücks. Kreuzungen k liegen an dessen Nordwestecke
 static func kreuz(k: Vector2i) -> bool: return stadt(k)
 static func strasse(a: Vector2i, d: int) -> bool: return stadt(a) and stadt(a + DV[d])

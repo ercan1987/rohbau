@@ -1,0 +1,229 @@
+class_name Phone
+extends Control
+## Das Handy: Karte, Baupläne, Markt, Fuhrpark, Reich, Jobs, Basteln, Tasche.
+const TABS: Array[Array] = [["karte", "Karte"], ["bauen", "Bauen"], ["markt", "Markt"], ["autos", "Autos"], ["reich", "Reich"], ["jobs", "Jobs"], ["werkbank", "Basteln"], ["tasche", "Tasche"]]
+const WAFFEN: Array[Array] = [["pistole", 0], ["schlaeger", 0], ["schrotflinte", 100], ["mp", 500], ["sturmgewehr", 1000], ["scharfschuetze", 2000], ["raketenwerfer", 5000]]
+const VORRAT: Array[String] = ["munition", "schrot", "rakete", "granate", "dynamit", "weste", "verband", "doener", "dietrich", "spraydose", "bohrhammer", "vorschlag"]
+const PREIS := {"dynamit": [220, 3], "vorschlag": [120, 1]}
+const VERKAUF := {"schmuck": 450, "goldbarren": 900, "gold": 3800, "schrott": 12, "elektronik": 60, "schwarzpulver": 25, "tuch": 8, "stamm": 4, "marmor": 5}
+const KAT: Array[String] = ["Rohbau", "Fassade", "Licht", "Luxus", "Garten", "Technik", "Geschäft"]
+var game: Main
+var tab := "bauen"
+var kat := "Rohbau"
+var hand := [0, 0]
+var grid: Control
+var karte: Control
+var screen: VBoxContainer
+var scroll: ScrollContainer
+var tabs: Array[Button] = []
+var info: Label
+var kopf: Label
+var mat_box: Control
+var hover := -1
+var C := 58.0
+var _tf := Transform2D()
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; build()
+	Bus.inventory_changed.connect(func() -> void: if visible and tab in ["tasche", "werkbank"]: refresh())
+
+func build() -> void:
+	for c in get_children(): remove_child(c); c.queue_free()
+	tabs.clear(); hover = -1; var tc := game.touch.on; var full := get_viewport_rect().size; var sf := game.safe
+	var dim := ColorRect.new(); dim.color = Color(.04, .07, .1, .55); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(dim)
+	var ph := PanelContainer.new(); var ps := UI.box(Color("12181f"), 18 if tc else 26, 9 if tc else 16); ps.set_border_width_all(2 if tc else 3); ps.border_color = Color("39434e"); ph.add_theme_stylebox_override("panel", ps); add_child(ph)
+	if tc: ph.position = sf.position + Vector2(6, 6); ph.size = sf.size - Vector2(12, 12)
+	else: ph.size = Vector2(940, 610); ph.position = ((full - ph.size) * .5).floor()
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10 if tc else 18); ph.add_child(row)
+	var tb := VBoxContainer.new(); tb.add_theme_constant_override("separation", 3 if tc else 7); tb.custom_minimum_size.x = 100 if tc else 150; row.add_child(tb)
+	for t: Array in TABS:
+		var b := UI.button(t[1], Color("26323f"), 16 if tc else 22); b.size_flags_vertical = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: tab = t[0]; scroll.scroll_vertical = 0; refresh()); tb.add_child(b); b.set_meta("tab", t[0]); tabs.append(b)
+		if tc: for st: String in ["normal", "hover", "pressed"]: (b.get_theme_stylebox(st) as StyleBoxFlat).set_content_margin_all(2)
+	var x := UI.button("Schließen", UI.ORANGE, 16 if tc else 20); x.size_flags_vertical = SIZE_EXPAND_FILL; x.pressed.connect(func() -> void: game.close_phone()); tb.add_child(x)
+	if tc: for st: String in ["normal", "hover", "pressed"]: (x.get_theme_stylebox(st) as StyleBoxFlat).set_content_margin_all(2)
+	var re := VBoxContainer.new(); re.size_flags_horizontal = SIZE_EXPAND_FILL; re.add_theme_constant_override("separation", 6); row.add_child(re)
+	kopf = UI.label("", 17 if tc else 22, Color("8fe0a4"), UI.bold); re.add_child(kopf)
+	scroll = ScrollContainer.new(); scroll.size_flags_horizontal = SIZE_EXPAND_FILL; scroll.size_flags_vertical = SIZE_EXPAND_FILL; scroll.scroll_deadzone = 10; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; re.add_child(scroll)
+	screen = VBoxContainer.new(); screen.size_flags_horizontal = SIZE_EXPAND_FILL; screen.add_theme_constant_override("separation", 6); scroll.add_child(screen)
+	karte = Control.new(); karte.size_flags_horizontal = SIZE_EXPAND_FILL; karte.size_flags_vertical = SIZE_EXPAND_FILL; karte.clip_contents = true; re.add_child(karte); karte.draw.connect(_karte); karte.gui_input.connect(_karte_input)
+	mat_box = VBoxContainer.new(); mat_box.size_flags_horizontal = SIZE_EXPAND_FILL; mat_box.size_flags_vertical = SIZE_EXPAND_FILL; mat_box.add_theme_constant_override("separation", 8); re.add_child(mat_box)
+	mat_box.add_child(UI.label("Tippen nimmt etwas auf, nochmal tippen legt es ab. Unten ist deine Schnellleiste.", 14 if tc else 16, Color("9fb0bf")))
+	C = clampf(minf((sf.size.x - 160) / 9.0, (sf.size.y - 150) / 4.0), 40, 60) if tc else 74.0
+	grid = Control.new(); grid.custom_minimum_size = Vector2(C * 9, C * 4 + 14); grid.size_flags_horizontal = SIZE_SHRINK_CENTER; mat_box.add_child(grid)
+	info = UI.label("", 15 if tc else 18, UI.PAPER); info.custom_minimum_size = Vector2(C * 9, 46); info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; mat_box.add_child(info); grid.draw.connect(_draw_grid); grid.gui_input.connect(_grid_input)
+
+func open(t: String) -> void: tab = t; visible = true; scroll.scroll_vertical = 0; refresh()
+func close() -> void:
+	visible = false
+	if hand[0]: var r := game.player.inv.add(hand[0], hand[1]); if r > 0: game.fx.drop(game.player.eye(), hand[0], r)
+	hand = [0, 0]
+
+func refresh() -> void:
+	for b in tabs: b.modulate = Color(1.0, .85, .35) if b.get_meta("tab") == tab else Color(.8, .84, .9)
+	mat_box.visible = tab == "tasche"; karte.visible = tab == "karte"; scroll.visible = not tab in ["tasche", "karte"]; grid.queue_redraw(); karte.queue_redraw()
+	kopf.text = "%s $    +%s $ pro Minute    %s Follower (%s)" % [Hud.tsd(game.money), Hud.tsd(game.reich.ertrag() + game.reich.miete()), Hud.tsd(game.reich.follower), game.reich.titel()]
+	var keep := scroll.scroll_vertical
+	for c in screen.get_children(): screen.remove_child(c); c.queue_free()
+	match tab:
+		"bauen": _bauen()
+		"markt": _markt()
+		"autos": _autos()
+		"reich": _reich()
+		"jobs": _jobs()
+		"werkbank": _basteln()
+	if game.touch.on: _let_scroll(screen)
+	await get_tree().process_frame
+	if is_instance_valid(scroll): scroll.scroll_vertical = keep
+func _let_scroll(n: Node) -> void:
+	for c in n.get_children():
+		if c is Control and c.mouse_filter == MOUSE_FILTER_STOP: c.mouse_filter = MOUSE_FILTER_PASS
+		_let_scroll(c)
+
+# ---------- Bausteine ----------
+func _titel(t: String) -> void: screen.add_child(UI.label(t, 19 if game.touch.on else 23, UI.YELLOW, UI.bold))
+func _para(t: String, sz: int, col: Color) -> Label: var l := UI.label(t, sz, col); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; return l
+func _card(col := Color("1d2732")) -> VBoxContainer: var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(col, 9, 11)); screen.add_child(p); var v := VBoxContainer.new(); p.add_child(v); return v
+## Zeile mit Bild, Name, Erklärung und Preis
+func _zeile(ziel: Node, id: int, t: String, u: String, preis: String, can: bool, f: Callable, zu := "") -> Button:
+	var b := Button.new(); var hh := 54.0 if u != "" else 44.0; b.custom_minimum_size = Vector2(0, hh); b.disabled = not can; b.focus_mode = Control.FOCUS_NONE; b.size_flags_horizontal = SIZE_EXPAND_FILL
+	for st: Array in [["normal", Color("24405a")], ["hover", Color("2f5679")], ["pressed", Color("1b3146")], ["disabled", Color("1a222b")]]: b.add_theme_stylebox_override(st[0], UI.box(st[1], 9))
+	b.pressed.connect(func() -> void: Sfx.play("klick"); f.call()); ziel.add_child(b); var tc := game.touch.on
+	b.draw.connect(func() -> void:
+		var a := 1.0 if can else .55; var s := hh - 10
+		if DB.icons.has(id): b.draw_texture_rect(DB.icons[id], Rect2(6, 5, s, s), false, Color(1, 1, 1, a))
+		var pw := UI.bold.get_string_size(zu if zu != "" else preis, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 22; var w := b.size.x - s - 18 - pw
+		b.draw_string(UI.semi, Vector2(s + 14, 23 if u != "" else 29), t, HORIZONTAL_ALIGNMENT_LEFT, w, 18 if tc else 20, Color(UI.PAPER, a)); if u != "": b.draw_string(UI.body, Vector2(s + 14, 43), u, HORIZONTAL_ALIGNMENT_LEFT, w, 13 if tc else 15, Color(UI.PAPER, .65 * a))
+		b.draw_string(UI.bold if zu == "" else UI.semi, Vector2(0, hh * .5 + 7), zu if zu != "" else preis, HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 12, 19 if zu == "" else 15, Color("8fe0a4") if can else Color("ffb59d")))
+	return b
+func _paare() -> GridContainer: var g := GridContainer.new(); g.columns = 2; g.size_flags_horizontal = SIZE_EXPAND_FILL; g.add_theme_constant_override("h_separation", 6); g.add_theme_constant_override("v_separation", 6); screen.add_child(g); return g
+func _d(n: int) -> String: return Hud.tsd(n) + " $"
+func _reiter(a: Array[String], jetzt: String, f: Callable) -> void:
+	var r := HFlowContainer.new(); r.add_theme_constant_override("h_separation", 4); r.add_theme_constant_override("v_separation", 4); screen.add_child(r)
+	for k in a: var b := UI.button(k, UI.ORANGE if k == jetzt else Color("2a3642"), 15 if game.touch.on else 17); b.pressed.connect(func() -> void: f.call(k)); r.add_child(b)
+
+# ---------- Seiten ----------
+func _bauen() -> void:
+	_titel("Baupläne: hinstellen, zuschauen, fertig"); var g := _paare()
+	for k: String in Plan.LISTE:
+		var e: Dictionary = Plan.LISTE[k]; var zu := "" if game.reich.follower >= e.ruhm else "ab %s Followern" % Hud.tsd(e.ruhm)
+		_zeile(g, DB.id(e.k), e.name, e.text, _d(e.preis), zu == "" and game.money >= e.preis, func() -> void: game.plan.waehle(k); game.close_phone(), zu)
+	_titel("Einzelne Blöcke im 32er-Pack"); _reiter(KAT, kat, func(x: String) -> void: kat = x; refresh()); g = _paare()
+	for i in range(1, 89):
+		var b: Variant = DB.blocks[i]
+		if b == null or b.cat != kat or b.price <= 0: continue
+		var n := 32 if b.price < 100 else 1; var p: int = maxi(1, int(b.price * n))
+		_zeile(g, i, b.name, "", _d(p), game.money >= p, func() -> void: if game.zahle(p, b.name): game.give(i, n); refresh())
+
+func _markt() -> void:
+	_titel("Waffen"); var g := _paare(); var inv := game.player.inv
+	for e: Array in WAFFEN:
+		var id := DB.id(e[0]); var it: Dictionary = DB.items[id]; var hab := inv.count(id) > 0; var zu := "hast du" if hab else "" if game.reich.follower >= e[1] else "ab %s Followern" % Hud.tsd(e[1])
+		_zeile(g, id, it.name, it.info, _d(it.price), zu == "" and game.money >= it.price, func() -> void: if game.zahle(it.price, it.name): game.give(id, 1); if it.get("gun") is Dictionary: game.give(DB.id(it.gun.ammo), it.gun.mag * 2); refresh(), zu)
+	_titel("Nachschub"); g = _paare()
+	for k in VORRAT:
+		var id := DB.id(k); var it: Dictionary = DB.items[id]; var p: int = PREIS[k][0] if PREIS.has(k) else it.price; var n: int = PREIS[k][1] if PREIS.has(k) else int(it.get("n", 1))
+		_zeile(g, id, "%s%s" % [it.name, " ×%d" % n if n > 1 else ""], "Du hast %d" % inv.count(id), _d(p), game.money >= p, func() -> void: if game.zahle(p, it.name): game.give(id, n); refresh())
+	_titel("Kleidung"); g = _paare()
+	for i in Player.OUTFITS.size():
+		var o := Player.OUTFITS[i]; var hab := i in game.player.owned; var an := i == game.player.outfit
+		_zeile(g, DB.id("tuch"), o.name, "trägst du gerade" if an else "anziehen" if hab else "", "anziehen" if hab else _d(o.price), not an and (hab or game.money >= o.price), func() -> void:
+			if not hab: if not game.zahle(o.price, o.name): return
+			if not hab: game.player.owned.append(i)
+			game.player.umziehen(i); refresh())
+	_titel("Leute"); g = _paare(); var leute := game.people.all().filter(func(p: Person) -> bool: return p.job == "freund" and p.tot < 0).size()
+	_zeile(g, DB.id("weste"), "Leibwächter", "Kommt mit und schießt mit. %d von 3" % leute, "800 $", leute < 3 and game.money >= 800 and game.reich.follower >= 100, func() -> void: if game.zahle(800, "Leibwächter"): game.leibwaechter(); refresh(), "" if game.reich.follower >= 100 else "ab 100 Followern")
+	_titel("Verkaufen"); g = _paare(); var was := false
+	for k: String in VERKAUF:
+		var n := inv.count(DB.id(k)); if n == 0: continue
+		was = true; _zeile(g, DB.id(k), "%d × %s" % [n, DB.item_name(DB.id(k))], "", "+" + _d(n * VERKAUF[k]), true, func() -> void: inv.take(DB.id(k), n); game.earn(n * VERKAUF[k], "Verkauft"); refresh())
+	if not was: screen.add_child(_para("Nichts dabei, was der Hehler nimmt. Schmuck und Gold liegen in Tresoren.", 15, Color("9fb0bf")))
+
+func _autos() -> void:
+	var fp := game.traffic.fuhrpark(); _titel("Dein Fuhrpark")
+	var v: Vehicle = game.player.riding
+	if v and not v.rec.get("gekauft", false) and v.kind != "heli" or v and v.kind == "heli" and not v.rec.get("gekauft", false):
+		var p := int(Vehicle.KINDS[v.kind].preis * .25) + 200; _zeile(screen, DB.id("schluessel"), "Dieses Fahrzeug behalten", "Manni macht neue Papiere für: %s" % Vehicle.KINDS[v.kind].marke, _d(p), game.money >= p, func() -> void: if game.zahle(p, "Papiere"): v.rec["gekauft"] = true; v.rec["mine"] = true; refresh())
+	if fp.is_empty(): screen.add_child(_para("Noch keins. Kauf eins oder klau eins und lass dir Papiere machen, dann liefert Manni es dir überall hin.", 15, Color("9fb0bf")))
+	var g := _paare()
+	for id: String in fp: var r: Dictionary = game.traffic.recs[id]; _zeile(g, DB.id("schluessel"), Vehicle.KINDS[r.kind].marke, "%s, %s" % [Vehicle.KINDS[r.kind].name, Vehicle.NAMEN.get(r.color, "bunt")], "liefern", game.player.riding == null, func() -> void: if game.traffic.liefern(id): game.close_phone())
+	_titel("Neu kaufen"); g = _paare()
+	for k: String in Vehicle.KINDS:
+		var e: Dictionary = Vehicle.KINDS[k]; if e.preis <= 0: continue
+		_zeile(g, DB.id("schluessel"), e.marke, "%s, %d km/h" % [e.name, int(e.max * 5.2)], _d(e.preis), game.money >= e.preis and game.player.riding == null, func() -> void: game.traffic.kaufen(k); refresh())
+
+func _reich() -> void:
+	var r := game.reich; var st := r.stufe(); var v := _card(UI.PAPER); v.add_child(UI.label("Ruf: %s" % r.titel(), 23, UI.BLUE, UI.bold))
+	v.add_child(_para(("Noch %s Follower bis „%s“. " % [Hud.tsd(Reich.STUFEN[st + 1][0] - r.follower), Reich.STUFEN[st + 1][1]] if st < 6 else "Mehr geht nicht. ") + "Sprünge, Drifts, Verfolgungsjagden, hohe Häuser und dein Zeichen an der Wand bringen neue. Je bekannter du bist, desto mehr verdienen deine Läden.", 15, UI.INK))
+	_titel("Viertel")
+	for k: String in Karte.VIERTEL:
+		var c := _card(Color("2d3b26") if r.meins(k) else Color("1d2732")); var chef := "" if k == "kiez" else str(Gangs.WER[k].boss)
+		c.add_child(UI.label(Karte.VIERTEL[k], 19, UI.YELLOW if r.meins(k) else UI.PAPER, UI.bold)); c.add_child(_para("Gehört dir: %d $ pro Minute" % (60 if k == "kiez" else Gangs.WER[k].miete) if r.meins(k) else "Beschütze deinen ersten Laden, dann gehört es dir" if k == "kiez" else "%s ist weg. Hiss deine Fahne auf dem Dach!" % chef if game.gangs.frei.has(k) else "Hier regiert %s. Räum das Hauptquartier und hiss deine Fahne" % chef, 14, Color("cfd9e2")))
+	_titel("Betriebe")
+	if r.betriebe.is_empty(): screen.add_child(_para("Noch keine. Unter Bauen findest du fertige Läden, oder du stellst eine Kasse, einen Tresen oder ein DJ-Pult in einen eigenen Raum mit Dach. Große, edle Räume verdienen mehr.", 15, Color("9fb0bf")))
+	if r.betriebe_pause > 0: screen.add_child(_para("Nach dem Überfall wird noch %d Sekunden renoviert." % int(r.betriebe_pause), 15, Color("ffb59d")))
+	for z: Vector3i in r.betriebe: var b: Dictionary = r.betriebe[z]; _zeile(screen, DB.id(b.k), "%s „%s“" % [b.art, b.name], "%d m², Ausstattung %s $" % [b.flaeche, Hud.tsd(b.luxus)], "%s/min" % _d(b.ertrag), true, func() -> void: game.wegpunkt = Vector3(z) + Vector3(.5, 2.5, .5); Bus.toast.emit("Weg ist auf der Karte markiert", "kasse"))
+	_titel("Was die Leute reden")
+	for i in range(game.feed.size() - 1, maxi(-1, game.feed.size() - 9), -1): var e: Array = game.feed[i]; var c := _card(); c.add_child(UI.label(e[0], 16, Color("7fd8f0"), UI.bold)); c.add_child(_para(e[1], 15, UI.PAPER))
+
+func _jobs() -> void:
+	var j := game.jobs
+	if j.cur != "": var v := _card(UI.PAPER); v.add_child(UI.label("Läuft: " + str(Jobs.LIST[j.cur].title), 21, UI.BLUE, UI.bold)); v.add_child(_para(j.line, 16, UI.INK)); var b := UI.button("Abbrechen", Color("8d2114"), 17); b.pressed.connect(func() -> void: j.cancel(); refresh()); v.add_child(b)
+	for k: String in Jobs.LIST:
+		var e: Dictionary = Jobs.LIST[k]; var v := _card(); v.add_child(UI.label("%s  (%s)" % [e.title, e.by], 20, UI.PAPER, UI.bold)); v.add_child(_para(e.text, 15, Color("cfd9e2"))); var b := UI.button("Annehmen: " + str(e.pay), UI.ORANGE, 17); b.disabled = j.cur != ""; v.add_child(b)
+		b.pressed.connect(func() -> void:
+			j.start(k)
+			if j.cur != "": game.close_phone()
+			else: refresh())
+
+func _basteln() -> void:
+	var bench := game.near_bench(); var inv := game.player.inv
+	screen.add_child(_para("Aus Schrott, Schwarzpulver und Fundstücken wird Brauchbares." + ("" if bench else " Mehr geht direkt neben einer Werkbank, eine steht in deinem Wohnwagen."), 15, Color("9fb0bf"))); var ok: Array = []; var no: Array = []
+	for r: Dictionary in DB.recipes: (ok if inv.can_craft(r, bench) else no).append(r)
+	for r: Dictionary in ok + no:
+		var id := DB.id(r.out); var teile: Array[String] = []
+		for k: String in r.inp: teile.append("%d/%d %s" % [inv.count(DB.id(k)), int(r.inp[k]), DB.item_name(DB.id(k))])
+		_zeile(screen, id, "%s%s" % [DB.item_name(id), " ×%d" % int(r.n) if r.n > 1 else ""], ", ".join(teile), "bauen", r in ok, func() -> void: Sfx.play("fertig", .5); inv.craft(r), "Werkbank" if r.bench and not bench else "")
+
+# ---------- Karte ----------
+func _karte() -> void:
+	var s := karte.size
+	if s.x < 60 or s.y < 60: return
+	var z := minf(s.x / 384.0, s.y / 384.0) * (1.25 if s.x > s.y * 1.3 else 1.0); var m := s * .5; var pp := game.player.pos()
+	if z * 384 > s.y: m.y = s.y * .5 - clampf(pp.z, -192 + s.y * .5 / z, 192 - s.y * .5 / z) * z
+	_tf = Transform2D(0, Vector2(z, z), 0, m); karte.draw_rect(Rect2(Vector2.ZERO, s), Color("2a66a0")); karte.draw_set_transform_matrix(_tf); karte.draw_texture_rect(MiniMap.bild, Rect2(-192, -192, 384, 384), false); game.minimap.viertel(karte, .24); karte.draw_set_transform_matrix(Transform2D.IDENTITY)
+	for v: Array in [["bank", Vector2(-40, -120)], ["villen", Vector2(-160, -30)], ["kiez", Vector2(0, -20)], ["hafen", Vector2(160, -50)], ["neon", Vector2(0, 140)]]: var q := _tf * (v[1] as Vector2); for o: int in [2, 0]: karte.draw_string(UI.bold, q + Vector2(-100, o), Karte.VIERTEL[v[0]], HORIZONTAL_ALIGNMENT_CENTER, 200, 20, Color(0, 0, 0, .6) if o else UI.YELLOW if game.reich.meins(v[0]) else UI.PAPER)
+	game.minimap.punkte(karte, _tf, 1.0); game.minimap.ziele(karte, _tf, Rect2(Vector2.ZERO, s).grow(-10)); var a := _tf * Vector2(pp.x, pp.z); var d := Vector2(-sin(game.player.yaw), -cos(game.player.yaw)); var n := d.orthogonal()
+	karte.draw_colored_polygon(PackedVector2Array([a + d * 13, a - d * 8 + n * 8, a - d * 3, a - d * 8 - n * 8]), UI.PAPER); karte.draw_polyline(PackedVector2Array([a + d * 13, a - d * 8 + n * 8, a - d * 3, a - d * 8 - n * 8, a + d * 13]), UI.INK, 2, true)
+	var y := s.y - 14; karte.draw_style_box(UI.sb(Color(UI.INK, .8), 8), Rect2(4, y - 90, 212, 100))
+	for e: Array in [["Tippen setzt einen Wegpunkt", Color("d06bff")], ["Auftrag", UI.YELLOW], ["Zuhause", Color("49b56d")], ["Mannis Werkstatt", Color("ff8a1f")], ["Hauptquartiere der Gangs", UI.PAPER]]: karte.draw_circle(Vector2(12, y - 5), 5, e[1]); karte.draw_string(UI.semi, Vector2(24, y + 1), e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0, 0, 0, .7)); karte.draw_string(UI.semi, Vector2(23, y), e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.PAPER); y -= 19
+func _karte_input(e: InputEvent) -> void:
+	if not e is InputEventMouseButton or not e.pressed or e.button_index != MOUSE_BUTTON_LEFT: return
+	var p: Vector2 = _tf.affine_inverse() * e.position
+	if game.wegpunkt != Vector3.INF and Vector2(game.wegpunkt.x, game.wegpunkt.z).distance_to(p) < 12: game.wegpunkt = Vector3.INF
+	else: game.wegpunkt = Vector3(clampf(p.x, -190, 190), 28, clampf(p.y, -190, 190))
+	Sfx.play("klick"); karte.queue_redraw()
+
+# ---------- Tasche ----------
+func _r(i: int) -> Rect2: var y := 3 if i < 9 else (i / 9 - 1); return Rect2((i % 9) * C, y * C + (14 if i < 9 else 0), C - 5, C - 5)
+func _draw_grid() -> void:
+	for i in 36: var r := _r(i); grid.draw_style_box(UI.sb(UI.YELLOW if i == hover else Color("5d6b7a") if i >= 9 else Color("7d8b99"), 7), r); Hud.slot(grid, r, game.player.inv.slots[i])
+	if hand[0]: Hud.slot(grid, Rect2(grid.get_local_mouse_position() - Vector2(28, 28), Vector2(56, 56)), hand)
+func _grid_input(e: InputEvent) -> void:
+	var sl := game.player.inv.slots
+	if e is InputEventMouse:
+		hover = -1
+		for i in 36: if _r(i).has_point(e.position): hover = i
+		if hover >= 0 and sl[hover][0]: var it: Dictionary = DB.items[sl[hover][0]]; info.text = "%s\n%s" % [it.name, it.info]
+	if e is InputEventMouseButton and e.pressed and hover >= 0:
+		var s: Array = sl[hover]
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			if hand[0] == s[0] and hand[0]:
+				var k: int = mini(hand[1], int(DB.items[s[0]].get("stack", 99)) - s[1]); s[1] += k; hand[1] -= k; if hand[1] <= 0: hand = [0, 0]
+			else: sl[hover] = hand; hand = s
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			if hand[0] == 0 and s[0]: var k: int = ceili(s[1] / 2.0); hand = [s[0], k]; s[1] -= k; if s[1] == 0: s[0] = 0
+			elif hand[0] and (s[0] == 0 or s[0] == hand[0]): s[0] = hand[0]; s[1] += 1; hand[1] -= 1; if hand[1] <= 0: hand = [0, 0]
+		Bus.inventory_changed.emit()
+	grid.queue_redraw()
+func _process(_d2: float) -> void:
+	if visible and hand[0]: grid.queue_redraw()

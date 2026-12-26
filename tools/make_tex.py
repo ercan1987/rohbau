@@ -85,7 +85,7 @@ def _zebra_z(): return zebra(True)
 def _gehweg():
     t=T("#a9a8a5",.022,.02,.03); e,i=cells(4,4); t.mul(tint(i,.03)); j=sm(2.6-e,0,2); t.mix(j*.7,"#5f5f60"); t.h=-j*2+noise(1)*.1; return t
 @t
-def _dachkies(): t=T("#8d8a86",.03,.03,.05); g=noise(1.7); t.mul(1+.12*g); t.h=g*.8; return t
+def _dachkies(): t=T("#8d8a86",.02,.02,.05); g=noise(1.4); t.mul(1+.05*g); t.h=g*.8; return t
 def beton(col,joints=True):
     t=T(col,.014,.018,.035); t.mix(sm(noise((30,3)),.9,2.4)*.1,"#4a4a4c"); p=noise(1.3); t.mix(sm(p,2.3,2.8)*.4,"#55565a"); t.h=-sm(p,2.3,2.8)*.8
     if joints:
@@ -189,14 +189,14 @@ def _neon_gelb(): return neon("#ffb515","#fff1c2")
 @t
 def _lampe(): t=T("#d6d9dc",.005,.005,.01); e,i=cells(1,1); m=sm(e,16,24); t.mix(m,"#fff4d9"); t.a=m; return t
 @t
-def _laterne(): t=T("#23262c",.01,.01,.01); e,i=cells(1,1); m=sm(e,18,28); t.mix(m,"#ffe6b0"); t.a=m; return t
+def _laterne(): t=T("#23262c",.01,.01,.01); e,i=cells(1,1); m=sm(e,18,28); t.mix(m,"#ffe6b0"); t.a[:]=1; return t
 @t
-def _mast(): t=T("#3b4048",.01,.01,.02); t.mul(.86+.2*np.sin(U*math.pi)); return t
+def _mast(): t=T("#3b4048",.01,.01,.02); t.mul(.86+.2*np.sin(U*math.pi)); t.a[:]=1; return t
 # ---------- Pflanzen ----------
 @t
 def _stamm(): t=T("#6e5239",.04,.03,.03); n=noise((16,1.6)); t.mul(1+.14*n); t.h=n; return t
 @t
-def _palme(): t=T("#9c7e5c",.03,.03,.03); w=(V*5+.06*np.sin(U*2*math.pi))%1; t.mul(.72+.36*w); t.h=w*2; return t
+def _palme(): t=T("#9c7e5c",.03,.03,.03); w=(V*5+.06*np.sin(U*2*math.pi))%1; t.mul(.72+.36*w); t.h=w*2; t.a[:]=1; return t
 @t
 def _stamm_oben(): t=T("#b08a5c",.02,.02,.02); r=np.hypot(U-.5,V-.5)*S; w=np.sin(r*.35+noise(14)*1.2); t.mul(1+.07*w); t.mix(sm(r,112,120),"#6e5239"); t.h=w*.3; return t
 def blattwerk(cols,n,r0,r1,bg):
@@ -325,7 +325,7 @@ def _solar(): t=T("#12264a",.01,.01,.03); e,i=cells(8,8); t.mix(sm(1.6-e,0,1)*.6
 @t
 def _polster(): t=T("#6a1f4d",.02,.02,.03); u=(U*4+V*4)%1; v=(U*4-V*4)%1; d=np.minimum(np.minimum(u,1-u),np.minimum(v,1-v)); h=sm(d,0,.45); t.mul(.6+.55*h); t.h=h*4; return t
 @t
-def _rampe(): t=T("#f0a818",.01,.01,.02); m=((U+V)*3)%1; t.mix(sm(m,.48,.5)*(1-sm(m,.98,1)),"#1b1b1f"); return t
+def _rampe(): t=T("#f0a818",.01,.01,.02); m=((U+V)*3)%1; t.mix(sm(m,.48,.5)*(1-sm(m,.98,1)),"#1b1b1f"); t.a[:]=1; return t
 @t
 def _aufzug(): t=T("#aab1b8",.01,.01,.02); t.mul(1+.03*noise((30,.8))); t.draw(lambda c:(rc(c,16,40,224,216,"#3a3f47",1,4),rc(c,24,48,100,208,"#c3c9cf"),rc(c,132,48,100,208,"#c3c9cf"))); t.draw(lambda c:(c.set_source_rgba(1,.75,.2,1),c.move_to(112,30),c.line_to(128,10),c.line_to(144,30),c.fill()),alpha=1); return t
 @t

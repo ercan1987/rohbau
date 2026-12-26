@@ -317,6 +317,7 @@ func _strand() -> void:
 	var ostkante := k.x == 5 and k.y < 5
 	if ostkante: _strassen()
 	elif k.y == 5: fill(1, G, 1, 8, G, 8, "asphalt")
+	if k.y == 5 and posmod(k.x, 3) == 0 and k.x < 5: fill(13, G + 1, 3, 13, G + 1, 6, "rampe")
 	for x in range(10 if ostkante else 0, 32): for z in range(10, 32):
 		var t := (x - 14) if ostkante else (z - 14); var y := G - clampi(t / 5, 0, 4) if t > 0 else G
 		if t < 0: put(x, G, z, "dielen"); continue

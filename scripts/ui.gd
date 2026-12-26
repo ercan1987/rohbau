@@ -27,10 +27,8 @@ static func sb(c: Color, r := 8) -> StyleBoxFlat:
 ## Texte sprechen von Tasten. Mit Touch-Steuerung heißen sie anders
 static var touch := false
 static var _tx: Dictionary = {}
-const SWAP: Array[Array] = [["WASD fahren, Leertaste bremsen, X aussteigen", "Links lenken und Gas geben, rechts umsehen"], ["WASD fahren, Umschalt Gas, Leertaste absteigen", "Links lenken, weit durchziehen gibt Gas"], ["Klick oder Leertaste: ", "Tippen: "], ["  (R wechselt)", ""],
-	["Rechtsklick setzt das Modul, R dreht, X verwirft es", "Grüner Knopf setzt das Modul"], ["Klick im grünen Bereich, X bricht ab", "Tipp, wenn der Strich im Grünen ist"], ["Leertaste halten", "Sprungknopf halten"], ["Linke Maustaste gedrückt halten", "Orangen Knopf halten"], ["linke Maustaste halten", "orangen Knopf halten"],
-	["Drück E und bau dort", "Öffne oben rechts das Handy und bau dort"], ["Mit E holst du dein Handy raus.", "Oben rechts ist dein Handy."], ["Handy (E), Jobs", "Handy, Jobs"], ["(E, an der", "(Handy, an der"], ["(E)", "(Handy)"], ["(1 bis 9) ", "(unten antippen) "],
-	["mit Rechtsklick", "mit dem grünen Knopf"], [", Rechtsklick auf", ", grüner Knopf auf"], [": Rechtsklick", ": grüner Knopf"], ["Rechtsklick", "Grüner Knopf"]]
+const SWAP: Array[Array] = [["WASD fahren, Leertaste driften, X aussteigen", ""], ["F: bauen, R: drehen, X: abbrechen", "Grüner Knopf baut"], ["   R: drehen   X: abbrechen", ""], ["Öffne das Handy (E), wähl", "Öffne oben rechts das Handy, wähl"], ["Klick oder Leertaste: ", "Tippen: "], ["  (R wechselt)", ""],
+	["Klick im grünen Bereich, X bricht ab", "Tipp, wenn der Strich im Grünen ist"], ["Leertaste halten", "Sprungknopf halten"], ["zünde es (F)", "zünde es (grüner Knopf)"], ["(Dose in die Hand, F)", "(Dose in die Hand, grüner Knopf)"], ["(E)", ""], ["Rechtsklick:", "Grüner Knopf:"], ["Rechtsklick", "Grüner Knopf"], ["F: ", "Grüner Knopf: "]]
 static func t(s: String) -> String:
 	if not touch: return s
 	if not _tx.has(s):

@@ -44,3 +44,20 @@ x=t(1.1); save("drohne",(np.sign(np.sin(2*np.pi*196*x))*.4+np.sin(2*np.pi*(392+6
 save("hupe",(np.sign(sine(311,.34))+np.sign(sine(392,.34)))*.5*np.minimum(1,np.minimum(t(.34)/.01,(.34-t(.34))/.03)),.35)
 sir=sine(330+120*np.minimum(1,t(2.2)/.9)-110*np.maximum(0,t(2.2)-1.3)/.9,2.2); save("schicht",np.tanh(2*sir)*np.hanning(int(R*2.2))**.5,.5)
 save("fanfare",np.concatenate([ring([f,f*2,f*3],d,3.5) for f,d in((392,.16),(523,.16),(659,.16),(784,.3),(659,.14),(784,.7))]),.65)
+
+# Loothattan: Schüsse, Explosionen, Reifen, Rotor
+def knall(d,k,a,b,tief,g=1): return bp(nz(d),a,b)*env(d,.0006,k)*g+np.tanh(2*sine(np.linspace(tief,tief*.35,int(R*d)),d))*env(d,.001,k*.7)*.7+lp(nz(d),900)*env(d,.004,k*.28)*.22
+save("schuss_pistole",np.tanh(1.8*knall(.4,30,500,6500,190)),.62); save("schuss_mp",np.tanh(1.6*knall(.26,44,700,7500,210)),.5); save("schuss_schrot",np.tanh(2.4*knall(.6,16,200,5200,120)),.8)
+save("schuss_gewehr",np.tanh(2*knall(.42,26,400,7000,160)),.6); save("schuss_gross",np.tanh(2.6*knall(.9,11,200,6500,130)),.85)
+save("rakete",bp(nz(.8),300,3500)*env(.8,.02,4)+sine(np.linspace(160,70,int(R*.8)),.8)*env(.8,.01,5)*.4,.6)
+x=t(1.9); save("bumm",np.tanh(2.6*(lp(nz(1.9),420)*env(1.9,.003,2.6)*3+sine(np.linspace(85,26,int(R*1.9)),1.9)*env(1.9,.002,2.4)*1.1+bp(nz(1.9),600,5000)*env(1.9,.001,11)*.5+bp(nz(1.9),300,1800)*env(1.9,.12,2.2)*.35)),.95)
+save("nachladen",np.concatenate([ring([800,1700],.07,60),np.zeros(int(R*.1)),bp(nz(.08),900,5000)*env(.08,.002,50)*.6,np.zeros(int(R*.06)),ring([620,1450,2600],.1,40)]),.55)
+save("piep",sine(1760,.07)*env(.07,.002,12),.4); save("muenze",np.concatenate([ring([2093,3136],.05,18),ring([2794,4186],.18,14)]),.35)
+save("crash",np.tanh(2*(ring([180,410,730,1240,2100],.55,9)*.5+bp(nz(.55),200,6000)*env(.55,.001,13)+np.pad(ring([2900,4300,6100],.3,14)*.4,(int(R*.06),0))[:int(R*.55)] if False else ring([180,410,730,1240,2100],.55,9)*.5+bp(nz(.55),200,6000)*env(.55,.001,13))),.75)
+save("rums",lp(nz(.25),500)*env(.25,.002,16)*2+sine(np.linspace(130,50,int(R*.25)),.25)*env(.25,.002,14),.75)
+save("reifen",bp(nz(.34),900,2400)*np.hanning(int(R*.34))**.5*(1+.4*np.sin(2*np.pi*58*t(.34)))+sine(780+40*np.sin(2*np.pi*31*t(.34)),.34)*np.hanning(int(R*.34))*.25,.4)
+save("zisch",bp(nz(.9),1500,8000)*env(.9,.05,3),.5)
+r=t(.5); save("rotor",lp(nz(.5),700)*(.15+np.clip(np.sin(2*np.pi*12*r),0,1)**3)*2+sine(62,.5)*(.2+np.clip(np.sin(2*np.pi*12*r),0,1)**2)*.6,.5)
+m=np.hanning(int(R*.55))**.35; save("motor",lp(motor(.55,88),1500)*m,.4)
+save("menge",bp(nz(1.4),350,1500)*np.hanning(int(R*1.4))*(1+.5*np.sin(2*np.pi*5*t(1.4))),.4)
+save("treffer",ring([1900,2800],.05,60),.4)

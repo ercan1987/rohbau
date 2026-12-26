@@ -28,4 +28,18 @@ func _ready() -> void:
 	var fc := fern.compress(FileAccess.COMPRESSION_ZSTD)
 	f.store_var({"kopf": kopf, "fern": laengen, "fern_n": fern.size(), "fern_c": fc.size()}); f.store_buffer(fc)
 	for c in teile: f.store_buffer(c)
+	_karte(w)
 	f.close(); print("Vierecke fern ", quads, "  Fern KB ", fc.size() / 1024, "  Blöcke KB ", pos / 1024, "  gesamt ms ", Time.get_ticks_msec() - t0); w.free(); get_tree().quit()
+
+## Übersichtskarte: ein Bildpunkt je Meter
+func _karte(w: World) -> void:
+	var b := Image.create(384, 384, false, Image.FORMAT_RGB8)
+	for x in 384: for z in 384:
+		var p: Plot = w.plots[Vector2i((x >> 5) - 6, (z >> 5) - 6)]; var c := (x & 31) * 32 + (z & 31); var y := p.ht[c]; var id := p.blocks[c * 96 + y]
+		var k := DB.layer_color[DB.tex[id * 6 + 2]] if id else Color.BLACK; var n := str(DB.blocks[id].key) if id else ""
+		if y <= 24: k = Color("4a5566") if n == "asphalt" else Color("c8ced6") if n.begins_with("linie") or n.begins_with("zebra") else Color("7d8794") if n == "gehweg" else Color("2f7fc4") if n == "wasser" else k * .8
+		else:
+			var g := k.get_luminance(); k = Color(g * .95, g, g * 1.08).lerp(k, .4) * (.8 + minf(y - 24, 60) * .009); k = k.lerp(Color("8793a6"), .3)
+			if x > 0 and z > 0: var l: Plot = w.plots[Vector2i(((x - 1) >> 5) - 6, ((z - 1) >> 5) - 6)]; var h := l.ht[((x - 1) & 31) * 32 + ((z - 1) & 31)]; k = k * (1.25 if h < y - 2 else .7 if h > y + 2 else 1.0)
+		b.set_pixel(x, z, k.clamp())
+	var f := FileAccess.open("res://assets/karte.bin", FileAccess.WRITE); f.store_buffer(b.save_webp_to_buffer(false)); f.close(); b.save_png("/tmp/karte.png")

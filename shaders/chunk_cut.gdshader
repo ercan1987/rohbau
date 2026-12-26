@@ -15,7 +15,7 @@ void fragment() {
 	float f = fogf(VERTEX);
 	ALBEDO = t.rgb * (1.0 - f);
 	vec3 e = t.rgb * (ambient(vc.g, vc.b, vc.r, wn) + head(VERTEX, NORMAL));
-	if (par[l].z == 1.0) { e = t.rgb * (1.0 + 0.7 * g_night); }
+	if (par[l].z == 1.0) { e = mix(e, t.rgb * 1.7, 0.15 + 0.85 * g_night); }
 	EMISSION = mix(e, g_fog.rgb, f);
 }
 void light() {
