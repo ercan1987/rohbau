@@ -9,17 +9,6 @@ varying vec3 dir;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void vertex() { dir = VERTEX; }
-// Kran-Silhouetten am Horizont
-float crane(vec2 q, float id) {
-	float ht = 0.10 + 0.10 * h(vec2(id, 3.0));
-	float side = h(vec2(id, 5.0)) < 0.5 ? -1.0 : 1.0;
-	float x = q.x * side;
-	float mast = step(abs(x), 0.004) * step(q.y, ht) * step(0.0, q.y);
-	float jib = step(-0.03, x) * step(x, 0.10) * step(abs(q.y - ht), 0.0035);
-	float tip = step(abs(x), 0.003) * step(ht, q.y) * step(q.y, ht + 0.022);
-	float rope = step(abs(x - 0.07), 0.0008) * step(ht - 0.05, q.y) * step(q.y, ht);
-	return max(max(mast, jib), max(tip, rope));
-}
 void fragment() {
 	vec3 d = normalize(dir);
 	float y = max(d.y, 0.0);
@@ -40,10 +29,9 @@ void fragment() {
 		float st = step(0.955, h(g)) * smoothstep(0.16, 0.05, length(fract(gg) - 0.5)) * g_night * (1.0 - m);
 		c += st * (0.5 + 0.5 * sin(TIME * 2.0 + h(g + 7.0) * 40.0));
 	}
-	float az = atan(d.z, d.x) / 6.28318 * 22.0;
-	float id = floor(az);
-	float cr = crane(vec2((fract(az) - 0.5) * 0.285, d.y), id) * step(0.35, h(vec2(id, 1.0)));
-	float bl = step(0.0, d.y) * step(d.y, 0.02 + 0.05 * h(vec2(floor(az * 7.0), 2.0)));
-	c = mix(c, mix(g_fog.rgb, g_top.rgb, 0.35) * 0.86, max(cr, bl * 0.75));
+	// Ferne Küste
+	float az = atan(d.z, d.x) * 9.0; float k = 0.012 + 0.022 * n(vec2(az, 3.0)) + 0.010 * n(vec2(az * 4.0, 9.0));
+	c = mix(c, mix(g_fog.rgb, g_top.rgb, 0.45) * 0.88, step(d.y, k) * smoothstep(0.35, 0.6, n(vec2(az * 0.35, 1.0))) * 0.7);
+	c = mix(c, g_fog.rgb, step(d.y, 0.0));
 	ALBEDO = c;
 }

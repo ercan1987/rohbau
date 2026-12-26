@@ -6,8 +6,15 @@ const H := 96
 const CS := 16
 const SEC := 32
 
-var gen: PlotGen
-var world_seed := 1
+var gen: PlotGen            # nur beim Backen
+var _bin: FileAccess
+var _kopf: Array = []
+var _start := 0
+var fern_mat: ShaderMaterial
+var fern: Array[MeshInstance3D] = []
+var fern_neu: Dictionary = {}     # Nummer -> eigenes Fernmodell umgebauter Grundstücke
+var _nah := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
+var _fj: Fern = null
 var plots: Dictionary = {}          # Vector2i -> Plot
 var edits: Dictionary = {}          # Vector2i -> {index: id}
 var placed: Dictionary = {}         # Vector3i -> true, vom Spieler gebaut
@@ -23,14 +30,35 @@ var _last_key := Vector2i(99999, 99999)
 var _last: Plot = null
 var budget_us := 7000
 
-func setup(s: int) -> void:
-	world_seed = s
-	gen = PlotGen.new(s)
-	for n: String in ["chunk", "chunk_cut", "chunk_blend"]:
-		var m := ShaderMaterial.new()
-		m.shader = load("res://shaders/%s.gdshader" % n)
-		m.set_shader_parameter("tex", DB.tex_array)
-		mats.append(m)
+func setup() -> void:
+	for n: String in ["chunk", "chunk_cut", "chunk_blend"]: mats.append(_mat(n))
+	fern_mat = _mat("chunk"); fern_mat.set_shader_parameter("fern", true); fern_mat.set_shader_parameter("nah", _nah)
+	_bin = FileAccess.open("res://assets/stadt.bin", FileAccess.READ); var k: Dictionary = _bin.get_var(); _kopf = k.kopf
+	var fb := _bin.get_buffer(k.fern_c).decompress(k.fern_n, FileAccess.COMPRESSION_ZSTD); _start = _bin.get_position(); var o := 0
+	for l: int in k.fern: _fernteil(fb, o); o += l
+
+func _mat(n: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % n); m.set_shader_parameter("tex", DB.tex_array); m.set_shader_parameter("rel", DB.rel_array); m.set_shader_parameter("par", DB.par); return m
+func fein(on: bool) -> void: for m: ShaderMaterial in mats + [fern_mat]: m.set_shader_parameter("fein", 1.0 if on else 0.0)
+
+func _fernteil(b: PackedByteArray, o: int) -> void:
+	var q := b.decode_s32(o); var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var u := PackedVector2Array(); v.resize(q * 4); n.resize(q * 4); c.resize(q * 4); u.resize(q * 4); var r := o + 4 + q * 20
+	for i in q * 4: var s := o + 4 + i * 5; v[i] = Vector3(b.decode_s16(s), b[s + 2], b.decode_s16(s + 3))
+	for i in q:
+		var d := Vector3(DB.DIRS[b[r + i * 3]]); var k := Color(1, 1, 0, b[r + i * 3 + 1] / 255.0); var w := Vector2(b[r + i * 3 + 2], 0)
+		for j in range(i * 4, i * 4 + 4): n[j] = d; c[j] = k; u[j] = w
+	var m := MeshInstance3D.new(); m.mesh = Fern.netz(v, n, c, u); m.material_override = fern_mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); fern.append(m)
+
+## Fein geladene Grundstücke im Fernmodell ausblenden
+func _fernbits() -> void:
+	var n := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0]); var voll := {}
+	for k: Vector3i in sections: var q := Vector2i(k.x >> 1, k.z >> 1); voll[q] = voll.get(q, 0) + 1
+	for q: Vector2i in voll:
+		var i := Karte.nr(q)
+		if i >= 0 and voll[q] == 12: n[i / 24] |= 1 << (i % 24)
+	for i: int in fern_neu:
+		var da := (n[i / 24] >> (i % 24)) & 1 == 1; (fern_neu[i] as MeshInstance3D).visible = not da; n[i / 24] |= 1 << (i % 24)
+	if n != _nah: _nah = n; fern_mat.set_shader_parameter("nah", n)
 
 # ---------- Zugriff ----------
 func plot_at(x: int, z: int) -> Plot:
@@ -94,9 +122,9 @@ func top_y(x: int, z: int) -> int:
 	var p := plot_at(x, z)
 	return p.ht[(x & 31) * 32 + (z & 31)] if p else 40
 
-func biome_name(pos: Vector3) -> String:
-	if pos.y < 34: return "Unterwelt"
-	return PlotGen.BIOME_NAMES[gen.biome(Vector2i(floori(pos.x / 32), floori(pos.z / 32)))]
+func ort(pos: Vector3) -> String:
+	if pos.y < 21: return "Unter der Stadt"
+	return Karte.VIERTEL.get(Karte.viertel_bei(pos), "Auf See")
 
 # ---------- Nachladen ----------
 func update_center(pos: Vector3) -> void:
@@ -110,21 +138,23 @@ func update_center(pos: Vector3) -> void:
 	for dx in range(-pr, pr + 1):
 		for dz in range(-pr, pr + 1):
 			var k := pc + Vector2i(dx, dz)
-			if not plots.has(k) and not (_pj and _pj.key == k): _want_plots.append(k)
+			if Karte.nr(k) >= 0 and not plots.has(k) and not (_pj and _pj.key == k): _want_plots.append(k)
 	_want_plots.sort_custom(func(a: Vector2i, d: Vector2i) -> bool: return (a - pc).length_squared() > (d - pc).length_squared())
 	for dx in range(-radius, radius + 1):
 		for dz in range(-radius, radius + 1):
 			if dx * dx + dz * dz > (radius + .5) * (radius + .5): continue
 			for sy in 3:
 				var k := Vector3i(c.x + dx, sy, c.y + dz)
-				if not sections.has(k): _want.append(k)
+				if Karte.nr(Vector2i(k.x >> 1, k.z >> 1)) >= 0 and not sections.has(k): _want.append(k)
 	_want.sort_custom(func(a: Vector3i, d: Vector3i) -> bool: return _rank(a) > _rank(d))
 	# Fernes entladen
 	for k: Vector3i in sections.keys():
 		if maxi(absi(k.x - c.x), absi(k.z - c.y)) > radius + 2:
 			sections[k].queue_free(); sections.erase(k)
 	for k: Vector2i in plots.keys():
-		if maxi(absi(k.x - pc.x), absi(k.y - pc.y)) > pr + 1: plots.erase(k)
+		if maxi(absi(k.x - pc.x), absi(k.y - pc.y)) > pr + 1:
+			if edits.has(k) and _um.has(k): _um.erase(k); _fern_auf.append(plots[k])
+			plots.erase(k)
 	_last_key = Vector2i(99999, 99999)
 
 func _rank(k: Vector3i) -> int:
@@ -138,12 +168,10 @@ func _process(_d: float) -> void:
 	if gen: work(budget_us)
 	_cull_t -= 1
 	if _cull_t > 0: return
-	_cull_t = 10
+	_cull_t = 6
 	var cam := get_viewport().get_camera_3d()
 	if not cam: return
-	var p := cam.global_position; var deep := p.y < 37
-	for k: Vector3i in sections:
-		if k.y == 0: (sections[k] as Node3D).visible = deep or Vector2(k.x * 16 + 8 - p.x, k.z * 16 + 8 - p.z).length_squared() < 700
+	_fernbits()
 
 func work(us: int) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -166,14 +194,30 @@ func work(us: int) -> void:
 			var pk: Vector2i = _want_plots.pop_back()
 			if not plots.has(pk): _pj = Plot.new(); _pj.key = pk; _stage = 0
 			continue
+		if _fj:
+			if _fj.step(): _fern_fertig()
+			continue
+		if not _fern_auf.is_empty(): var fp: Plot = _fern_auf.pop_front(); _fj = Fern.new(fp, Karte.nr(fp.key)); continue
 		if not _want.is_empty(): center = Vector2i(99999, 0)
 		return
+
+var _um: Dictionary = {}          # seit dem Laden umgebaut
+var _fern_auf: Array[Plot] = []
+func _fern_fertig() -> void:
+	var i := _fj.nr; var m: MeshInstance3D = fern_neu.get(i)
+	if not m: m = MeshInstance3D.new(); m.material_override = _fernmat2(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); fern_neu[i] = m
+	m.mesh = Fern.netz(_fj.v, _fj.n, _fj.col, _fj.u); _fj = null
+var _fm2: ShaderMaterial
+func _fernmat2() -> ShaderMaterial:
+	if not _fm2: _fm2 = _mat("chunk"); _fm2.set_shader_parameter("lsun", 1.0)
+	return _fm2
 
 func _ready_for(k: Vector3i) -> bool:
 	# Alle Grundstücke, deren Licht hier hineinreichen kann
 	for dx: int in [-15, 31]:
 		for dz: int in [-15, 31]:
-			if not plots.has(Vector2i((k.x * 16 + dx) >> 5, (k.z * 16 + dz) >> 5)): return false
+			var q := Vector2i((k.x * 16 + dx) >> 5, (k.z * 16 + dz) >> 5)
+			if Karte.nr(q) >= 0 and not plots.has(q): return false
 	return true
 
 func _finish_job() -> void:
@@ -202,7 +246,9 @@ var _h := 0
 func _load_step(until: int) -> void:
 	var p := _pj
 	match _stage:
-		0: _fill_plot(p)
+		0:
+			_fill_plot(p)
+			if not edits.has(p.key): _pj = null; _add_plot(p, false); return
 		1: _q = Lighting.begin(p); _h = 0
 		2:
 			_h = Lighting.flood(p.blocks, p.sky, _q, _h, until)
@@ -211,32 +257,39 @@ func _load_step(until: int) -> void:
 		3:
 			_h = Lighting.flood(p.blocks, p.blk, _q, _h, until)
 			if _h < _q.size(): return
-			_pj = null; _add_plot(p); return
+			_pj = null; _add_plot(p, true); return
 	_stage += 1
 
 func _fill_plot(p: Plot) -> void:
-	var k := p.key
-	gen.build(p)
+	var k := p.key; var n := 98304
+	if gen: gen.build(p)
+	else:
+		var e: Array = _kopf[Karte.nr(k)]; _bin.seek(_start + int(e[0])); var r := _bin.get_buffer(e[1]).decompress(n * 3 + 2048, FileAccess.COMPRESSION_ZSTD)
+		p.blocks = r.slice(0, n); p.sky = r.slice(n, n * 2); p.blk = r.slice(n * 2, n * 3); p.ht = r.slice(n * 3, n * 3 + 1024); p.top = r.slice(n * 3 + 1024); p.low = e[2]
 	if edits.has(k):
 		var e: Dictionary = edits[k]
 		for i: int in e:
 			p.blocks[i] = e[i]
 			var y := i % 96; var c := i / 96
 			if e[i] == 0 or DB.opaque[e[i]] == 0: p.low = mini(p.low, y)
-			if e[i] != 0:
-				p.ht[c] = maxi(p.ht[c], y)
-				if DB.light[e[i]] > 0: p.lamps.append(i)
+			if e[i] != 0: p.ht[c] = maxi(p.ht[c], y)
+		p.lamps = PackedInt32Array()
+		for l in DB.lampen:
+			var i := p.blocks.find(l)
+			while i >= 0: p.lamps.append(i); i = p.blocks.find(l, i + 1)
 
-func _add_plot(p: Plot) -> void:
+func _add_plot(p: Plot, neu := true) -> void:
 	plots[p.key] = p
 	_last_key = Vector2i(99999, 99999)
-	Lighting.join_neighbours(self, p)
+	if neu: Lighting.join_neighbours(self, p)
 	Bus.plot_loaded.emit(p.key)
 
 func load_plot(k: Vector2i) -> void:
 	if _pj and _pj.key == k: _pj = null
 	var p := Plot.new(); p.key = k
-	_fill_plot(p); Lighting.init_plot(p); _add_plot(p)
+	_fill_plot(p)
+	if edits.has(k): Lighting.init_plot(p)
+	_add_plot(p, edits.has(k))
 
 # ---------- Ändern ----------
 func set_block(v: Vector3i, id: int, by_player := true, now := false) -> void:
@@ -244,7 +297,7 @@ func set_block(v: Vector3i, id: int, by_player := true, now := false) -> void:
 	var k := Vector2i(v.x >> 5, v.z >> 5)
 	var i := ((v.x & 31) * 32 + (v.z & 31)) * 96 + v.y
 	if not edits.has(k): edits[k] = {}
-	edits[k][i] = id
+	edits[k][i] = id; _um[k] = true
 	if id != 0 and by_player: placed[v] = true
 	elif id == 0: placed.erase(v)
 	var p: Plot = plots.get(k)
@@ -287,7 +340,7 @@ func ray(from: Vector3, dir: Vector3, reach: float, water := false) -> Dictionar
 	var t := 0.0
 	while t <= reach:
 		var id := gb(c.x, c.y, c.z)
-		if id != 0 and (water or id != 56): return {"pos": c, "normal": n, "id": id, "t": t}
+		if id != 0 and (water or id != 50): return {"pos": c, "normal": n, "id": id, "t": t}
 		if tm.x < tm.y and tm.x < tm.z: c.x += step.x; t = tm.x; tm.x += td.x; n = Vector3i(-step.x, 0, 0)
 		elif tm.y < tm.z: c.y += step.y; t = tm.y; tm.y += td.y; n = Vector3i(0, -step.y, 0)
 		else: c.z += step.z; t = tm.z; tm.z += td.z; n = Vector3i(0, 0, -step.z)

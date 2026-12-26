@@ -1,155 +1,95 @@
-"""Einzige Quelle für Blöcke, Items und Rezepte -> data/game.json"""
+"""Einzige Quelle für Blöcke, Items, Rezepte und Texturwerte -> data/game.json"""
 import json, os
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "game.json")
+# Textur: (Meter je Kachel, Glanz 0..1, Leuchtart, Relief). Leuchtart: 0 keine, 1 Alpha leuchtet immer, 2 Alpha ist Fensterglas (spiegelt, nachts an), 3 Tanzfläche
+TEX = {
+ "fels":(4,0,0,1),"grund":(4,0,0,1),"erde":(2,0,0,1),"gras":(4,0,0,.6),"gras_seite":(1,0,0,.6),"sand":(4,0,0,.5),
+ "asphalt":(4,.06,0,.35),"linie_xa":(1,.06,0,.3),"linie_xb":(1,.06,0,.3),"linie_za":(1,.06,0,.3),"linie_zb":(1,.06,0,.3),"zebra_x":(1,.06,0,.3),"zebra_z":(1,.06,0,.3),
+ "gehweg":(2,.05,0,.8),"beton":(4,.05,0,.4),"beton_dunkel":(4,.08,0,.6),"ziegel":(2,0,0,1.2),"ziegel_weiss":(2,.05,0,1.1),"klinker":(2,.05,0,1.2),
+ "putz_creme":(4,0,0,.18),"putz_rosa":(4,0,0,.18),"putz_mint":(4,0,0,.18),"putz_weiss":(4,0,0,.18),"putz_gelb":(4,0,0,.18),
+ "holz":(2,.05,0,.9),"parkett":(2,.22,0,.4),"marmor":(4,.35,0,.1),"marmor_schwarz":(4,.45,0,.1),"gold":(2,.8,0,.35),"stahl":(2,.35,0,.7),"wellblech":(2,.2,0,1.6),
+ "cont_rot":(2,.15,0,1.8),"cont_blau":(2,.15,0,1.8),"cont_gelb":(2,.15,0,1.8),"cont_gruen":(2,.15,0,1.8),
+ "fassade_glas":(4,.75,2,.4),"fassade_dunkel":(4,.8,2,.4),"fassade_gold":(4,.8,2,.4),"fassade_stein":(4,.6,2,.5),"fassade_ziegel":(4,.6,2,1.0),"fassade_hotel":(4,.6,2,.35),
+ "glas":(2,.6,0,0),"neon_pink":(1,0,1,.4),"neon_cyan":(1,0,1,.4),"neon_gelb":(1,0,1,.4),"lampe":(1,0,1,.2),"laterne":(1,0,1,.2),"mast":(1,.3,0,.2),
+ "stamm":(1,0,0,1.2),"palme":(1,0,0,1.2),"stamm_oben":(1,0,0,.6),"laub":(1,0,0,0),"palmblatt":(1,0,0,0),"hecke":(2,0,0,1.0),"wasser":(4,.7,0,.6),"poolfliese":(1,.3,0,.4),
+ "teppich":(2,0,0,.4),"tanzflaeche":(2,.4,3,.2),"tresor":(1,.4,0,1.0),"tresor_seite":(1,.4,0,.8),"automat":(1,.2,1,.6),"blech":(2,.3,0,.4),"dunkelblech":(2,.3,0,.4),"kiste":(1,.1,0,1.0),"kiste_oben":(1,.1,0,1.0),
+ "werkbank":(1,.1,0,.9),"werkbank_oben":(1,.1,0,.7),"kamera":(1,.2,1,.5),"bunker":(4,.05,0,1.0),"dynamit":(1,.1,1,.8),"dynamit_oben":(1,.1,0,.8),"tresen":(1,.15,0,.9),"tresen_oben":(2,.5,0,.1),
+ "dj":(1,.3,1,.5),"dj_oben":(1,.3,1,.5),"kasse":(1,.2,1,.5),"drucker":(1,.2,1,.6),"server":(1,.2,1,.5),"roulette":(1,.3,0,.4),"zaun":(1,.2,0,0),"geruest":(1,.1,0,0),"kran":(1,.1,0,0),
+ "blume":(1,0,0,0),"farn":(1,0,0,0),"fahne":(1,0,0,.3),"dachkies":(4,0,0,1.0),"dachziegel":(2,.05,0,1.4),"solar":(2,.7,0,.3),"reklame1":(4,.1,1,.1),"reklame2":(4,.1,1,.1),"reklame3":(4,.1,1,.1),"reklame4":(4,.1,1,.1),
+ "aufzug":(1,.4,1,.5),"schild":(1,.1,1,.3),"polster":(1,.1,0,1.2),"rampe":(1,.1,0,.4),"dielen":(2,.05,0,1.0),"kern":(4,.02,0,.6)}
+NAMES = list(TEX)
 B = []
-def b(id, key, name, tex, kind="cube", hard=1.0, lvl=0, cls="", drop=None, n=1, light=0, solid=True, opaque=None, snd="stein", info="", climb=False, boxes=None):
+def b(id, key, name, tex, kind="cube", hard=1.0, lvl=0, price=0, light=0, solid=True, opaque=None, snd="stein", info="", climb=False, boxes=None, drop=None, weak=False, cat="", lux=0):
     if isinstance(tex, str): tex = [tex]*4
     if len(tex) == 2: tex = [tex[0], tex[1], tex[1], tex[0]]
     if len(tex) == 3: tex = [tex[0], tex[1], tex[2], tex[0]]
     if opaque is None: opaque = kind == "cube"
-    B.append(dict(id=id, key=key, name=name, tex=tex, kind=kind, hard=hard, lvl=lvl, cls=cls,
-        drop=key if drop is None else drop, n=n, light=light, solid=solid, opaque=opaque, snd=snd, info=info, climb=climb, boxes=boxes or []))
-# tex: [oben, seite(x), front(z), unten]
-b(1,"fels","Fels","fels",hard=5,lvl=2,info="Braucht den Presslufthammer")
-b(2,"grund","Fundament der Welt","grund",hard=-1,info="Hier hat sogar der Konzern aufgegeben")
-b(3,"erde","Erde","erde",hard=.7,snd="erde")
-b(4,"gras","Bauerwartungsland",["gras","gras_seite","gras_seite","erde"],hard=.8,drop="erde",snd="erde")
-b(5,"kies","Kies","kies",hard=.8,snd="erde",info="Zutat für Beton")
-b(6,"sand","Sand","sand",hard=.7,snd="erde",info="Zutat für Beton und Glas")
-b(7,"lehm","Lehm","lehm",hard=.9,snd="erde",info="Zutat für Beton und Ziegel")
-b(8,"asphalt","Asphalt","asphalt",hard=2.2,lvl=0)
-b(9,"linie_x","Fahrbahn",["linie_x","asphalt","asphalt","asphalt"],hard=2.2,drop="asphalt")
-b(10,"linie_z","Fahrbahn",["linie_z","asphalt","asphalt","asphalt"],hard=2.2,drop="asphalt")
-b(11,"gehweg","Gehwegplatte","gehweg",hard=1.6)
-b(12,"beton","Beton","beton",hard=4,lvl=1,cls="hammer",info="Trägt alles. Am schnellsten gegossen")
-b(13,"frischbeton","Frischbeton","frischbeton",hard=1,drop="",snd="erde",info="Trocknet noch")
-b(14,"schalung","Schalung",["schalung_rand","schalung","schalung","schalung_rand"],hard=.35,snd="holz",info="Form für Frischbeton")
-b(15,"ziegel","Ziegelmauer","ziegel",hard=2.6,cls="hammer")
-b(16,"porenbeton","Porenbeton","porenbeton",hard=1.6,cls="hammer")
-b(17,"stahl","Stahlträger","stahl",hard=4.5,lvl=1,cls="hammer",snd="metall",info="Leitet Strom")
-b(18,"kranstahl","Krangitter","kranstahl",kind="cut",hard=2.2,cls="hammer",snd="metall",climb=True,info="Zum Hochklettern: Leertaste halten")
-b(19,"geruest","Baugerüst",["geruest_oben","geruest","geruest","geruest_oben"],kind="cut",hard=.5,snd="metall",climb=True,info="Zum Hochklettern: Leertaste halten")
-b(20,"glas","Fensterglas","glas",kind="blend",hard=.5,snd="glas",info="Lässt Licht durch")
-b(21,"wellblech","Wellblech","wellblech",hard=1.4,snd="metall")
-for i,(k,n) in enumerate([("rot","Roter"),("blau","Blauer"),("gelb","Gelber"),("gruen","Grüner")]):
-    b(22+i,"cont_"+k,n+" Container",["cont_dach_"+k,"cont_"+k],hard=1.6,snd="metall")
-b(26,"daemmung","Dämmplatte","daemmung",hard=.5,snd="erde",info="Hält warm und dämpft Krach")
-b(27,"bretter","Schalbretter","bretter",hard=1,snd="holz")
-b(28,"stamm","Baumstamm",["stamm_oben","stamm"],hard=1.4,snd="holz",info="Ergibt Schalbretter")
-b(29,"laub","Laub","laub",kind="cut",hard=.3,snd="erde")
-b(30,"schrott","Altmetall-Nest","schrott",hard=1.8,drop="altmetall",n=2,snd="metall",info="Steckt überall im Boden")
-b(31,"kabelsalat","Kabelsalat","kabelsalat",hard=1.6,drop="kupferdraht",n=2,snd="erde",info="Kupfer aus vergessenen Leitungen")
-b(32,"quarz","Quarzader","quarz",hard=3.5,lvl=1,cls="hammer",info="Für Solarzellen",drop="quarzsplitter",n=2)
-b(33,"rohr","Leitungsrohr","rohr",hard=1.4,snd="metall",drop="altmetall")
-b(34,"fliese","Fliesen","fliese",hard=1.4,cls="hammer")
-b(35,"absperrung","Absperrbake","absperrung",kind="model",hard=.4,snd="holz",boxes=[[0,9,6,16,15,10],[1,0,6,4,9,10],[12,0,6,15,9,10]])
-b(36,"dachziegel","Dachziegel","dachziegel",hard=1.4,cls="hammer")
-b(37,"putz","Putz weiß","putz",hard=1.6,cls="hammer")
-b(38,"putz_gelb","Putz sonnengelb","putz_gelb",hard=1.6,cls="hammer")
-b(39,"putz_blau","Putz himmelblau","putz_blau",hard=1.6,cls="hammer")
-b(40,"kuehlschrank","Kühlschrank",["weissblech","weissblech","kuehlschrank"],hard=2.4,cls="schrauber",drop="",snd="metall",info="Zerlegen bringt Motor und Baupläne")
-b(41,"waschmaschine","Waschmaschine",["weissblech","weissblech","waschmaschine"],hard=2.4,cls="schrauber",drop="",snd="metall",info="Zerlegen bringt Motor und Baupläne")
-b(42,"automat","Kaffeeautomat",["dunkelblech","dunkelblech","automat"],hard=2.4,cls="schrauber",drop="",light=7,snd="metall",info="Zerlegen bringt Platine und Baupläne")
-b(43,"schaltschrank","Schaltschrank",["graublech","graublech","schaltschrank"],hard=2.4,cls="schrauber",drop="",snd="metall",info="Zerlegen bringt Platine und Baupläne")
-b(44,"kiste","Werkzeugkiste",["kiste_oben","kiste"],hard=1.2,drop="",snd="holz",info="Rechtsklick öffnet sie")
-b(45,"generator","Stromgenerator",["generator_oben","generator"],hard=1.2,snd="metall",info="Rechtsklick mit Benzin füllt nach. Versorgt 12 Geräte")
-b(46,"solar","Solarpanel",["solar","graublech","graublech","graublech"],hard=1,snd="glas",info="Versorgt tagsüber 4 Geräte, braucht freien Himmel")
-b(47,"kabel","Stromkabel","kabel",kind="kabel",hard=.15,solid=False,snd="erde",info="Verbindet sich mit allem, was Strom führt")
-b(48,"strahler","Baustrahler",["strahler_oben","strahler"],hard=.5,snd="glas",info="Hält Bodenmaschinen fern, braucht Strom")
-b(49,"strahler_an","Baustrahler",["strahler_oben","strahler_an"],hard=.5,drop="strahler",light=15,snd="glas")
-b(50,"schalter","Schalter",["graublech","schalter"],hard=.5,snd="metall",info="Rechtsklick oder per Handy")
-b(51,"schalter_an","Schalter",["graublech","schalter_an"],hard=.5,drop="schalter",snd="metall")
-b(52,"tor","Schiebetor","tor",hard=1.2,snd="metall",info="Öffnet sich mit Strom")
-b(53,"tor_auf","Schiebetor","tor",kind="model",hard=1.2,drop="tor",solid=False,snd="metall",boxes=[[0,14,6,16,16,10]])
-b(54,"sensor","Bewegungsmelder",["graublech","sensor"],hard=.5,snd="metall",info="Leitet Strom, sobald sich jemand nähert")
-b(55,"werkbank","Werkbank",["werkbank_oben","werkbank"],hard=1.2,snd="holz",info="Schaltet große Baupläne frei, wenn du daneben stehst")
-b(56,"wasser","Wasser","wasser",kind="blend",hard=-1,solid=False,drop="",snd="wasser")
-b(57,"richtkranz","Richtkranz","richtkranz",kind="cut",hard=.4,solid=False,snd="erde",info="Hoch oben aufhängen: Richtfest!")
-b(58,"bewehrung","Bewehrungsstahl","bewehrung",kind="cross",hard=.8,solid=False,drop="altmetall",snd="metall")
-b(59,"notlicht","Notleuchte","notlicht",hard=.6,light=13,snd="glas",info="Leuchtet seit Jahren ohne Strom. Frag nicht")
-b(60,"gleis","Gleis",["gleis","kies","kies","kies"],hard=1.8,snd="metall",drop="altmetall",n=2)
-b(61,"bunker","Bunkerbeton","bunker",hard=7,lvl=2,cls="hammer")
-b(62,"server","Vergessener Server",["dunkelblech","dunkelblech","server"],hard=2.4,cls="schrauber",drop="",light=6,snd="metall",info="Rechnet immer noch die Bilanz des Konzerns")
-b(63,"unkraut","Unkraut","unkraut",kind="cross",hard=.1,solid=False,drop="",snd="erde")
-b(64,"blume","Baulückenblume","blume",kind="cross",hard=.1,solid=False,snd="erde",info="War schon vor dem Konzern da")
-b(65,"schild","Bauschild",["bretter","bretter","schild"],hard=.8,snd="holz",info="Fertigstellung: demnächst")
-b(66,"teppich","Holzdielen","dielen",hard=1.1,snd="holz")
-
-b(67,"laterne","Straßenlaterne",["dunkelblech","laterne"],hard=1.2,drop="strahler",snd="glas",info="Wartet auf das Umspannwerk")
-b(68,"laterne_an","Straßenlaterne",["dunkelblech","laterne_an"],hard=1.2,drop="strahler",light=14,snd="glas")
-b(69,"pfosten","Laternenmast","mast",kind="model",hard=1,drop="altmetall",snd="metall",boxes=[[6,0,6,10,16,10]])
-b(70,"bett","Feldbett",["bett_oben","bett"],hard=.8,snd="holz",info="Nachts per Rechtsklick bis zum Morgen schlafen")
-
-b(71,"kamera","Überwachungskamera",["graublech","kamera"],hard=.8,drop="platine",snd="metall",info="Sieht 14 Meter weit. Kaputt sieht sie nichts mehr")
-b(72,"geldkoffer","Geldkoffer",["koffer_oben","koffer"],hard=1.0,drop="beute",n=1,snd="metall",info="Der Lohn, den der Konzern nie ausgezahlt hat")
-b(73,"spind","Kleiderspind",["dunkelblech","spind"],hard=1.2,snd="metall",info="Rechtsklick: umziehen")
-b(74,"marmor","Marmor","marmor",hard=3,cls="hammer")
-b(75,"tresen","Tresen",["dielen","tresen"],hard=1.2,snd="holz")
+    B.append(dict(id=id, key=key, name=name, tex=tex, kind=kind, hard=hard, lvl=lvl, price=price, light=light, solid=solid, opaque=opaque, snd=snd, info=info,
+        climb=climb, boxes=boxes or [], drop=key if drop is None else drop, weak=weak, cat=cat, lux=lux))
+# tex: [oben, seite(x), front(z), unten]. hard = Sekunden mit bloßen Händen, Sprengkraft reißt alles unter 9
+b(1,"fels","Fels","fels",hard=4,price=2,cat="Rohbau"); b(2,"grund","Inselsockel","grund",hard=-1)
+b(3,"erde","Erde","erde",hard=.6,snd="erde",price=1,cat="Garten"); b(4,"gras","Rasen",["gras","gras_seite","gras_seite","erde"],hard=.7,snd="erde",price=2,cat="Garten")
+b(5,"sand","Sand","sand",hard=.5,snd="erde",price=1,cat="Garten"); b(6,"asphalt","Asphalt","asphalt",hard=1.6,price=2,cat="Rohbau")
+for i,k in enumerate(["linie_xa","linie_xb","linie_za","linie_zb","zebra_x","zebra_z"]): b(7+i,k,"Fahrbahn",[k,"asphalt","asphalt","asphalt"],hard=1.6,drop="asphalt")
+b(13,"gehweg","Gehwegplatten","gehweg",hard=1.4,price=2,cat="Rohbau"); b(14,"beton","Beton","beton",hard=3,price=3,cat="Rohbau"); b(15,"beton_dunkel","Dunkler Beton","beton_dunkel",hard=3,price=4,cat="Rohbau",lux=1)
+b(16,"ziegel","Roter Ziegel","ziegel",hard=2.2,price=4,cat="Rohbau"); b(17,"ziegel_weiss","Weißer Ziegel","ziegel_weiss",hard=2.2,price=5,cat="Rohbau",lux=1); b(18,"klinker","Dunkler Klinker","klinker",hard=2.4,price=5,cat="Rohbau",lux=1)
+for i,(k,n) in enumerate([("creme","Cremeputz"),("rosa","Rosa Putz"),("mint","Mintputz"),("weiss","Weißer Putz"),("gelb","Sonnenputz")]): b(19+i,"putz_"+k,n,"putz_"+k,hard=1.6,price=4,cat="Rohbau")
+b(24,"holz","Holzbohlen","holz",hard=1,snd="holz",price=3,cat="Rohbau"); b(25,"parkett","Parkett","parkett",hard=1,snd="holz",price=8,cat="Luxus",lux=2)
+b(26,"marmor","Weißer Marmor","marmor",hard=2.6,price=20,cat="Luxus",lux=4); b(27,"marmor_schwarz","Schwarzer Marmor","marmor_schwarz",hard=2.6,price=25,cat="Luxus",lux=5)
+b(28,"gold","Goldblock","gold",hard=2.5,snd="metall",price=400,cat="Luxus",lux=20,info="Lässt sich im Handy verkaufen"); b(29,"stahl","Stahl","stahl",hard=3.6,snd="metall",price=6,cat="Rohbau")
+b(30,"wellblech","Wellblech","wellblech",hard=1.2,snd="metall",price=3,cat="Rohbau")
+for i,(k,n) in enumerate([("rot","Roter"),("blau","Blauer"),("gelb","Gelber"),("gruen","Grüner")]): b(31+i,"cont_"+k,n+" Container","cont_"+k,hard=1.6,snd="metall",price=4,cat="Rohbau")
+b(35,"fassade_glas","Glasfassade","fassade_glas",hard=1.4,snd="glas",price=9,cat="Fassade",lux=2); b(36,"fassade_dunkel","Dunkle Glasfassade","fassade_dunkel",hard=1.4,snd="glas",price=10,cat="Fassade",lux=3); b(37,"fassade_gold","Goldglas","fassade_gold",hard=1.4,snd="glas",price=30,cat="Fassade",lux=6)
+b(38,"fassade_stein","Steinfassade","fassade_stein",hard=2.4,price=8,cat="Fassade",lux=1); b(39,"fassade_ziegel","Ziegelfassade","fassade_ziegel",hard=2.2,price=7,cat="Fassade"); b(40,"fassade_hotel","Hotelfassade","fassade_hotel",hard=1.8,price=9,cat="Fassade",lux=2)
+b(41,"glas","Fensterglas","glas",kind="blend",hard=.3,snd="glas",price=4,weak=True,cat="Fassade",info="Zerspringt bei einem Schuss")
+b(42,"neon_pink","Neon Pink","neon_pink",hard=.6,light=14,snd="glas",price=15,cat="Licht",lux=3); b(43,"neon_cyan","Neon Cyan","neon_cyan",hard=.6,light=14,snd="glas",price=15,cat="Licht",lux=3); b(44,"neon_gelb","Neon Gold","neon_gelb",hard=.6,light=14,snd="glas",price=15,cat="Licht",lux=3)
+b(45,"lampe","Deckenlicht","lampe",hard=.4,light=14,snd="glas",price=6,cat="Licht",lux=1); b(46,"laterne","Laterne",["dunkelblech","laterne","laterne","laterne"],hard=.6,light=14,snd="glas",price=8,weak=True,cat="Licht",boxes=[[3,0,3,13,16,13]],kind="model",opaque=False)
+b(47,"mast","Mast","mast",kind="model",hard=.8,snd="metall",price=3,weak=True,cat="Licht",boxes=[[6,0,6,10,16,10]])
+b(48,"stamm","Baumstamm",["stamm_oben","stamm"],hard=1.2,snd="holz",price=3,cat="Garten"); b(49,"palme","Palmenstamm","palme",kind="model",hard=1,snd="holz",price=4,cat="Garten",boxes=[[4,0,4,12,16,12]])
+b(50,"wasser","Wasser","wasser",kind="blend",hard=-1,solid=False,snd="wasser"); b(51,"laub","Laub","laub",kind="cut",hard=.2,snd="erde",price=1,cat="Garten"); b(52,"palmblatt","Palmwedel","palmblatt",kind="blatt",hard=.2,solid=False,snd="erde",price=2,cat="Garten")
+b(53,"hecke","Hecke","hecke",hard=.4,snd="erde",price=2,weak=True,cat="Garten"); b(54,"poolfliese","Poolfliesen","poolfliese",hard=1.4,price=6,cat="Luxus",lux=2)
+b(55,"teppich","Roter Teppich","teppich",hard=.5,snd="erde",price=8,cat="Luxus",lux=2); b(56,"tanzflaeche","Tanzfläche","tanzflaeche",hard=1,light=9,snd="glas",price=30,cat="Luxus",lux=6)
+b(57,"tresor","Tresor",["tresor_seite","tresor_seite","tresor"],hard=9.5,lvl=2,snd="metall",drop="",info="Knackt nur Sprengstoff oder ein Bohrhammer"); b(58,"automat","Geldautomat",["dunkelblech","dunkelblech","automat"],hard=8.5,lvl=2,snd="metall",light=5,drop="",info="Dynamit davor, zünden, einsammeln")
+b(59,"kiste","Beutekiste",["kiste_oben","kiste"],hard=.6,snd="holz",drop="",info="Rechtsklick öffnet sie"); b(60,"werkbank","Werkbank",["werkbank_oben","werkbank"],hard=1,snd="holz",price=60,cat="Technik",info="Hier baust du Waffen, Munition und Sprengstoff")
+b(61,"kamera","Überwachungskamera",["dunkelblech","kamera"],hard=.6,snd="metall",price=40,weak=True,cat="Technik",info="Sieht 14 Meter weit. Kaputt sieht sie nichts mehr"); b(62,"bunker","Panzerbeton","bunker",hard=12,lvl=2,price=40,cat="Rohbau",info="Hält selbst Raketen stand")
+b(63,"dynamit","Dynamit",["dynamit_oben","dynamit"],hard=.3,snd="holz",price=0,drop="dynamit",info="Hinstellen und mit Rechtsklick zünden, oder einfach draufschießen")
+b(64,"tresen","Bartresen",["tresen_oben","tresen"],hard=1,snd="holz",price=300,cat="Geschäft",lux=2,info="Macht aus einem Raum mit Dach eine Bar"); b(65,"dj","DJ-Pult",["dj_oben","dj"],hard=1,snd="metall",light=8,price=2500,cat="Geschäft",lux=4,info="Macht aus einem Raum mit Dach einen Club")
+b(66,"kasse","Ladenkasse",["dunkelblech","kasse"],hard=1,snd="metall",price=120,cat="Geschäft",info="Macht aus einem Raum mit Dach einen Laden"); b(67,"drucker","Gelddrucker",["dunkelblech","drucker"],hard=1.4,snd="metall",light=5,price=6000,cat="Geschäft",info="Druckt Scheine. Die Polizei mag das nicht")
+b(68,"server","Kryptomine",["dunkelblech","server"],hard=1.4,snd="metall",light=6,price=4000,cat="Geschäft",info="Rechnet dir im Keller Geld aus"); b(69,"roulette","Roulettetisch",["roulette","tresen"],hard=1,snd="holz",price=9000,cat="Geschäft",lux=5,info="Macht aus einem Raum mit Dach ein Casino")
+b(70,"zaun","Maschendraht","zaun",kind="cut",hard=.5,snd="metall",price=2,weak=True,cat="Rohbau"); b(71,"geruest","Gerüst","geruest",kind="cut",hard=.4,snd="metall",climb=True,price=2,cat="Rohbau",info="Springen halten: hochklettern"); b(72,"kran","Krangitter","kran",kind="cut",hard=2,snd="metall",climb=True,price=3,cat="Rohbau",info="Springen halten: hochklettern")
+b(73,"blume","Blumen","blume",kind="cross",hard=.1,solid=False,snd="erde",price=1,cat="Garten"); b(74,"farn","Farn","farn",kind="cross",hard=.1,solid=False,snd="erde",price=1,cat="Garten")
+b(75,"fahnenmast","Fahnenmast","mast",kind="model",hard=-1,snd="metall",boxes=[[6,0,6,10,16,10]]); b(76,"dachkies","Kiesdach","dachkies",hard=1.4,price=2,cat="Rohbau"); b(77,"dachziegel","Dachziegel","dachziegel",hard=1.4,price=4,cat="Rohbau"); b(78,"solar","Solardach",["solar","dunkelblech","dunkelblech","dunkelblech"],hard=1,snd="glas",price=20,cat="Technik")
+for i in range(4): b(79+i,"reklame%d"%(i+1),"Leuchtreklame",["dunkelblech","reklame%d"%(i+1),"reklame%d"%(i+1),"dunkelblech"],hard=.8,snd="metall",light=8,price=12,cat="Licht",lux=2,info="Vier mal vier davon ergeben ein Bild")
+b(83,"aufzug","Aufzug",["dunkelblech","aufzug"],hard=2,snd="metall",light=6,price=500,cat="Technik",info="Zwei übereinander verbinden sich. Rechtsklick fährt")
+b(84,"schild","Schild",["dunkelblech","schild"],hard=.8,snd="metall",light=5,drop=""); b(85,"polster","Loungepolster","polster",hard=.6,snd="erde",price=12,cat="Luxus",lux=3)
+b(86,"rampe","Sprungrampe","rampe",kind="keil",hard=.8,snd="holz",price=25,cat="Technik",info="Mit Vollgas drüber"); b(87,"dielen","Strandholz","dielen",hard=1,snd="holz",price=4,cat="Rohbau",lux=1); b(88,"kern","Leerstand","kern",hard=1.2,price=0,drop="beton")
 
 I = []
-def it(key, name, info="", stack=99, tool=None, speed=1.0, lvl=0):
-    I.append(dict(id=256+len(I), key=key, name=name, info=info, stack=stack, tool=tool, speed=speed, lvl=lvl))
-it("hammer","Hammer","Schlägt Beton, Stahl und Ziegel ab",1,"hammer",3.2,1)
-it("schrauber","Akkuschrauber","Zerlegt Geräte blitzschnell und ohne Verlust",1,"schrauber",4.5,1)
-it("presslufthammer","Presslufthammer","Frisst sich durch Fels und Bunker",1,"hammer",9.0,2)
-it("scanner","Fertigteil-Scanner","Zwei Ecken markieren, dann den Bau als Modul setzen",1,"scanner")
-it("betonsack","Fertigbeton","Rechtsklick in eine Schalung: gießt bis zu 8 Blöcke")
-it("hackmodul","Hackmodul","Rechtsklick auf eine Baumaschine: arbeitet dann für dich")
-it("altmetall","Altmetall","Rohstoff für alles aus Metall")
-it("schrauben","Schrauben","Hält die Welt zusammen")
-it("kupferdraht","Kupferdraht","Für Kabel und Elektrik")
-it("blech","Blech","Für Gehäuse und Maschinen")
-it("quarzsplitter","Quarzsplitter","Für Solarzellen")
-it("motor","Elektromotor","Aus Kühlschrank, Waschmaschine oder Bagger")
-it("platine","Platine","Aus Automaten, Schaltschränken und Drohnen")
-it("benzin","Benzinkanister","Drei Minuten Generatorstrom")
-it("ravioli","Dosenravioli","Heilt 4 Helme. Kalt am besten")
-it("kaffee","Baustellenkaffee","Heilt 2 Helme und macht 30 Sekunden schnell")
-
-it("schluessel_rot","Roter Autoschlüssel","Öffnet und startet jeden roten Wagen",1)
-it("schluessel_blau","Blauer Autoschlüssel","Öffnet und startet jeden blauen Wagen",1)
-it("schluessel_gelb","Gelber Autoschlüssel","Öffnet und startet jeden gelben Wagen",1)
-it("schluessel_gruen","Grüner Autoschlüssel","Öffnet und startet jeden grünen Wagen",1)
-
-it("dietrich","Dietrich","Rechtsklick auf ein abgeschlossenes Auto. Hält, bis er abbricht")
-it("beute","Lohngelder","Gehört den Leuten hier. Bring es zu Rita")
+def it(key, name, info="", stack=99, tool=None, speed=1.0, lvl=0, price=0, gun=None, n=1):
+    I.append(dict(id=256+len(I), key=key, name=name, info=info, stack=stack, tool=tool, speed=speed, lvl=lvl, price=price, gun=gun, n=n))
+G = lambda dmg,rate,spread,rng,ammo,mag,rel,pel=1,auto=False,kick=.012,boom=0: dict(dmg=dmg,rate=rate,spread=spread,range=rng,ammo=ammo,mag=mag,reload=rel,pellets=pel,auto=auto,kick=kick,boom=boom)
+it("vorschlag","Vorschlaghammer","Reißt Wände ein",1,"hammer",4.5,1); it("bohrhammer","Bohrhammer","Geht durch alles, auch durch Tresore",1,"hammer",11,2,1800)
+it("schlaeger","Baseballschläger","Leise und billig",1,"schlag",1.4,0,60)
+it("pistole","Pistole","Zuverlässig",1,gun=G(18,.24,.012,60,"munition",12,1.1),price=300); it("mp","Maschinenpistole","Viele Kugeln, wenig Geduld",1,gun=G(12,.085,.035,50,"munition",30,1.5,auto=True,kick=.008),price=1400)
+it("schrotflinte","Schrotflinte","Aus der Nähe unschlagbar",1,gun=G(11,.8,.075,22,"schrot",6,1.8,pel=8,kick=.045),price=1100); it("sturmgewehr","Sturmgewehr","Für ernste Gespräche",1,gun=G(20,.11,.02,80,"munition",30,1.7,auto=True,kick=.011),price=4200)
+it("scharfschuetze","Präzisionsgewehr","Ein Schuss reicht",1,gun=G(95,1.1,.001,160,"munition",5,2.0,kick=.06),price=5200); it("raketenwerfer","Raketenwerfer","Türen gehen auch anders auf",1,gun=G(120,1.2,.004,120,"rakete",1,2.2,kick=.07,boom=3.4),price=9000)
+it("munition","Munition","Für Pistole, MP und Gewehre",999,price=60,n=60); it("schrot","Schrotpatronen","Für die Schrotflinte",999,price=60,n=24); it("rakete","Rakete","Für den Raketenwerfer",20,price=350,n=1)
+it("granate","Granate","Rechtsklick wirft sie",20,price=120,n=2); it("weste","Schutzweste","Rechtsklick zieht sie an",5,price=250); it("verband","Verbandskasten","Rechtsklick heilt dich",10,price=80); it("doener","Döner","Heilt ein bisschen, schmeckt sehr",10,price=8)
+it("dietrich","Dietrich","Öffnet abgeschlossene Autos",20,price=20,n=3); it("spraydose","Spraydose","Rechtsklick auf eine Wand: dein Zeichen, neue Follower",20,price=25,n=5)
+it("schrott","Schrott","Aus zerlegten Autos und Maschinen"); it("elektronik","Elektronik","Aus Kameras und Automaten"); it("schwarzpulver","Schwarzpulver","Für Dynamit und Munition"); it("tuch","Stoff","Für Westen und Verbände")
+it("bargeld","Bargeld"); it("schmuck","Schmuck","Mannis Hehler zahlt gut"); it("goldbarren","Goldbarren","Vier Barren ergeben einen Goldblock"); it("fahne","Deine Fahne","Hiss sie am Mast eines eroberten Hauptquartiers",5)
+it("schluessel","Autoschlüssel")
 
 R = []
-def r(out, n, inp, bench=False, unlock="", cat="Bauen"):
-    R.append(dict(out=out, n=n, inp=inp, bench=bench, unlock=unlock, cat=cat))
-r("bretter",4,{"stamm":1}); r("schrauben",4,{"altmetall":1},cat="Teile")
-r("werkbank",1,{"bretter":4,"schrauben":4},cat="Werkzeug")
-r("hammer",1,{"bretter":2,"altmetall":2},cat="Werkzeug")
-r("schalung",6,{"bretter":3,"schrauben":1}); r("geruest",8,{"altmetall":1,"bretter":1})
-r("dietrich",3,{"altmetall":1},cat="Werkzeug")
-r("spind",1,{"blech":3},True)
-r("kabel",6,{"kupferdraht":1},cat="Strom"); r("absperrung",2,{"bretter":1})
-r("betonsack",2,{"kies":3,"sand":2,"lehm":1},True); r("blech",3,{"altmetall":2},True,cat="Teile")
-r("glas",3,{"sand":3},True); r("ziegel",6,{"lehm":3},True); r("porenbeton",6,{"kies":1,"sand":2,"lehm":1},True)
-r("dachziegel",6,{"lehm":3},True); r("putz",4,{"sand":2,"lehm":1},True); r("putz_gelb",4,{"putz":4,"blume":1},True); r("putz_blau",4,{"putz":4,"quarzsplitter":1},True)
-r("fliese",6,{"lehm":2,"sand":1},True); r("teppich",4,{"bretter":3},True); r("daemmung",4,{"laub":3},True)
-r("stahl",2,{"altmetall":3},True); r("wellblech",6,{"blech":2},True)
-r("strahler",2,{"glas":1,"blech":1,"kupferdraht":2},True,cat="Strom"); r("schalter",1,{"blech":1,"kupferdraht":1},True,cat="Strom")
-r("generator",1,{"motor":1,"blech":4,"kupferdraht":4},True,"waschmaschine","Strom")
-r("solar",1,{"quarzsplitter":3,"platine":1,"blech":2},True,"automat","Strom")
-r("sensor",1,{"platine":1,"blech":1},True,"schaltschrank","Strom")
-r("tor",2,{"blech":3,"motor":1},True,"kuehlschrank","Strom")
-r("schrauber",1,{"motor":1,"blech":2,"schrauben":4},True,cat="Werkzeug")
-r("presslufthammer",1,{"motor":2,"blech":5,"schrauben":8},True,"waschmaschine","Werkzeug")
-r("scanner",1,{"platine":2,"glas":1,"blech":2},True,"schaltschrank","Werkzeug")
-r("hackmodul",2,{"platine":1,"kupferdraht":2},True,"automat","Werkzeug")
-r("richtkranz",1,{"laub":6,"bretter":2,"blume":2},cat="Bauen")
-DEV = {
- "kuehlschrank":{"motor":1,"blech":2,"ravioli":2},"waschmaschine":{"motor":1,"blech":3,"schrauben":4},
- "automat":{"platine":1,"glas":2,"kaffee":3},"schaltschrank":{"platine":2,"kupferdraht":5},"server":{"platine":4,"kupferdraht":6,"blech":2}}
-tex = []
+def r(out, n, inp, cat="Waffen", bench=True): R.append(dict(out=out, n=n, inp=inp, bench=bench, unlock="", cat=cat))
+r("dynamit",3,{"schwarzpulver":2,"holz":1},bench=False); r("munition",40,{"schwarzpulver":1,"schrott":1}); r("schrot",16,{"schwarzpulver":1,"schrott":1}); r("granate",2,{"schwarzpulver":1,"schrott":2}); r("rakete",1,{"schwarzpulver":3,"schrott":2,"elektronik":1})
+r("schlaeger",1,{"holz":3},bench=False); r("pistole",1,{"schrott":6}); r("mp",1,{"schrott":14,"elektronik":1}); r("schrotflinte",1,{"schrott":12,"holz":4}); r("sturmgewehr",1,{"schrott":24,"elektronik":3}); r("raketenwerfer",1,{"schrott":30,"elektronik":6})
+r("dietrich",3,{"schrott":1},"Ausrüstung",False); r("weste",1,{"tuch":4,"schrott":2},"Ausrüstung"); r("verband",2,{"tuch":2},"Ausrüstung",False); r("spraydose",3,{"schrott":1,"blume":2},"Ausrüstung"); r("vorschlag",1,{"holz":2,"schrott":3},"Ausrüstung",False); r("bohrhammer",1,{"schrott":16,"elektronik":4},"Ausrüstung")
+r("werkbank",1,{"holz":6},"Bauen",False); r("holz",4,{"stamm":1},"Bauen",False); r("glas",4,{"sand":3},"Bauen"); r("ziegel",6,{"erde":4},"Bauen"); r("beton",6,{"fels":2,"sand":2},"Bauen",False); r("rampe",1,{"holz":6,"schrott":1},"Bauen",False); r("geruest",8,{"schrott":1},"Bauen",False)
+r("neon_pink",2,{"glas":2,"elektronik":1},"Bauen"); r("neon_cyan",2,{"glas":2,"elektronik":1},"Bauen"); r("neon_gelb",2,{"glas":2,"elektronik":1},"Bauen"); r("gold",1,{"goldbarren":4},"Bauen"); r("bunker",4,{"beton":8,"stahl":2},"Bauen"); r("stahl",2,{"schrott":2},"Bauen")
 for x in B:
-    for t in x["tex"]:
-        if t not in tex: tex.append(t)
-SRC = {"stamm":"Bäume abbauen","bretter":"Aus Baumstämmen","altmetall":"Metallnester im Boden, Rohre unter der Straße","schrauben":"Aus Altmetall","kupferdraht":"Kabelsalat im Boden","blech":"An der Werkbank aus Altmetall",
- "sand":"Heller Haufen neben deinem Container","kies":"Grauer Haufen neben deinem Container","lehm":"Rotbrauner Haufen hinter deinem Container","glas":"An der Werkbank aus Sand","beton":"Fertigbeton mischen, ein Sack zählt wie 8 Beton",
- "betonsack":"An der Werkbank aus Kies, Sand und Lehm","stahl":"An der Werkbank aus Altmetall oder mit dem Hammer aus Hallen","motor":"Kühlschrank oder Waschmaschine zerlegen","platine":"Kaffeeautomat oder Schaltschrank zerlegen",
- "strahler":"An der Werkbank aus Glas, Blech und Draht","richtkranz":"Aus Laub, Brettern und Blumen","laub":"Baumkronen abbauen","blume":"Wächst auf den Wiesen","hackmodul":"An der Werkbank aus Platine und Draht","quarzsplitter":"Quarzadern tief im Fels","benzin":"In Werkzeugkisten oder bei Manni","dietrich":"Aus Altmetall oder bei Manni","beute":"Im Tresor der Konzernbank","schluessel_rot":"In deiner Werkzeugkiste","schluessel_blau":"Leute helfen","schluessel_gelb":"Leute helfen","schluessel_gruen":"Leute helfen"}
-for x in B+I: x["src"]=SRC.get(x["key"],"")
-json.dump(dict(blocks=B,items=I,recipes=R,devices=DEV,tex=tex), open(OUT,"w"), ensure_ascii=False, indent=1)
-print(len(B),"Blöcke",len(I),"Items",len(R),"Rezepte",len(tex),"Texturen")
+    for t in x["tex"]: assert t in TEX, t
+for x in R:
+    for k in [x["out"]]+list(x["inp"]): assert any(k==y["key"] for y in B+I), k
+json.dump(dict(blocks=B,items=I,recipes=R,tex=NAMES,texp=[TEX[n] for n in NAMES]), open(OUT,"w"), ensure_ascii=False, indent=1)
+print(len(B),"Blöcke",len(I),"Items",len(R),"Rezepte",len(NAMES),"Texturen")

@@ -21,6 +21,7 @@ var hts := PackedByteArray()
 var _v: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
 var _n: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
 var _c: Array[PackedColorArray] = [PackedColorArray(), PackedColorArray(), PackedColorArray()]
+var _u := PackedVector2Array()      # nur für Ausschnitte: Pflanzen haben eigene Koordinaten (+2)
 
 static func _setup() -> void:
 	_grow(8000)
@@ -46,7 +47,7 @@ static func _grow(quads: int) -> void:
 static func _dot(a: Vector3i, s: Vector3i) -> int: return a.x * s.x + a.y * s.y + a.z * s.z
 
 func _init(w: World, k: Vector3i) -> void:
-	if _idx.is_empty(): _setup()
+	if _corners.is_empty(): _setup()
 	key = k
 	y0 = k.y * 32; y1 = y0 + 31
 	var bx := k.x * 16 - 1; var bz := k.z * 16 - 1
@@ -97,12 +98,13 @@ func _column(lx: int, lz: int) -> void:
 				if y == 0 or y == 95: continue
 				var nb := bb[i + OFF[d]]
 				if op[nb] == 0 and nb != id:
-					if id == 56 and d != 2: continue
-					_face(d, i, tex[id * 6 + d], Vector3(lx, y - (.12 if id == 56 else 0.0), lz), k - 1)
+					if id == 50 and d != 2: continue
+					_face(d, i, tex[id * 6 + d], Vector3(lx, y - (.12 if id == 50 else 0.0), lz), k - 1)
 		elif k == 5: _cross(i, tex[id * 6], Vector3(lx, y, lz))
 		elif k == 4:
 			for bx: Array in DB.blocks[id].boxes: _box(i, tex[id * 6], Vector3(lx, y, lz), Vector3(bx[0], bx[1], bx[2]) / 16.0, Vector3(bx[3], bx[4], bx[5]) / 16.0)
-		elif k == 6: _kabel(i, tex[id * 6], Vector3(lx, y, lz))
+		elif k == 6: _blatt(i, tex[id * 6], Vector3(lx, y, lz))
+		elif k == 7: _keil(i, tex[id * 6], Vector3(lx, y, lz))
 
 func _face(d: int, i: int, layer: int, at: Vector3, s: int) -> void:
 	var ao := _ao[d]; var cs := _corners[d]; var op := DB.opaque
@@ -136,18 +138,22 @@ func _face(d: int, i: int, layer: int, at: Vector3, s: int) -> void:
 		v.append(at + cs[1]); v.append(at + cs[2]); v.append(at + cs[3]); v.append(at + cs[0])
 		cc.append(c1); cc.append(c2); cc.append(c3); cc.append(c0)
 	_n[s].append_array(_norm[d])
+	if s == 1: _u.append_array(_u0)
 
+static var _u0 := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+static var _u1 := PackedVector2Array([Vector2(2, 3), Vector2(2, 2), Vector2(3, 2), Vector2(3, 3)])
 func bb_safe(i: int) -> int: return b[i]
 
-func _quad(s: int, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, n: Vector3, c: Color) -> void:
+func _quad(s: int, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, n: Vector3, c: Color, uv := false) -> void:
+	if s == 1: _u.append_array(_u1 if uv else _u0)
 	_v[s].append_array(PackedVector3Array([p0, p1, p2, p3]))
 	_n[s].append_array(PackedVector3Array([n, n, n, n]))
 	_c[s].append_array(PackedColorArray([c, c, c, c]))
 
 func _cross(i: int, layer: int, at: Vector3) -> void:
 	var c := Color(1, sky[i] / 15.0, blk[i] / 15.0, layer / 255.0)
-	_quad(1, at + Vector3(0, 0, 0), at + Vector3(0, 1, 0), at + Vector3(1, 1, 1), at + Vector3(1, 0, 1), Vector3(0, 1, .02), c)
-	_quad(1, at + Vector3(1, 0, 0), at + Vector3(1, 1, 0), at + Vector3(0, 1, 1), at + Vector3(0, 0, 1), Vector3(0, 1, .02), c)
+	_quad(1, at + Vector3(0, 0, 0), at + Vector3(0, 1, 0), at + Vector3(1, 1, 1), at + Vector3(1, 0, 1), Vector3(0, 1, .02), c, true)
+	_quad(1, at + Vector3(1, 0, 0), at + Vector3(1, 1, 0), at + Vector3(0, 1, 1), at + Vector3(0, 0, 1), Vector3(0, 1, .02), c, true)
 
 func _box(i: int, layer: int, at: Vector3, lo: Vector3, hi: Vector3) -> void:
 	var c := Color(1, sky[i] / 15.0, blk[i] / 15.0, layer / 255.0)
@@ -155,18 +161,26 @@ func _box(i: int, layer: int, at: Vector3, lo: Vector3, hi: Vector3) -> void:
 		var cs := _corners[d]; var sz := hi - lo
 		_quad(1, at + lo + cs[0] * sz, at + lo + cs[1] * sz, at + lo + cs[2] * sz, at + lo + cs[3] * sz, DB.DIRS[d], c)
 
-func _kabel(i: int, layer: int, at: Vector3) -> void:
-	var r := .09
-	# Liegt auf dem Boden, wenn darunter etwas Festes ist
-	var cy := .1 if DB.solid[b[i - 1]] == 1 else .5
-	var m := Vector3(.5, cy, .5)
-	_box(i, layer, at, m - Vector3.ONE * (r * 1.4), m + Vector3.ONE * (r * 1.4))
-	for d in 6:
-		if not Power.conducts(b[i + OFF[d]]): continue
-		var e: Vector3 = m + Vector3(DB.DIRS[d]) * .5
-		if d == 2: e.y = 1.0
-		elif d == 3: e.y = 0.0
-		_box(i, layer, at, m.min(e) - Vector3.ONE * r * Vector3(1 if d > 1 else 0, 1 if d != 2 and d != 3 else 0, 1 if d < 4 else 0), m.max(e) + Vector3.ONE * r * Vector3(1 if d > 1 else 0, 1 if d != 2 and d != 3 else 0, 1 if d < 4 else 0))
+## Palmwedel: hängt vom Stamm weg nach außen
+func _blatt(i: int, layer: int, at: Vector3) -> void:
+	var c := Color(1, sky[i] / 15.0, blk[i] / 15.0, layer / 255.0); var m := at + Vector3(.5, .5, .5)
+	for d: int in [0, 1, 4, 5]:
+		var nb := b[i + OFF[d]]
+		if nb != 49 and nb != 52: continue
+		if nb == 52 and b[i - OFF[d]] == 52: continue
+		var o := -Vector3(DB.DIRS[d]); var s := o.cross(Vector3.UP) * .85; var tip := nb == 52
+		var a := m - o * .6 + Vector3(0, .25 if not tip else .05, 0); var e := m + o * (.6 if not tip else .9) + Vector3(0, .05 if not tip else -.75, 0)
+		_quad(1, a - s, e - s, e + s, a + s, Vector3(0, 1, .02), c); _u.resize(_u.size() - 4)
+		var v0 := 2.0 if not tip else 2.5; var v1 := 2.5 if not tip else 3.0
+		_u.append_array(PackedVector2Array([Vector2(2, v0), Vector2(2, v1), Vector2(3, v1), Vector2(3, v0)]))
+
+## Sprungrampe: steigt nach -z an, Nachbarrampen in x schließen an
+func _keil(i: int, layer: int, at: Vector3) -> void:
+	var c := Color(1, sky[i] / 15.0, blk[i] / 15.0, layer / 255.0); var hz := b[i + SZ] == 86; var h0 := 0.0; var h1 := 1.0
+	if hz: h0 = 0.0
+	var a := at + Vector3(0, h1, 0); var b2 := at + Vector3(1, h1, 0); var c2 := at + Vector3(1, h0, 1); var d2 := at + Vector3(0, h0, 1)
+	_quad(1, a, b2, c2, d2, Vector3(0, .8, .6), c); _quad(1, at + Vector3(1, 0, 0), b2, a, at, Vector3(0, 0, -1), c)
+	_quad(1, at, a, d2, d2, Vector3(-1, 0, 0), c); _quad(1, at + Vector3(1, 0, 0), c2, c2, b2, Vector3(1, 0, 0), c)
 
 func build(mats: Array[ShaderMaterial]) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -178,6 +192,7 @@ func build(mats: Array[ShaderMaterial]) -> MeshInstance3D:
 		_grow(n / 4)
 		var a := []; a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = _v[s]; a[Mesh.ARRAY_NORMAL] = _n[s]; a[Mesh.ARRAY_COLOR] = _c[s]
+		if s == 1: a[Mesh.ARRAY_TEX_UV] = _u
 		a[Mesh.ARRAY_INDEX] = _idx.slice(0, n / 4 * 6)
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		m.surface_set_material(m.get_surface_count() - 1, mats[s])
