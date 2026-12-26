@@ -2,9 +2,9 @@ class_name Quality
 extends Node
 ## Hält das Spiel flüssig: misst die Bilder je Sekunde und wählt danach Auflösung, Sichtweite, Schatten und wie viel los ist.
 const LV: Array[Dictionary] = [
-	{"mp": 9.0, "r": 6, "shadow": true, "msaa": 1, "folk": 1.0}, {"mp": 1.6, "r": 6, "shadow": true, "msaa": 1, "folk": 1.0},
-	{"mp": 1.3, "r": 6, "shadow": false, "msaa": 1, "folk": 1.0}, {"mp": .95, "r": 5, "shadow": false, "msaa": 1, "folk": .8},
-	{"mp": .7, "r": 4, "shadow": false, "msaa": 1, "folk": .65}, {"mp": .5, "r": 4, "shadow": false, "msaa": 0, "folk": .5}, {"mp": .36, "r": 3, "shadow": false, "msaa": 0, "folk": .4}]
+	{"mp": 9.0, "r": 6, "shadow": true, "msaa": 1, "folk": 1.0}, {"mp": 1.6, "r": 5, "shadow": true, "msaa": 1, "folk": 1.0},
+	{"mp": 1.3, "r": 5, "shadow": false, "msaa": 1, "folk": 1.0}, {"mp": .95, "r": 4, "shadow": false, "msaa": 1, "folk": .8},
+	{"mp": .7, "r": 3, "shadow": false, "msaa": 1, "folk": .65}, {"mp": .5, "r": 3, "shadow": false, "msaa": 0, "folk": .5}, {"mp": .36, "r": 3, "shadow": false, "msaa": 0, "folk": .4}]
 const MODES := {"auto": "automatisch", "hoch": "hoch", "mittel": "mittel", "niedrig": "niedrig"}
 var game: Main
 var mode := "auto"
@@ -53,7 +53,7 @@ func next_mode() -> String:
 func use(i: int) -> void:
 	level = clampi(i, 0, LV.size() - 1); var l := LV[level]; var vp := get_viewport()
 	vp.msaa_3d = Viewport.MSAA_2X if l.msaa else Viewport.MSAA_DISABLED
-	folk = l.folk; resize()
+	folk = l.folk; resize(); game.world.fein(level < 4)
 	if game.sky.shadows != l.shadow: game.sky.shadows = l.shadow; game.sky.apply()
 	if game.world.radius != l.r: game.world.radius = l.r; game.world.center = Vector2i(99999, 0)
 	_d.clear(); _t = 0; _wait = maxf(_wait, 2.0)
@@ -72,7 +72,7 @@ func _process(dt: float) -> void:
 		label.text = "%d Bilder/s  Skripte %.1f ms  Zeichnen %.1f ms  Stufe %d  %d %%  %d Aufrufe  offen %d" % [roundi(fps), _script / 1000.0 / maxi(1, _n), _draw / 1000.0 / maxi(1, _n), level, int(get_viewport().scaling_3d_scale * 100), ri.get_rendering_info(ri.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), game.world.pending()]
 	_peak = maxf(_peak, ms)
 	if show and _show_t == .5:
-		if OS.has_feature("web"): JavaScriptBridge.eval("window.rohbauWerte=%s" % JSON.stringify([snappedf(fps, .1), snappedf(_script / 1000.0 / maxi(1, _n), .1), snappedf(_draw / 1000.0 / maxi(1, _n), .1), snappedf(_peak, .1), level, get_viewport().scaling_3d_scale, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), game.world.pending(), game.active]))
+		if OS.has_feature("web"): JavaScriptBridge.eval("window.lhWerte=%s" % JSON.stringify([snappedf(fps, .1), snappedf(_script / 1000.0 / maxi(1, _n), .1), snappedf(_draw / 1000.0 / maxi(1, _n), .1), snappedf(_peak, .1), level, get_viewport().scaling_3d_scale, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), game.world.pending(), game.active]))
 		_peak = 0; _script = 0; _draw = 0; _n = 0
 	label.visible = show
 	if mode != "auto" or not game.playing() or ms > 1000 or "--test" in OS.get_cmdline_user_args(): return

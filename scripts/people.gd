@@ -1,128 +1,156 @@
 class_name People
 extends Node3D
-## Bevölkerung: je weiter die Stadt ist, desto mehr Leute sind unterwegs.
-const NAMES: Array[String] = ["Mehmet", "Olga", "Jonas", "Aylin", "Kofi", "Frau Pohl", "Herr Brandt", "Samira", "Luca", "Tante Hilde", "Deniz", "Marek", "Yuki", "Ben"]
-const HELLO: Array[String] = ["Moin!", "Na, wie läuft der Bau?", "Schönes Wetter zum Bauen", "Du bist die neue Bauleitung?", "Endlich passiert hier mal was", "Tag auch!"]
-const TALK: Array[String] = ["Den Fernsehturm haben sie einfach stehen lassen. Von da oben kommt der Schichtplan für die Maschinen.",
-	"Metallnester stecken überall im Boden. Einfach irgendwo nach unten graben.", "Kabelsalat im Boden? Reines Kupfer. Daraus werden Kabel.",
-	"Walzen und Bagger scheuen Lampenlicht. Drohnen leider nicht.", "Kaffeeautomaten zerlegen! Da steckt eine Platine drin.",
-	"Unter der Stadt fährt keine Bahn, aber es liegen gute Sachen herum. Such die Treppen am Gehweg.", "Ein Sack Fertigbeton ergibt acht Blöcke. Du brauchst Kies, Sand und Lehm.",
-	"Auf der Autobahn da oben endet die Straße im Nichts. Typisch.", "Tagsüber schlafen die Maschinen. Dann kann man sie in Ruhe hacken.", "Mit dem Presslufthammer kommst du auch durch Fels.",
-	"Mein Auto? Ohne Schlüssel fährt hier gar nichts."]
-## want -> give, mit Bitte und Dank
-const FAVOURS: Array[Dictionary] = [
-	{"want": {"bretter": 6}, "give": {"schluessel_blau": 1}, "ask": "Mein Regal ist zusammengekracht. Bringst du mir 6 Schalbretter? Du kriegst den Schlüssel für einen blauen Wagen.", "thx": "Perfekt! Hier, der blaue Schlüssel. Fahr vorsichtig."},
-	{"want": {"ravioli": 1}, "give": {"schluessel_gruen": 1}, "ask": "Ich hab seit gestern nichts gegessen. Hast du eine Dose Ravioli? Ich tausche gegen einen grünen Autoschlüssel.", "thx": "Kalt aus der Dose, wie früher. Der grüne Schlüssel gehört dir."},
-	{"want": {"glas": 3}, "give": {"schluessel_gelb": 1}, "ask": "Durch mein Fenster zieht es. 3 Scheiben Glas gegen einen gelben Autoschlüssel?", "thx": "Dicht! Und hier ist der gelbe Schlüssel."},
-	{"want": {"blume": 3}, "give": {"platine": 1, "kaffee": 2}, "ask": "Ich habe heute Hochzeitstag und nichts in der Hand. 3 Baulückenblumen, bitte!", "thx": "Du rettest meine Ehe. Nimm die Platine und zwei Kaffee."},
-	{"want": {"kabel": 6}, "give": {"motor": 1}, "ask": "Mein Radio braucht Strom. Hast du 6 Stromkabel? Ich hätte einen Motor übrig.", "thx": "Musik! Der Motor ist deiner."},
-	{"want": {"ziegel": 6}, "give": {"stahl": 6}, "ask": "Mir fehlen 6 Ziegel für den Grill. Stahlträger hab ich dafür genug.", "thx": "Samstag wird gegrillt. Hier, 6 Stahlträger."},
-	{"want": {"altmetall": 5}, "give": {"benzin": 2}, "ask": "Ich sammle Altmetall. 5 Stück gegen 2 Kanister Benzin?", "thx": "Guter Handel. Zwei Kanister für dich."}]
+## Passanten, Ladenleute, Clubgäste und die festen Figuren der Geschichte.
+const NAMES: Array[String] = ["Mehmet", "Olga", "Jonas", "Aylin", "Kofi", "Frau Pohl", "Herr Brandt", "Samira", "Luca", "Tante Hilde", "Deniz", "Marek", "Yuki", "Ben", "Chantal", "Rüdiger", "Leyla", "Pepe"]
+const COP_LOOK := {"shirt": "24509c", "pants": "1b2740", "hat": "1b2f55", "schuh": "15171c"}
+const SWAT_LOOK := {"shirt": "2b3038", "pants": "20242b", "hat": "17191f", "extra": "maske", "weste": "3a414b", "schuh": "15171c"}
+const VEGA := {"skin": "b97a4e", "hair": "17171c", "shirt": "ff2f92", "pants": "1f2329", "hat": "", "frisur": 1, "extra": "brille"}
+const MANNI := {"skin": "f2c9a0", "hair": "8c8f94", "shirt": "2a73c4", "pants": "27313c", "hat": "", "frisur": 0, "extra": "bart"}
+const TALK: Array[String] = ["Geldautomaten halten viel aus. Aber kein Dynamit.", "Mein Onkel hat sein Haus Stein für Stein geklaut. Merkt keiner, wenn man langsam macht.", "Unter der Stadt läuft ein alter Kanal. Die Polizei geht da nicht gern runter.",
+	"Die Krake am Hafen verlangt Miete für den Gehweg. Für den Gehweg!", "Lady Lametta lässt nur Leute rein, die berühmt sind. Oder bewaffnet.", "Doktor Schnösel hat eine Fahne auf dem Dach. Häng doch deine hin.", "Vandervault wohnt ganz oben. Der Aufzug fährt jeden hoch. Runter ist eine andere Frage.",
+	"Im Aufzug einfach Rechtsklick, dann bist du auf dem Dach.", "Wer umgezogen ist, den erkennt die Polizei nicht.", "Die Bank hat vorne Marmor und hinten nur Rasen. Denk mal drüber nach.", "Am Flugplatz steht ein Hubschrauber. Nur so."]
 var game: Main
-var rita: Person
+var vega: Person
 var manni: Person
-var crew: Array[Person] = []
-const MANNI_LOOK := {"skin": "f2c9a0", "hair": "8c8f94", "shirt": "2a73c4", "pants": "27313c", "helmet": ""}
-const COP_LOOK := {"shirt": "24509c", "pants": "1b2740", "helmet": "1b2f55"}
-var _t := 2.0
-var _crew_for := ""
-
+var _t := 1.0
 var _list: Array = []
 var _list_f := -1
 var _list_n := -1
-## Liste je Bild nur einmal bauen
 func all() -> Array:
-	if _list_f != Engine.get_process_frames() or _list_n != get_child_count():
-		_list_f = Engine.get_process_frames(); _list_n = get_child_count(); _list = get_children().filter(func(m: Node) -> bool: return not m.is_queued_for_deletion())
+	if _list_f != Engine.get_process_frames() or _list_n != get_child_count(): _list_f = Engine.get_process_frames(); _list_n = get_child_count(); _list = get_children().filter(func(m: Node) -> bool: return not m.is_queued_for_deletion())
 	return _list
-func target_count() -> int: return 2 if game.sky.is_night else roundi((8 + game.sites.done.size() * 2) * game.quality.folk)
 
-const RITA_LOOK := {"skin": "e0a878", "hair": "a8402a", "shirt": "ff7a1f", "pants": "2f3e55", "helmet": "f7f5ee"}
+func target_count() -> int: return roundi((7 if game.sky.is_night else 15) * game.quality.folk)
 
 func _process(dt: float) -> void:
-	if not game.active or game.paused: return
+	if not game.laeuft(): return
 	_t -= dt
 	if _t > 0: return
-	_t = .6
-	var pp := game.player.pos()
-	if not is_instance_valid(rita) and game.world.is_loaded(14, 40):
-		rita = Person.make(game, Vector3(14.5, 41.02, 40.3), "Rita", true, RITA_LOOK); rita.job = "stehen"; rita.yaw = 0.0; add_child(rita)
-	if not is_instance_valid(manni) and game.world.is_loaded(-8, -17):
-		manni = Person.make(game, Jobs.MANNI, "Manni", false, MANNI_LOOK); manni.job = "stehen"; manni.yaw = 0.0; add_child(manni)
-	_crew()
+	_t = .5; var pp := game.player.pos()
+	vega = _fest(vega, Karte.HEIM + Vector3(4.5, 0, 5.5), "Vega", VEGA); manni = _fest(manni, Vector3(26.5, 25.02, 52), "Manni", MANNI)
 	var n := 0
 	for p: Person in all():
-		if p == rita or p == manni or p in crew or p.job != "gehen": continue
-		var d: float = p.body.pos.distance_to(pp)
-		if d > 62 or (game.sky.is_night and (d > 26 or not _seen(p.body.pos)) and n >= target_count()): p.queue_free()
-		else: n += 1
-	if n < target_count(): _spawn(pp)
+		if p.job in ["gehen", "stehen", "laden", "tanz"] and p != vega and p != manni:
+			if p.body.pos.distance_to(pp) > 74: p.queue_free()
+			elif p.job == "gehen": n += 1
+		elif p.job == "gang" and p.body.pos.distance_to(pp) > 110: p.queue_free()
+	if n < target_count() and pp.y < 60: _spawn(pp)
+	_laeden(pp)
+
+func _fest(p: Variant, at: Vector3, n: String, l: Dictionary) -> Person:
+	if is_instance_valid(p) and p.tot < 0: return p
+	if not game.world.is_loaded(floori(at.x), floori(at.z)) or game.player.pos().distance_to(at) > 60: return null
+	if game.world.box_hits(at, Person.HW, Person.H): return null
+	var m := Person.make(game, at, n, l); m.job = "stehen"; m.hp = 9999; add_child(m); return m
 
 func _seen(p: Vector3) -> bool: return game.player.look().dot((p - game.player.eye()).normalized()) > .5
-
 func _spawn(pp: Vector3) -> void:
-	for i in 12:
-		var a := randf() * TAU; var r := randf_range(16, 46); var q := pp + Vector3(cos(a), 0, sin(a)) * r
-		if r < 30 and _seen(q): continue
-		var k := Vector2i(floori(q.x / 32), floori(q.z / 32))
-		if game.world.gen.biome(k) == "wild": continue
-		var p := Vector3(k.x * 32 + 7.5, 41.02, clampf(q.z, k.y * 32 + 1, k.y * 32 + 30)) if randf() < .5 else Vector3(clampf(q.x, k.x * 32 + 1, k.x * 32 + 30), 41.02, k.y * 32 + .5)
-		if not game.world.is_loaded(floori(p.x), floori(p.z)) or game.world.box_hits(p, Person.HW, Person.H) or not game.world.solid(floori(p.x), 40, floori(p.z)): continue
-		if absf(p.distance_to(pp) - 38) > 26: continue
-		var m := Person.make(game, p, NAMES.pick_random(), randf() < .35)
-		m.corner = k
-		if randf() < .38 and not game.sky.is_night: m.favour = FAVOURS.filter(func(f: Dictionary) -> bool: return not (f.give.keys()[0].begins_with("schluessel") and game.player.inv.count(DB.id(f.give.keys()[0])) > 0)).pick_random()
+	for i in 10:
+		var a := randf() * TAU; var r := randf_range(18, 52); var q := pp + Vector3(cos(a), 0, sin(a)) * r
+		if r < 34 and _seen(q): continue
+		var k := Karte.bei(q)
+		if not Karte.stadt(k): continue
+		var p := Vector3(k.x * 32 + 9.5, Karte.Y, clampf(q.z, k.y * 32 + 11, k.y * 32 + 30)) if randf() < .5 else Vector3(clampf(q.x, k.x * 32 + 11, k.x * 32 + 30), Karte.Y, k.y * 32 + 9.5)
+		if absf(p.distance_to(pp) - 40) > 26 or game.world.box_hits(p, Person.HW, Person.H) or not game.world.solid(floori(p.x), 24, floori(p.z)): continue
+		var v := Karte.viertel(k); var st := {}
+		match v:
+			"bank": if randf() < .7: st = {"shirt": ["24272e", "3a414b", "2b3c55"].pick_random(), "pants": "24272e", "extra": ["", "brille", "boss"].pick_random(), "schuh": "15171c"}
+			"hafen": if randf() < .6: st = {"shirt": "ff8a1f", "hat": ["ffc533", "f7f5ee"].pick_random(), "weste": "ff8a1f"}
+			"neon": st = {"shirt": ["ff6b9d", "12c8ff", "ffc533", "3dffb0", "f7f5ee"].pick_random(), "pants": ["f7f5ee", "49b0b0", "c9b48c"].pick_random(), "extra": "brille" if randf() < .5 else ""}
+		var m := Person.make(game, p, NAMES.pick_random(), st); m.corner = k
+		if randf() < .16 and not game.sky.is_night: m.favour = GEFALLEN.pick_random()
 		add_child(m); return
 
-## Ecke des Gehwegnetzes
-func _pt(k: Vector2i) -> Vector3: return Vector3(k.x * 32 + 7.5, 41, k.y * 32 + .5)
-const D: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-func next_goal(p: Person) -> Vector3:
-	var g := game.world.gen; var opt: Array[int] = []
-	if p.dir >= 0 and Vector2(p.body.pos.x, p.body.pos.z).distance_to(Vector2(_pt(p.corner).x, _pt(p.corner).z)) > 3: return _pt(p.corner)
-	for d in 4:
-		if g.biome(p.corner + D[d]) != "wild" and g.biome(p.corner) != "wild" and d != (p.dir ^ 1 if p.dir >= 0 else -9): opt.append(d)
-	if opt.is_empty(): p.dir = p.dir ^ 1 if p.dir >= 0 else 0
-	else: p.dir = opt.pick_random()
-	p.corner += D[p.dir]
-	return _pt(p.corner)
+const GEFALLEN: Array[Dictionary] = [
+	{"want": {"doener": 1}, "geld": 60, "ruhm": 15, "ask": "Ich hab nichts gegessen seit gestern. Ein Döner und ich erzähl jedem, wie großzügig du bist.", "thx": "Mit scharf! Du bist ein Star."},
+	{"want": {"blume": 3}, "geld": 90, "ruhm": 25, "ask": "Heute ist Hochzeitstag. Drei Blumen, bitte, sonst schlaf ich auf dem Balkon!", "thx": "Du rettest meine Ehe."},
+	{"want": {"holz": 8}, "geld": 120, "ruhm": 10, "ask": "Mein Regal ist zusammengekracht. Acht Holzbohlen?", "thx": "Steht wieder. Danke, Boss."},
+	{"want": {"spraydose": 1}, "geld": 70, "ruhm": 40, "ask": "Ich sprüh ein Bild von dir an die Wand, wenn du mir eine Dose gibst.", "thx": "Warte, bis du das siehst!"}]
 
-## Zwei Arbeiter hämmern am aktuellen Bauplatz
-func _crew() -> void:
-	var s := game.sites.active()
-	var fine := s == _crew_for
-	for i in crew.size(): if not is_instance_valid(crew[i]): fine = false
-	if fine: return
-	for i in crew.size(): if is_instance_valid(crew[i]): crew[i].queue_free()
-	crew.clear(); _crew_for = s
-	if s == "" or game.sky.is_night: _crew_for = ""; return
-	var at: Vector3i = Sites.SIGNS[Sites.SIGN_OF[s]]
-	if not game.world.is_loaded(at.x, at.z): _crew_for = ""; return
-	for o: Vector3 in [Vector3(-2.5, .02, 1.5), Vector3(2.5, .02, -.5)]:
-		var q := Vector3(at) + o + Vector3(.5, 0, .5)
-		if game.world.box_hits(q, .3, 1.7): continue
-		var m := Person.make(game, q, NAMES.pick_random(), true); m.job = "haemmern"; m.yaw = randf() * TAU; add_child(m); crew.append(m)
+## Verkäufer, Barleute und Tänzer erscheinen, wo ihr Block steht
+var _belegt: Dictionary = {}
+func _laeden(pp: Vector3) -> void:
+	for k: Vector3i in _belegt.keys():
+		if not is_instance_valid(_belegt[k]) or _belegt[k].is_queued_for_deletion(): if Vector3(k).distance_to(pp) > 80: _belegt.erase(k)
+	if all().size() > 34: return
+	var c := Karte.bei(pp)
+	for dx in range(-1, 2): for dz in range(-1, 2):
+		var q := c + Vector2i(dx, dz); var p: Plot = game.world.plots.get(q)
+		if not p: continue
+		for id: int in [66, 65]:
+			var i := p.blocks.find(id)
+			while i >= 0:
+				var z := Vector3i(q.x * 32 + i / 3072, i % 96, q.y * 32 + ((i / 96) & 31))
+				if not _belegt.has(z) and Vector3(z).distance_to(pp) < 46 and z.y > 22 and z.y < 60:
+					var frei := Vector3.INF
+					for d: Vector3 in [Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
+						var at := Vector3(z) + d + Vector3(.5, .02, .5)
+						if frei == Vector3.INF and not game.world.box_hits(at, Person.HW, Person.H) and game.world.solid(floori(at.x), z.y - 1, floori(at.z)): frei = at
+					if frei != Vector3.INF:
+						var m := Person.make(game, frei, NAMES.pick_random(), {"shirt": "f7f5ee" if id == 66 else "ff2f92"}); m.job = "laden" if id == 66 else "tanz"; m.yaw = PI if frei.z < z.z else 0.0; add_child(m); _belegt[z] = m
+						if id == 65 and (game.sky.is_night or q == Karte.finde("n")):
+							for j in roundi(6 * game.quality.folk):
+								var t := frei + Vector3(randf_range(-4, 4), 0, randf_range(-8, -3))
+								if not game.world.box_hits(t, Person.HW, Person.H): var g := Person.make(game, t, NAMES.pick_random()); g.job = "tanz"; g.yaw = randf() * TAU; add_child(g)
+					else: _belegt[z] = m_leer
+				i = p.blocks.find(id, i + 1)
+var m_leer := Node3D.new()
+func _exit_tree() -> void: m_leer.free()
+
+func _pt(k: Vector2i) -> Vector3: return Vector3(k.x * 32 + 9.5, Karte.Y, k.y * 32 + 9.5)
+func next_goal(p: Person) -> Vector3:
+	var q: Vector3 = p.body.pos; var k := Karte.bei(q); var lx := fposmod(q.x, 32.0) - 9.5; var lz := fposmod(q.z, 32.0) - 9.5; var ax := absf(lx) <= .9; var az := absf(lz) <= .9
+	# Abseits vom Gehweg: erst auf kürzestem Weg zurück
+	if not ax and not az: p.dir = -1; return q - (Vector3(lx, 0, 0) if absf(lx) < absf(lz) else Vector3(0, 0, lz))
+	if not (ax and az):
+		if p.dir < 0:
+			var plus := randf() < .5; var e := Vector2i(1, 0) if az else Vector2i(0, 1); var l := lx if az else lz; p.dir = (0 if az else 2) + (0 if plus else 1); p.corner = k + (e if plus and l > 0 else -e if not plus and l < 0 else Vector2i.ZERO)
+			if not Karte.stadt(p.corner): p.corner = k
+		return _pt(p.corner)
+	if p.dir < 0: p.corner = k
+	var opt: Array[int] = []
+	for d in 4: if Karte.stadt(p.corner + Karte.DV[d]) and (p.dir < 0 or d != (p.dir ^ 1)): opt.append(d)
+	p.dir = opt.pick_random() if opt.size() else maxi(p.dir, 0) ^ 1; p.corner += Karte.DV[p.dir]; return _pt(p.corner)
 
 func hit(from: Vector3, dir: Vector3, reach: float) -> Person:
 	var best: Person = null
 	for m: Person in all():
-		var h: Variant = AABB(m.body.pos - Vector3(.35, 0, .35), Vector3(.7, 1.9, .7)).intersects_segment(from, from + dir * reach)
+		if m.tot >= 0: continue
+		var h: Variant = AABB(m.body.pos - Vector3(.38, 0, .38), Vector3(.76, 1.9, .76)).intersects_segment(from, from + dir * reach)
 		if h != null: reach = from.distance_to(h); best = m
 	return best
 
+func naechster_feind(p: Person, r: float) -> Person:
+	var b: Person = null
+	for m: Person in all():
+		if m.feindlich() and m.body.pos.distance_to(p.body.pos) < r: r = m.body.pos.distance_to(p.body.pos); b = m
+	return b
+
+func spruch(p: Person) -> String:
+	var r: float = game.reich.follower
+	if p.job == "laden": return ["Hereinspaziert!", "Nur gucken kostet auch.", "Bar oder mit Karte?"].pick_random()
+	if game.reich.meins(Karte.viertel_bei(p.body.pos)) and randf() < .5: return ["Boss.", "Alles ruhig im Viertel, Boss.", "Schön, dass hier wieder jemand aufräumt."].pick_random()
+	if r > 5000 and randf() < .6: return ["Oh mein Gott, du bist es!", "Ein Foto, bitte!", "Ich folge dir seit dem ersten Tag!"].pick_random()
+	return ["Moin!", "Kenn ich dich?", "Schickes Outfit.", "Pass auf dein Portemonnaie auf.", "Diese Mieten, unglaublich.", "Na, neu in der Stadt?"].pick_random()
+
 func talk(p: Person) -> void:
 	Sfx.play("hallo", .6, randf_range(.8, 1.3))
-	if p.job == "cop": Bus.say.emit("Polizei", "Weitergehen, hier gibt es nichts zu bauen.", p.look); return
-	if p == manni: game.open_phone(4); return
+	if p == vega or p == manni: game.story.reden(p); return
 	if p.calling > 0:
-		if game.money < 50: Bus.say.emit(p.who, "Ohne 50 € leg ich nicht auf!", p.look); return
-		game.money -= 50; p.calling = -1; p._idle_bubble(); Sfx.play("kasse"); Bus.say.emit(p.who, "Welches Auto? Ich hab gar nichts gesehen.", p.look); return
-	if p == rita: game.quests.rita_talk(); Bus.quest_event.emit("rita", 1); return
+		if game.money < 50: Bus.say.emit(p.who, "Ohne 50 $ leg ich nicht auf!", p.look); return
+		game.money -= 50; p.calling = -1; Sfx.play("kasse"); Bus.say.emit(p.who, "Welches Auto? Ich hab gar nichts gesehen.", p.look); return
+	match p.job:
+		"cop": Bus.say.emit("Polizei", "Weitergehen. Hier gibt es nichts zu klauen.", p.look); return
+		"gang": Bus.say.emit(p.who, "Falsches Viertel, Kleiner. Zieh Leine.", p.look); return
+		"freund": p.home = p.body.pos if p.home == Vector3.ZERO else Vector3.ZERO; Bus.say.emit(p.who, "Ich halte hier die Stellung." if p.home != Vector3.ZERO else "Ich komm mit.", p.look); return
+		"laden": game.open_phone("markt"); return
 	if p.favour.is_empty(): Bus.say.emit(p.who, TALK.pick_random(), p.look); return
 	var f := p.favour; var inv := game.player.inv
-	for k: String in f.want:
-		if inv.count(DB.id(k)) < f.want[k]: Bus.say.emit(p.who, f.ask, p.look); return
+	for k: String in f.want: if inv.count(DB.id(k)) < f.want[k]: Bus.say.emit(p.who, f.ask, p.look); return
 	for k: String in f.want: inv.take(DB.id(k), f.want[k])
-	game.earn(25, "Trinkgeld"); game.post(p.who, "Es gibt noch nette Leute in dieser Stadt. Danke, Bauleitung!")
-	for k: String in f.give: game.fx.drop(p.body.pos + Vector3(0, 1, 0), DB.id(k), f.give[k])
-	Bus.say.emit(p.who, f.thx, p.look); p.favour = {}; p.shout("Danke!", 3); Sfx.play("auftrag", .7); Bus.quest_event.emit("gefallen", 1)
+	p.favour = {}; Bus.say.emit(p.who, f.thx, p.look); game.earn(f.geld, "Trinkgeld"); game.reich.ruhm(f.ruhm, "Netter Mensch"); p.sagt("Danke!", 3)
+
+## Überfall: Waffe auf den Verkäufer richten
+func ueberfall(p: Person) -> void:
+	if p.job != "laden" or p.angst > 0 and p.get_meta("leer", false): return
+	p.set_meta("leer", true); p.angst = 25; p.sagt("Nimm alles! Nur nicht die Kaffeekasse!", 4); game.fx.geld(p.body.pos + Vector3(0, 1, 0), randi_range(140, 320), 6); Bus.quest_event.emit("ueberfall", 1); game.reich.ruhm(12, ""); p.call_police("Raubüberfall", 2, 6)

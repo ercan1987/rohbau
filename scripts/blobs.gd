@@ -18,9 +18,8 @@ func _process(_dt: float) -> void:
 		var g := pp; var k := 0
 		while k < 5 and not w.solid(floori(g.x), floori(g.y - .1), floori(g.z)): g.y = floorf(g.y - .1); k += 1
 		if k < 5: a.append([Vector3(pp.x, g.y, pp.z), 0.0, Vector2(1.0, 1.0) * (1.0 - k * .12)])
-	for p: Person in game.people.all(): if p.body.pos.distance_squared_to(pp) < 1100: a.append([p.position, 0.0, Vector2(1, 1)])
-	for c: Vehicle in game.traffic.cars(): if c.body.pos.distance_squared_to(pp) < 2300: a.append([c.position, c.yaw, Vector2(2.6, 5.0)])
-	for m: Machine in game.machines.all(): if m.kind != "drohne" and m.body.pos.distance_squared_to(pp) < 1600: a.append([m.body.pos, m.yaw, Vector2(2.8, 3.4)])
+	for p: Person in game.people.all(): if p.tot < 0 and p.body.pos.distance_squared_to(pp) < 1100: a.append([p.position, 0.0, Vector2(1, 1)])
+	for c: Vehicle in game.traffic.cars(): if c.body.pos.distance_squared_to(pp) < 2300: if not c.fliegt() or c.body.on_floor: a.append([c.position, c.yaw, Vector2(2.7, 5.4) if c.kind != "motorrad" else Vector2(1.2, 2.8)])
 	for e: Array in a:
 		if n >= MAX: break
 		multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, e[1]).scaled_local(Vector3(e[2].x, 1, e[2].y)), e[0] + Vector3(0, .035, 0))); n += 1

@@ -1,15 +1,56 @@
-# Stand von Rohbau
+# Stand von Loothattan (Repo `rohbau`)
 
-Zuletzt: 26.12.2026. **Zur Zeit pausiert.** „Die runde Insel“ ist seit 26.12.2026 ein eigenes Projekt mit eigenem Namen: **Dollopelago** (Repo `ercan1987/dollopelago`, https://ercan1987.github.io/dollopelago/). Unter `docs/insel/` liegt nur noch eine Weiterleitung, die geteilte Inseln (`#i=`) mitnimmt und den alten Zwischenspeicher räumt. **Nicht löschen**, sonst gehen alte Links ins Leere.
+Zuletzt: 26.12.2026. **Loothattan** ist der Nachfolger der alten Blockwelt „Rohbau“: ein Mix aus Blockwelt und Gangster-Großstadt. Spielbar unter https://ercan1987.github.io/rohbau/ . Der Name ist Claudes Vorschlag (exakte Suche am 26.12.2026: null Treffer), Ercan hat ihn noch nicht bestätigt. Erst danach Repo umbenennen oder eigenes anlegen.
 
-## Was hier liegt
-- Die alte Blockwelt (Hauptordner), spielbar unter https://ercan1987.github.io/rohbau/
-- Das Hochhaus (`hochhaus/`), spielbar unter https://ercan1987.github.io/rohbau/hochhaus/
-- Ausgelagert: Bruchbude (`ercan1987/bruchbude`) und Dollopelago (`ercan1987/dollopelago`). Dort nicht mehr von hier aus arbeiten
-- Die Zweige `engine*` gehören zu Dollopelago und sind dort ebenfalls vorhanden, hier werden sie nicht mehr gebraucht
+## Was der Auftraggeber will
+- Weg vom Namen Rohbau. Es geht um **Geld, Macht und Ruhm**, „GTA x Minecraft mit allem Drum und Dran“
+- Zeitgemäße Texturen, nicht so grob verpixelt wie im Original
+- Klare Führung und klares Ziel, lebendige Stadt, darf sich nicht wie Arbeit anfühlen
+- Muss am Handy flüssig laufen. Läuft über GitHub im Browser
+- Eigenes Spiel: keine Namen, Figuren, Orte, Marken aus GTA oder Minecraft
 
-## Offen
-- Ercan hat noch nicht gesagt, wie es mit Rohbau weitergeht. Die Blockwelt fand er langweilig und zu nah an Minecraft, das Hochhaus war ihm „ein komplett anderes Game“
+## Was drin ist
+- Feste Stadt, 12x12 Grundstücke mit 5 Vierteln (`karte.gd`), alles zerstörbar. Blöcke, Licht, Fernmodell und Karte sind vorgerechnet (`assets/stadt.bin`, `karte.bin`)
+- **Geld:** Betriebe (Imbiss, Bar, Gelddruckerei, Club, Casino) verdienen von selbst, Wert aus Fläche unter Dach und Ausstattung (`reich.gd`). Automaten sprengen, Läden überfallen, Bank-Tresor, fünf Jobs
+- **Macht:** vier Gangs mit Hauptquartier und Boss (`gangs.gd`), danach eigene Fahne hissen, Viertel zahlt Miete. Ab Kapitel 2 greifen Gangs Betriebe an
+- **Ruhm:** Follower durch Sprünge, Drifts, Fluchten, Höhe, Graffiti. Schaltet Waffen und Baupläne frei
+- Baupläne bauen sich selbst (`plan.gd`), auf dem eigenen Grundstück feste Plätze für Imbiss und Bar. Turmetagen stapeln sich bis zur Krone
+- 11 Fahrzeugarten samt Motorrad und Hubschrauber, Drift, Schaden, Fuhrpark mit Lieferung (`vehicle.gd`, `traffic.gd`)
+- 7 Schusswaffen, Granaten, Dynamit, Raketen mit echten Löchern (`kampf.gd`), Zielhilfe am Handy
+- Polizei mit 5 Sternen, SWAT und Hubschrauber. Sie kennt nur gesehene Kleidung und Autos
+- Geschichte: 24 Schritte in 5 Kapiteln (`story.gd`), Vega führt durchs Spiel
+
+## Entscheidungen
+- Waffen sind erlaubt (früher nicht), aber comichaft: kein Blut, Getroffene fallen um und verschwinden
+- Nach dem Tod Klinik (8 % Geld), nach Verhaftung Wache (12 %)
+- Auf Fahrbahnen darf nicht gebaut werden, sonst überall
+- Strandstraße ganz im Süden ohne Verkehr: Rennstrecke mit gelben Rampen
+- Spielstand `user://loothattan.sav`, Version 1. Alte Rohbau-Stände passen nicht
+- Das Handy im Spiel hält alles an
+
+## Geprüft am 26.12.2026
+- Ganze Geschichte automatisch von Schritt 1 bis 24 durchgelaufen, dazu alle Jobs, Verfolgung, Verkehr, Speichern und Laden, alle Baupläne
+- Webfassung in Chrome geladen und losgefahren, Handy-Ansicht mit Touch simuliert
+- Rechenzeit der Skripte rund 1 ms je Bild am Rechner, 190 bis 280 Zeichenaufrufe in der Handy-Stufe
+
+## Nicht geprüft
+- Echtes Handy, iPhone/Safari, Klänge mit dem Ohr, ob Schwierigkeit und Preise Menschen Spaß machen
+
+## Nächste Ideen
+- Boote, mehr Missionen, eigene Fahrzeugfarben, Leute für Läden einstellen, Wetter, Mehrspieler-Bestenliste
+
+## Bauen und prüfen
+- Daten: `tools/make_data.py`, dann `make_tex.py`, `make_icons.py`, `make_sfx.py`, `make_icon.py`
+- Nach Änderungen an `plot_gen.gd`, `karte.gd` oder Blöcken Stadt neu backen: `godot --headless --path . res://tools/backen.tscn` (30 s)
+- Tests: `xvfb-run godot --path . --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 30 res://tests/probe.tscn -- --test geschichte` (auch `anfang laden knall polizei hafen handy bauten speichern verkehr jagd jobs last touch`), Bilder in `/tmp/p_*.png`
+- Veröffentlichen: `godot --headless --path . --export-release Web docs/index.html`, nach `main` pushen
+- Schlanke Engine: Zweig `engine` baut per GitHub Actions eine kleine Web-Vorlage (Ergebnis in `engine-fertig-*`). Benutzt wird `tempo`: Zip aus dem Zweig holen und beim Export als `custom_template/release` in `export_presets.cfg` eintragen (danach wieder leeren). Neue Godot-Klasse im Spiel: `profil.py` neu laufen lassen und Zweig pushen, der Bau dauert etwa 15 Minuten
+
+## Was sonst noch hier liegt
+- `docs/insel/`: Weiterleitung zu **Dollopelago** (`ercan1987/dollopelago`). **Nicht löschen**, sonst gehen alte Links und geteilte Inseln ins Leere
+- `docs/bruchbude/`: gehört zu `ercan1987/bruchbude`
+- `hochhaus/`, spielbar unter https://ercan1987.github.io/rohbau/hochhaus/
+- Die alte Blockwelt mit Beton, Strom und Nachtbetrieb: Git-Marke `alte-blockwelt`
 
 ## Das Hochhaus (früherer Versuch, bleibt spielbar)
 - Anlass: Ercan wollte, dass Rohbau ein Aufbauspiel bleibt, aber keine Minecraft-Kopie ist. Deshalb keine Würfel, kein Abbauen, keine Egosicht
@@ -21,40 +62,3 @@ Zuletzt: 26.12.2026. **Zur Zeit pausiert.** „Die runde Insel“ ist seit 26.12
 - Achtung in GDScript: `if a: x; if b: y` in einer Zeile, danach `else:` hängt am inneren `if`
 - Nicht geprüft: echtes Handy, iPhone, Musik mit dem Ohr, ob es Menschen Spaß macht
 - Nächste Ideen: Aufträge („Turm mit drei Lauten und Oma, und keiner ist sauer“), mehr Teile, Stadtteile mit eigenen Regeln, Spielstand speichern, Bewohner besuchen sich
-
----
-# Alte Blockwelt (pausiert)
-
-Zuletzt: 24.12.2026. Pausiert: Ercan fand das Spiel langweilig und zu nah an Minecraft. Daraus entstand Bruchbude, das seit 24.12.2026 ein eigenes Projekt ist (Repo `ercan1987/bruchbude`).
-
-Spielbar unter https://ercan1987.github.io/rohbau/
-
-## Was der Auftraggeber will
-- Echtes Aufbauspiel nach dem Minecraft-Prinzip in modernem Setting, ausdrücklich keine Kopie
-- Klare Führung und ein klares Ziel, lebendige Stadt mit Menschen, Fahrzeugen und Autoschlüsseln
-- „GTA meets Minecraft“: Spielideen im Geist von GTA 6, aber keine Namen, Figuren oder Orte daraus
-- Muss auch am Handy flüssig spielbar sein
-
-## Fertig
-- Blockwelt, Beton, Strom, Fertigteile, Nachtbetrieb, fünf Etappen bis zum Fernsehturm
-- Menschen, Verkehr, Fahndung mit sechs Sternen, Jobs, Werkstatt, Bank-Coup, Radio, Minikarte
-- Handy: Touch-Steuerung, eigene Oberfläche, automatische Grafik, Vollbild, Installation auf dem Startbildschirm
-
-## Entscheidungen
-- Keine Schusswaffen, Ton bleibt comichaft
-- Am Handy nur Querformat
-- Handy ohne echte Schatten, dafür Schattenflecken (`blobs.gd`)
-- Anzeige am Handy wird in ein eigenes Bild gezeichnet (`Main.view`), nur jedes zweite oder dritte Bild neu
-- Spielstand hat Version 3, Version 2 wird übernommen (`Main.upgrade`)
-
-## Noch nicht geprüft
-- Bildrate auf echten Handys. Messwerte: Pause-Menü oder `?werte` an die Adresse hängen
-- iPhone/Safari wurde nicht getestet, nur Chrome mit Handy-Simulation
-- Radiomusik nur erzeugt, nie angehört
-
-## Nächste Ideen
-- Kaufbare Geschäfte: Ruine ausbauen, bringt täglich Geld (zuletzt vorgeschlagen)
-- Rita als zweite Spielfigur, Hubschrauber und Boote, selbst gebaute Fahrzeuge, Bewohner, die einziehen
-
-## Veröffentlichen
-`godot --headless --path . --export-release Web docs/index.html`, Tests in `tests/` laufen lassen, nach `main` pushen. GitHub Pages liest `docs/`.

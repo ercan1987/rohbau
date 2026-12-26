@@ -1,12 +1,13 @@
 class_name SkyCycle
 extends Node3D
 ## Tag und Nacht: Sonne, Himmelsfarben, Nebel.
-const DAY_LEN := 600.0          # Sekunden je Tag
+const DAY_LEN := 720.0          # Sekunden je Tag
 const NIGHT_START := .70        # Feierabend für dich, Schichtbeginn für die Maschinen
 const NIGHT_END := .98
 var t := .06
 var day := 1
 var is_night := false
+var meer := MeshInstance3D.new()
 var sun := DirectionalLight3D.new()
 var dome := MeshInstance3D.new()
 var shadows := true
@@ -18,13 +19,14 @@ func _ready() -> void:
 	sun.shadow_normal_bias = 1.4
 	sun.shadow_blur = 1.2
 	add_child(sun)
-	var s := SphereMesh.new(); s.radius = 200; s.height = 400; s.radial_segments = 32; s.rings = 16
+	var s := SphereMesh.new(); s.radius = 900; s.height = 1800; s.radial_segments = 32; s.rings = 16
 	dome.mesh = s
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/sky.gdshader"); m.render_priority = -100
 	dome.material_override = m
 	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dome.extra_cull_margin = 1000
 	add_child(dome)
+	var pl := PlaneMesh.new(); pl.size = Vector2(3200, 3200); meer.mesh = pl; meer.position.y = 22.5; meer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; meer.extra_cull_margin = 1000; var mm := ShaderMaterial.new(); mm.shader = load("res://shaders/meer.gdshader"); mm.set_shader_parameter("rel", DB.rel_array); meer.material_override = mm; add_child(meer)
 	apply()
 
 func advance(dt: float) -> void:
@@ -42,10 +44,10 @@ func _lerp3(k: Array, x: float) -> Color:
 			return (k[i][1] as Color).lerp(k[i + 1][1], clampf((x - k[i][0]) / (k[i + 1][0] - k[i][0]), 0, 1))
 	return k[-1][1]
 
-const TOP := [[0.0, Color("6f9fd6")], [.08, Color("3f8fdc")], [.5, Color("3a88d8")], [.62, Color("5b79b8")], [.70, Color("2c3568")], [.76, Color("0b1026")], [.93, Color("0b1026")], [1.0, Color("6f9fd6")]]
-const HOR := [[0.0, Color("ffcfa6")], [.08, Color("cfe6f2")], [.5, Color("d3e8f0")], [.62, Color("ffc58a")], [.70, Color("c96a5a")], [.76, Color("1a2342")], [.93, Color("1a2342")], [1.0, Color("ffcfa6")]]
-const AMB := [[0.0, Color("a08f9c")], [.08, Color("a9bccd")], [.5, Color("aabfd0")], [.62, Color("a99a9f")], [.70, Color("6a5a78")], [.76, Color("33406a")], [.93, Color("33406a")], [1.0, Color("a08f9c")]]
-const SUN := [[0.0, Color("ffb27a")], [.1, Color("fff0d8")], [.5, Color("fff0d8")], [.64, Color("ff9a55")], [.72, Color("ff6a3a")], [1.0, Color("ffb27a")]]
+const TOP := [[0.0, Color("7f8fd8")], [.08, Color("3f8fe4")], [.5, Color("2f7fdc")], [.60, Color("5a6cc8")], [.68, Color("5a3a94")], [.76, Color("0c0d28")], [.93, Color("0c0d28")], [1.0, Color("7f8fd8")]]
+const HOR := [[0.0, Color("ffc3a0")], [.08, Color("cdeaf6")], [.5, Color("d6ecf4")], [.60, Color("ffcf9a")], [.68, Color("ff7d86")], [.76, Color("33204f")], [.93, Color("33204f")], [1.0, Color("ffc3a0")]]
+const AMB := [[0.0, Color("a8959f")], [.08, Color("b0c2d4")], [.5, Color("b0c4d6")], [.60, Color("b39fa6")], [.68, Color("8a6a92")], [.76, Color("3b3c66")], [.93, Color("3b3c66")], [1.0, Color("a8959f")]]
+const SUN := [[0.0, Color("ffb27a")], [.1, Color("fff2dc")], [.5, Color("fff2dc")], [.62, Color("ff9e58")], [.72, Color("ff5f58")], [1.0, Color("ffb27a")]]
 
 func apply() -> void:
 	# Sonne läuft von 0 (Aufgang) bis .72 (Untergang)

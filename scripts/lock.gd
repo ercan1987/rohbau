@@ -27,7 +27,7 @@ func needle() -> float: return pingpong(_p, 1.0)
 func tap() -> void:
 	if absf(needle() - _z) <= _w * .5 + .015:
 		pin += 1; Sfx.play("knack", 1, 1 + pin * .15)
-		if pin == 3: var v := car; stop(); game.traffic.hotwire(v)
+		if pin == 3: var v := car; stop(); game.traffic.knacken(v)
 		else: _next()
 	else:
 		_shake = 1; Sfx.play("alarm")
