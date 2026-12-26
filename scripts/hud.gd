@@ -124,7 +124,7 @@ func _draw() -> void:
 		_txt(UI.semi, Vector2(0, sz.y * .3 - 22), _ch[0], 26, Color(UI.YELLOW, ca), HORIZONTAL_ALIGNMENT_CENTER, sz.x); _txt(UI.bold, Vector2(0, sz.y * .3 + 38), _ch[1], 58, Color(UI.PAPER, ca), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
 	if pl.riding:
 		var kr := Rect2(cx - 62, sf.end.y - 46, 124, 38) if tc else Rect2(sz.x - 176, 100, 160, 44)
-		draw_style_box(UI.sb(Color(UI.INK, .82), 9), kr); var sb := clampf(pl.riding.hp / float(Vehicle.KINDS[pl.riding.kind].hp), 0, 1); draw_rect(Rect2(kr.position + Vector2(8, kr.size.y - 5), Vector2((kr.size.x - 16) * sb, 3)), Color("e8483a") if sb < .4 else Color("5fc36f")); draw_string(UI.bold, kr.position + Vector2(12, 27 if tc else 30), ("%d km/h" % int(absf(pl.riding.speed) * 5.2)) if not pl.riding.fliegt() else "%d m hoch" % int(maxf(0, pl.pos().y - 25)), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.PAPER)
+		draw_style_box(UI.sb(Color(UI.INK, .82), 9), kr); var sb := clampf(pl.riding.hp / pl.riding.maxhp(), 0, 1); draw_rect(Rect2(kr.position + Vector2(8, kr.size.y - 5), Vector2((kr.size.x - 16) * sb, 3)), Color("e8483a") if sb < .4 else Color("5fc36f")); draw_string(UI.bold, kr.position + Vector2(12, 27 if tc else 30), ("%d km/h" % int(absf(pl.riding.speed) * 5.2)) if not pl.riding.fliegt() else "%d m hoch" % int(maxf(0, pl.pos().y - 25)), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.PAPER)
 	# Gewinne laufen in der Mitte hoch
 	for i in _plus.size():
 		var e: Array = _plus[i]; var pa := minf(1, minf(e[2] * 8, (3.4 - e[2]) * 2)); _txt(UI.bold, Vector2(0, sz.y * (.66 if not tc else .62) - (_plus.size() - 1 - i) * (30 if not tc else 23) - minf(e[2] * 14, 14)), e[0], 25 if not tc else 19, Color(e[1], pa), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
@@ -293,8 +293,9 @@ func _car(s: String) -> String:
 ## Laufender Job als blaue Zeile unter dem Kompass
 var _zeile_da := false
 func _job(sz: Vector2) -> void:
-	_zeile_da = game.zeile() != ""
 	var t: String = game.zeile()
+	if t == "": t = game.leben.zeile()
+	_zeile_da = t != ""
 	if t == "": return
 	var tc := game.touch.on; var mid := _mid(); var cx := mid.get_center().x if tc else sz.x * .5; var y := game.safe.position.y + 44 if tc else 66.0; var w := minf(UI.semi.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 28, mid.size.x + 20 if tc else 560.0)
 	draw_style_box(UI.sb(Color("155a94"), 7), Rect2(cx - w * .5, y, w, 30 if not tc else 26)); draw_string(UI.semi, Vector2(cx - w * .5 + 14, y + (19 if tc else 21)), t, HORIZONTAL_ALIGNMENT_LEFT, w - 28, 18, UI.PAPER)

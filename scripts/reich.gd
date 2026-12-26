@@ -52,7 +52,8 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	if not game.laeuft(): return
 	betriebe_pause -= dt; _dr_t -= dt
-	if _dr > 0 and _dr_t < 0: if _dr > 1.1: ruhm(int(_dr * 7), "Drift: %.1f Sekunden" % _dr); Bus.quest_event.emit("drift", 1); _dr = 0
+	if _dr > 0 and _dr_t < 0:
+		if _dr > 1.1: ruhm(int(_dr * 7), "Drift: %.1f Sekunden" % _dr); Bus.quest_event.emit("drift", 1); _dr = 0
 	elif _dr_t < -1: _dr = 0
 	_t += dt
 	if _t < 5: return

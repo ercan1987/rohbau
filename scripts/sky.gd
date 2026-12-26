@@ -11,6 +11,9 @@ var meer := MeshInstance3D.new()
 var sun := DirectionalLight3D.new()
 var dome := MeshInstance3D.new()
 var shadows := true
+var grau := 0.0                  # Wolkendecke
+var nebel := 0.0
+var blitz := 0.0
 
 func _ready() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -56,8 +59,12 @@ func apply() -> void:
 	var dir := Vector3(cos(a), maxf(sin(a), .12), .42).normalized() if t < .74 else Vector3(-1, .12, .42).normalized()
 	if t > .93: dir = Vector3(1, .12, .42).normalized()
 	var rs := RenderingServer
-	rs.global_shader_parameter_set("g_top", _lerp3(TOP, t)); rs.global_shader_parameter_set("g_fog", _lerp3(HOR, t))
-	rs.global_shader_parameter_set("g_amb", _lerp3(AMB, t)); rs.global_shader_parameter_set("g_sun_col", _lerp3(SUN, t))
+	# Wetter: Wolken nehmen Farbe und Licht, ein Blitz macht kurz alles hell
+	var tg := 1.0 - night * .82; var ct := _lerp3(TOP, t).lerp(Color(.44, .49, .55) * tg, grau * .85); var cf := _lerp3(HOR, t).lerp(Color(.62, .66, .70) * tg, grau * .8); var ca := _lerp3(AMB, t) * (1.0 - grau * .26); var cs := _lerp3(SUN, t) * (1.0 - grau * .8)
+	if blitz > 0: ct = ct.lerp(Color(.9, .93, 1), blitz * .7); cf = cf.lerp(Color(.9, .93, 1), blitz * .6); ca = ca.lerp(Color(1, 1, 1), blitz * .7)
+	ct.a = 1; cf.a = 1; ca.a = 1; cs.a = 1
+	rs.global_shader_parameter_set("g_top", ct); rs.global_shader_parameter_set("g_fog", cf);
+	rs.global_shader_parameter_set("g_amb", ca); rs.global_shader_parameter_set("g_sun_col", cs)
 	rs.global_shader_parameter_set("g_sun_dir", dir); rs.global_shader_parameter_set("g_night", night)
 	# nachts dient das Richtungslicht als schwacher Mond
 	var ld := dir if night < .5 else Vector3(.35, .8, -.4).normalized()
@@ -69,6 +76,7 @@ func apply() -> void:
 	# Farbraumwandlung, dort wirkt es viel stärker. Deshalb zwei Stärken.
 	var day_e := .13 if shadows else .55
 	var moon_e := .02 if shadows else .12
+	str *= 1.0 - grau * .85
 	sun.light_energy = day_e * str if night < .5 else moon_e * smoothstep(.5, 1.0, night)
 	sun.shadow_enabled = shadows
 

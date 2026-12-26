@@ -98,6 +98,14 @@ func _loese(e: String) -> void:
 		"betrieb_dj": g.reich.nachbar = true; await _bau("club", Vector3(51, 25.02, 11), PI)
 		"plan_raum_halle": g.versteck.raum_bauen("halle"); await bauzu(); await laden(); await warte(.5)
 		"crew": await hin(g.crew.ort("bau") + Vector3(1.4, 0, 0)); await warte(1.5); var m: Person = g.crew.knoten["bau"]; g.people.anreden(m) if g.people.has_method("anreden") else g.crew.reden(m); g.crew.reden(m); print("    Crew ", g.crew.da.keys()); await warte(.5)
+		"plan_raum_tiefe": g.versteck.raum_bauen("tiefe"); await bauzu(); await laden(); await warte(.5)
+		"lieferung": print("    Trüffel ", g.schmuggel.trueffel); g.schmuggel.liefern("neon", "bau"); g.schmuggel.fahrten[0].falle_bei = -1.0; for i in 60: if g.schmuggel.fahrten.size(): await warte(2)
+		"strasse":
+			var k := Vector2i(-2 + g.story.n * 2, 3); await hin(g.krieg.mitte(k)); g.reich.spruehen(Vector3i(k.x * 32 + 12, 26, k.y * 32 + 12), Vector3i(0, 0, -1)); await warte(5)
+			for i in 12: g.player.hp = 100; for m: Variant in g.krieg.streit.get("leute", []): if is_instance_valid(m): m.treffer(400, g.player.pos(), g.player); await warte(.5)
+			print("    Straßen ", g.krieg.meine())
+		"abriss": await hin(g.krieg.mitte(Vector2i(-1, 1))); g.stadt.abreissen(Vector2i(-1, 1)); await warte(4)
+		"neubau": await _bau("miet", Vector3(-20, 25.02, 42), PI)
 		"coup_juwelier", "coup_bank": await _coup(v, "tunnel")
 		"coup_bote": await _bote()
 		"raid_ok":
@@ -304,14 +312,14 @@ func sz_krieg() -> void:
 	await warte(2); print("  nach Turm: Straßen ", w.meine()); w._angriff(); print("  Angriff ", w.streit.get("k", "-"), " ", w.zeile()); w.streit.zeit = .5; await warte(1.5); print("  verloren ", w.streit, " ", w.grund)
 func sz_bosse() -> void:
 	g.reich.follower = 9000; _waffe("sturmgewehr"); g.player.panzer = 100
-	for v: String in ["hafen", "neon", "villen", "bank"]:
+	for v: String in (OS.get_environment("B").split(",") if OS.has_environment("B") else PackedStringArray(["hafen", "neon", "villen", "bank"])):
 		var at := g.gangs.ort(v, Gangs.WER[v].bossort); await hin(at + Vector3(0, .1, -5) if v != "bank" else at + Vector3(-4, .1, 0)); await warte(1.5); var b: Person = null
 		for m: Person in g.people.all(): if m.boss: b = m
 		if b == null: print("  ", v, " kein Boss"); continue
 		b.wut = 99; await warte(.3); var n := 0
 		while is_instance_valid(b) and b.tot < 0 and n < 60:
 			g.player.hp = 100; if v == "villen" and n == 4: print("   Generatoren ", g.krieg._gen.keys()); await shot("feld"); for z: Vector3i in g.krieg._gen.keys(): g.kampf.explosion(Vector3(z) + Vector3(.5, .5, .5), 1.8, 40, g.player)
-			b.treffer(18, g.player.pos(), g.player); n += 1; await warte(.15)
+			b.treffer(18, g.player.pos(), g.player); n += 1; await warte(.15); if v == "hafen": print("     hp ", int(g.player.hp), " pz ", int(g.player.panzer), " ", Vector3i(g.player.pos()), " boss ", b.tot if is_instance_valid(b) else "weg")
 		print("  ", v, " Treffer ", n, " frei ", g.gangs.frei.has(v), " Zeile ", g.zeile(), " Gegner ", g.people.all().filter(func(m: Person) -> bool: return m.job == "gang" and m.tot < 0).size())
 		if v == "neon":
 			var s: Dictionary = g.krieg._boss.neon
@@ -329,3 +337,41 @@ func sz_viertel() -> void:
 	g.stadt.merken(); print("  eigen ", g.stadt.eigen.map(func(e: Dictionary) -> Array: return [e.name, e.g, e.preis, e.n])); g.plan.waehle("0"); await warte(.3); print("  Plan eigen ok ", g.plan.ok, " ", g.plan.warum); g.plan.abbrechen()
 	for j in 40: g.stadt._t = 0; await get_tree().process_frame
 	print("  Laune ", g.stadt.laune.kiez, " ", g.stadt.satz("kiez")); g.player.third = true; g.open_phone("reich"); await warte(.2); await shot("handy_reich2"); g.close_phone()
+func sz_leben() -> void:
+	var l := g.leben; g.story.idx = 9; g.reich.follower = 3000; g.money = 90000; await hin(Vector3(9.5, 25.02, 40), 0)
+	for w: String in ["wolken", "gewitter", "nebel"]: l.wetter = w; l._w_t = 999; l.grau = Leben.WETTER[w].grau; l.regen = Leben.WETTER[w].regen; l.nebel = Leben.WETTER[w].nebel; l.nass = 1; await warte(1); await shot("w_" + w)
+	l.wetter = "klar"; l.grau = 0; l.regen = 0; l.nebel = 0; await warte(.5)
+	l._kiste_los(); print("  Kiste ", l.kiste.get("pos")); l.kiste.y = 40.0; await hin(l.kiste.pos + Vector3(4.5, 0, 14)); g.player.yaw = .2; g.player.pitch = .25; await warte(1); await shot("kiste"); l.kiste.y = 26.0; await warte(1.5); print("  unten ", l.kiste.has("unten"), " Gegner ", l.kiste.leute.size()); for m: Variant in l.kiste.leute: m.queue_free()
+	setz(l.kiste.pos); await warte(.6); print("  danach ", l.kiste, " ", g.fx.get_children().size()); g.player.hp = 100
+	await hin(Vector3(9.5, 25.02, 40), 0)
+	for e: String in ["dieb", "schiesserei", "konzert", "fluchtauto"]:
+		l.ereignis = {}
+		for i in 6: if l.ereignis.is_empty(): l._zufall(e)
+		print("  ", e, " ", l.ereignis.keys()); await warte(3); g.player.hp = 100; if e == "konzert" and l.ereignis.has("pos"): await hin(l.ereignis.pos); await warte(6); await shot("konzert")
+	l.ereignis = {}; var y := g.world.top_y(20, 20); await hin(Vector3(20.5, y + 1.05, 24.5)); await warte(1); print("  Taube ", l._tn.keys(), " Dach ", y); g.player.yaw = 0; g.player.pitch = -.3; await shot("taube"); setz(l._tn[0].position + Vector3(0, .1, 0)); await warte(.5); print("  gefangen ", l.tauben)
+	for k: String in Leben.GESCH:
+		await hin(l.ort(k) + Vector3(1.5, 0, 0)); await warte(1); var n: Variant = l._nn.get(k)
+		if n == null: print("  ", k, " fehlt"); continue
+		l.reden(n)
+		for i in 30:
+			var s := l.schritt(k); if s.is_empty(): break
+			if s.has("geh"): await hin(s.geh); print("    Ort frei ", not g.world.box_hits(s.geh, .3, 1.7)); await warte(.7)
+			elif s.has("bring"): g.give(DB.id(s.bring), s.n); await hin(l.ort(k) + Vector3(1.5, 0, 0)); await warte(1); l.reden(l._nn[k])
+			elif s.has("e"): Bus.quest_event.emit(s.e, 1); await get_tree().process_frame
+			elif s.has("jagd"):
+				await warte(.5)
+				for m: Variant in l.stand[k][2]: if is_instance_valid(m): m.treffer(999, g.player.pos(), g.player)
+				await warte(.8)
+			else: await warte(.3)
+		print("  ", k, " fertig ", l.fertig(k), " ", l.stand[k])
+	g.traffic.kaufen("sportwagen", true); await warte(.6); var v: Vehicle = null; for c: Vehicle in g.traffic.cars(): if c.rec.get("gekauft", false): v = c
+	g.crew.da["fahrer"] = {"laune": 60.0, "xp": 0, "job": "wache", "weh": 0.0}; g.traffic.enter(v); await warte(.3); for k: String in ["motor", "motor", "motor", "reifen", "panzer", "nitro", "neon", "neon"]: l.tunen(k)
+	print("  Tuning ", v.rec.tuning, " hp ", v.hp); v.body.pos = Vector3(-20, 25.1, 165); v.yaw = PI / 2; g.player.yaw = PI / 2; g.player.body.pos = v.body.pos; await laden(); Input.action_press("fwd"); await warte(3); var t1 := v.speed; Input.action_press("run"); await warte(1.5); print("  Tempo ", t1, " mit Nitro ", v.speed, " Rest ", v.nitro); g.sky.t = .8; await shot("nitro"); Input.action_release("fwd"); Input.action_release("run"); g.open_phone("autos"); await warte(.3); await shot("handy_tuning"); g.phone.tab = "coups"; g.phone.refresh(); await warte(.2); g.phone.scroll.scroll_vertical = 9999; await warte(.2); await shot("handy_gesch"); g.close_phone()
+func sz_allesspeichern() -> void:
+	g.save_test = true; g.reich.follower = 5000; await raeume(["halle", "tiefe"]); g.schmuggel.kaese = 7; g.schmuggel.trueffel = 9; g.krieg.nimm(Vector2i(-2, 3)); g.krieg.bezug.villen = 44.0; g.krieg.bund["neon"] = true; g.reich.erobern("kiez"); g.stadt.bau.append({"k": "park", "pos": Vector3i(1, 2, 3)}); g.world.raeumen(Vector2i(-1, 1)); g.leben.tauben[3] = true; g.leben.stand["egon"] = [0, 2]; g.leben.wetter = "regen"; g.crew.anheuern("bau"); g.stadt.eigen.append({"name": "X", "g": Vector3i(2, 2, 2), "t": {Vector3i.ZERO: 16}, "preis": 100, "n": 1}); g.save(); var kb := FileAccess.get_file_as_bytes(Main.SAVE).size() / 1024.0; g.queue_free(); await warte(.2)
+	g = load("res://scenes/main.tscn").instantiate(); g.save_test = true; add_child(g); for i in 600: await get_tree().process_frame; if g.ready_to_play: break
+	g.begin(); await laden(); await warte(1); print("  Käse ", g.schmuggel.kaese, "/", g.schmuggel.trueffel, " Räume ", g.versteck.fertig.keys(), " Tresor ", g.versteck.teile.beutetresor.size(), " Straße ", g.krieg.grund, " Bezug ", g.krieg.bezug, " Bund ", g.krieg.bund, " Park ", g.stadt.bau.size(), " leer ", g.world.leer, " Tauben ", g.leben.tauben, " Geschichten ", g.leben.stand, " Wetter ", g.leben.wetter, " Crew ", g.crew.da.keys(), " Eigen ", g.stadt.eigen.size(), " KB ", kb); await hin(g.krieg.mitte(Vector2i(-1, 1))); print("  Grundstück leer: ", g.world.gb(-32 + 20, 26, 32 + 20) == 0); DirAccess.remove_absolute(Main.SAVE)
+func sz_handyseiten() -> void:
+	g.reich.follower = 6000; await raeume(["halle", "schlaf", "tiefe"]); g.money = 50000; for k: String in ["bau", "fahrer"]: g.crew.anheuern(k)
+	g.story.idx = 20; for t: String in ["bauen", "crew", "coups", "handel", "reich", "autos", "tasche", "karte"]: g.open_phone(t); await warte(.3); await shot("h_" + t); g.close_phone()
+	g.coups.starten("juwelier"); g.coups.gesehen = {0: 1, 1: 1, 2: 1}; g.open_phone("coups"); await warte(.3); await shot("h_plan"); g.close_phone(); await warte(.5); await shot("h_spiel"); info()

@@ -18,17 +18,17 @@ Zuletzt: 26.12.2026. **Loothattan** ist der Nachfolger der alten Blockwelt „Ro
 - 11 Fahrzeugarten samt Motorrad und Hubschrauber, Drift, Schaden, Fuhrpark mit Lieferung (`vehicle.gd`, `traffic.gd`)
 - 7 Schusswaffen, Granaten, Dynamit, Raketen mit echten Löchern (`kampf.gd`), Zielhilfe am Handy
 - Polizei mit 5 Sternen, SWAT und Hubschrauber. Sie kennt nur gesehene Kleidung und Autos
-- Geschichte: 28 Schritte in 5 Kapiteln (`story.gd`), Vega führt durchs Spiel
+- Geschichte: 33 Schritte in 5 Kapiteln (`story.gd`), Vega führt durchs Spiel
 
 ## Großer Ausbau (seit 26.12.2026, Ercan: „ok alles nacheinander“)
 Sein Eindruck von Version 1: gefällt, viel Potenzial, aber eintönig. Leitgedanke: **Was du baust, entscheidet, wie es dir als Gangster geht.** Schleife: Versteck, Crew, Coup planen, Beute heimbringen, verteidigen, bessere Räume.
 1. [x] **Versteck** (`versteck.gd`, `wegfeld.gd`): 7 Räume unter dem eigenen Grundstück, Beutetresor mit Waschen, Geschütze, Stacheln, Überfälle und Razzien. Angreifer suchen echte Wege und hacken sich durch Wände
 2. [x] **Crew** (`crew.gd`): 9 Leute mit Können, Macke, Lieblingsblock, Laune und Lohn. Höchstens zwei kommen mit
 3. [x] **Coups** (`coups.gd`): Juwelier, Geldbote, Casino, Bank, Frachter. Ausspähen, einen von vier Wegen wählen, Säcke heimbringen
-4. [ ] **Schmuggel**: Käse, Lager, Käseschmiede, Lieferungen, Tunnel, Boote
-5. [ ] **Bandenkrieg**: Straßenzüge, Bündnisse, Verrat, Gangs bauen
-6. [ ] **Viertel umbauen**: Abriss, neue Baupläne, eigene Baupläne speichern, Charakter der Gegend
-7. [ ] **Abwechslung**: Tuning, Kisten, Ereignisse, Wetter, kleine Geschichten
+4. [x] **Schmuggel** (`schmuggel.gd`): Schwarzkäse kaufen (Laster, Boot, Tunnel), in der Käseschmiede reifen lassen, als Trüffelkäse liefern (selbst oder Crew), Kurse je Viertel, Überfälle unterwegs. Der Tunnel braucht ein Tunneltor im Versteck und eins am Wasser mit begehbarem Weg dazwischen
+5. [x] **Bandenkrieg** (`krieg.gd`): jedes Grundstück hat einen Besitzer, Zeichen sprühen und halten übernimmt es. Verhältnis, Geschenke, Bündnis, Verrat, Wachtürme der Gangs. Vier verschiedene Bosskämpfe (Granaten, Flucht im Sportwagen, Schutzfeld mit Generatoren, Verstärkung per Aufzug)
+6. [x] **Viertel umbauen** (`stadt.gd`, `plan.gd`): Abriss, Mietshaus, Park, Mauer, Wachturm, Villa, Hotel, eigene Baupläne merken. Glanz, Nachtleben, Wohnen und Chaos ändern Leute, Autos und Einnahmen
+7. [x] **Abwechslung** (`leben.gd`): fünf Wetterlagen, Abwürfe, vier Zufallsereignisse, 20 goldene Tauben, vier kleine Geschichten, Tuning mit Nitro
 
 ## Entscheidungen
 - Coup-Grundstücke werden danach von selbst repariert (`World.frisch`)
@@ -40,7 +40,15 @@ Sein Eindruck von Version 1: gefällt, viel Potenzial, aber eintönig. Leitgedan
 - Spielstand `user://loothattan.sav`, Version 1. Alte Rohbau-Stände passen nicht
 - Das Handy im Spiel hält alles an
 
-## Geprüft am 26.12.2026
+- Schaden am Spieler ist je Sekunde begrenzt (`Player.hurt`), am Handy stärker
+- Verbündete und eigene Straßen: Reste besiegter Gangs greifen weiter an, damit nach dem Finale etwas los ist
+
+## Geprüft am 26.12.2026 (großer Ausbau)
+- Ganze Geschichte automatisch durchgelaufen (33 Schritte; Schnösel braucht zerstörte Generatoren, eigener Test `bosse`)
+- Alle Coups mit allen Wegen, Überfall auf das Versteck, Lieferungen, Tunnel, Boot, Straßenkämpfe, Bosse, Abriss, alle Baupläne, Wetter, Ereignisse, Geschichten, Tuning, Speichern und Laden, alte Stände
+- Falle gefunden und überall behoben: `if a: x; if b: y` in einer Zeile, `else` darunter hängt am inneren `if`. Suchen mit dem Prüfskript `tools/else_falle.py`
+
+## Geprüft am 26.12.2026 (Version 1)
 - Ganze Geschichte automatisch von Schritt 1 bis 24 durchgelaufen, dazu alle Jobs, Verfolgung, Verkehr, Speichern und Laden, alle Baupläne
 - Webfassung in Chrome geladen und losgefahren, Handy-Ansicht mit Touch simuliert
 - Veröffentlichte Seite auf Ercans Rechner geöffnet: Titelbild 120 Bilder je Sekunde in höchster Stufe. Im Spiel selbst nicht messbar, weil der versteckte Browserbereich Seiten auf ein Bild je 600 ms drosselt
@@ -50,12 +58,12 @@ Sein Eindruck von Version 1: gefällt, viel Potenzial, aber eintönig. Leitgedan
 - Echtes Handy, iPhone/Safari, Klänge mit dem Ohr, ob Schwierigkeit und Preise Menschen Spaß machen
 
 ## Nächste Ideen
-- Boote, mehr Missionen, eigene Fahrzeugfarben, Leute für Läden einstellen, Wetter, Mehrspieler-Bestenliste
+- Eigene Fahrzeugfarben, Leute für Läden einstellen, Wasserpolizei, Bestenliste, mehr kleine Geschichten
 
 ## Bauen und prüfen
 - Daten: `tools/make_data.py`, dann `make_tex.py`, `make_icons.py`, `make_sfx.py`, `make_icon.py`
 - Nach Änderungen an `plot_gen.gd`, `karte.gd` oder Blöcken Stadt neu backen: `godot --headless --path . res://tools/backen.tscn` (30 s)
-- Tests: `xvfb-run godot --path . --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 30 res://tests/probe.tscn -- --test geschichte` (auch `anfang laden knall polizei hafen handy bauten speichern verkehr jagd jobs last touch`), Bilder in `/tmp/p_*.png`
+- Tests: `xvfb-run godot --path . --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 30 res://tests/probe.tscn -- --test geschichte` (auch `versteck crew raid coup boot handel krieg bosse viertel leben altstand allesspeichern anfang laden knall polizei hafen handy bauten speichern verkehr jagd jobs last touch`), Bilder in `/tmp/p_*.png`
 - Veröffentlichen: `godot --headless --path . --export-release Web docs/index.html`, nach `main` pushen
 - Schlanke Engine: Zweig `engine` baut per GitHub Actions eine kleine Web-Vorlage (Ergebnis in `engine-fertig-*`). Benutzt wird `tempo`: Zip aus dem Zweig holen und beim Export als `custom_template/release` in `export_presets.cfg` eintragen (danach wieder leeren). Neue Godot-Klasse im Spiel: `profil.py` neu laufen lassen und Zweig pushen, der Bau dauert etwa 15 Minuten
 

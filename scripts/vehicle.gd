@@ -60,6 +60,13 @@ var _panik := 0.0
 
 func heading() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 func fahrt() -> Vector3: var v := body.vel as Vector3; v.y = 0; return v.normalized() if v.length() > .5 else heading()
+func maxhp() -> float: return KINDS[kind].hp * (1.0 + Leben.t(self, "panzer") * .4)
+var _neon: MeshInstance3D = null
+func neonlicht() -> void:
+	if _neon: _neon.queue_free(); _neon = null
+	var c: String = Leben.NEON[Leben.t(self, "neon")]; if c == "": return
+	_neon = Toon.node([["b", Vector3(-.98, .16, 0), Vector3(.05, .06, 3.0), c, Vector3.ZERO, true], ["b", Vector3(.98, .16, 0), Vector3(.05, .06, 3.0), c, Vector3.ZERO, true], ["b", Vector3(0, .03, 0), Vector3(2.5, .015, 4.2), c, Vector3.ZERO, true]], Toon.mat(), self)
+var nitro := 1.0
 func title() -> String: return KINDS[kind].name if kind in ["polizei", "swat", "heli", "taxi", "bote", "boot"] else "%s in %s" % [KINDS[kind].marke, NAMEN.get(color, "bunt")]
 func sig() -> String: return color + "_" + kind
 func fliegt() -> bool: return kind == "heli"
@@ -70,7 +77,7 @@ static func neu(g: Main, k: String, c: String, p: Vector3, y: float) -> Vehicle:
 func _ready() -> void:
 	netz = Toon.node(teile(kind), mat, self); _lackieren()
 	if kind == "motorrad": _setz_fahrer()
-	_view(0)
+	neonlicht(); _view(0)
 func _lackieren() -> void: mat.set_shader_parameter("lack", Color({"polizei": "f4f4f0", "swat": "2b3038", "bote": "3d7a4a", "taxi": "f4b41a"}.get(kind, color)))
 func repaint(c: String) -> void:
 	color = c; _lackieren()
@@ -160,7 +167,7 @@ func _tick(dt: float) -> void:
 ## Physik: Tempo in Blickrichtung, seitlich rutscht der Wagen je nach Haftung
 func _step(dt: float, haft := 1.0) -> void:
 	var w := game.world; var h := heading(); var v: Vector3 = body.vel; var p: Vector3 = body.pos; var fl := Vector3(v.x, 0, v.z); var s := h.cross(Vector3.UP); var quer := fl.dot(s)
-	quer *= exp(-float(KINDS[kind].grip) * haft * dt) if body.on_floor else 1.0
+	quer *= exp(-float(KINDS[kind].grip) * haft * (game.leben.haftung() + Leben.t(self, "reifen") * .13) * dt) if body.on_floor else 1.0
 	_drift = absf(quer); fl = h * speed + s * quer; v.x = fl.x; v.z = fl.z; v.y = maxf(v.y - 24 * dt, -40)
 	var id := w.gb(floori(p.x), floori(p.y + .5), floori(p.z))
 	if id == 50: v.y = lerpf(v.y, -1.0, .1); speed *= exp(-2.4 * dt); if rider and p.y < 21.6: schaden(18 * dt, null)
@@ -243,13 +250,18 @@ func _peng() -> void:
 func drive(i: Vector2, brake: bool, dt: float) -> void:
 	if fliegt(): _fliegen(i, dt); return
 	if schwimmt(): _ruder(i, brake, dt); return
-	var k: Dictionary = KINDS[kind]; var mx := float(k.max) * (1.12 if _boost > 0 else 1.0) * (1.08 if game.crew.hat("fahrer") else 1.0); _boost -= dt
+	var k: Dictionary = KINDS[kind]; var mx := float(k.max) * (1.12 if _boost > 0 else 1.0) * (1.08 if game.crew.hat("fahrer") else 1.0) * (1.0 + Leben.t(self, "motor") * .07); _boost -= dt
+	if Leben.t(self, "nitro") > 0:
+		if (Input.is_action_pressed("run") or game.touch.run) and nitro > .02 and game.playing():
+			nitro -= dt / 2.6; mx *= 1.38; speed = move_toward(speed, mx, dt * 26) if speed > 3 else speed; game.fx.funken(body.pos - heading() * 2.3 + Vector3(0, .4, 0), Color("7fd8ff"), 2)
+			if _hum2 < 0: _hum2 = .2; Sfx.at("rakete", body.pos, .25)
+		else: nitro = minf(1, nitro + dt / 9.0)
 	if _brand >= 0: mx *= .4
 	var want := -i.y * mx; if want < 0: want *= .4
 	var ahead := body.pos + heading() * signf(speed) * 14 as Vector3
 	if not game.world.is_loaded(floori(ahead.x), floori(ahead.z)): want = 0; speed = move_toward(speed, 0, dt * 30)
 	if body.on_floor:
-		var a: float = k.acc; var drehzahl := 1.0 - .65 * clampf(absf(speed) / mx, 0, 1)
+		var a: float = k.acc * (1.0 + Leben.t(self, "motor") * .14); var drehzahl := 1.0 - .65 * clampf(absf(speed) / mx, 0, 1)
 		if brake: speed = move_toward(speed, 0, dt * (15 if absf(speed) > 5 else 24))
 		elif absf(want) > absf(speed) and (signf(want) == signf(speed) or absf(speed) < .5): speed = move_toward(speed, want, dt * a * drehzahl)
 		else: speed = move_toward(speed, want, dt * (26.0 if i.y != 0 else 4.5))
@@ -407,7 +419,8 @@ func _drive_ai(dt: float) -> void:
 		var f := o.dot(h)
 		if f > .5 and f < vorn + (.8 if e[0] is Vehicle else 0.0) and absf(o.dot(h.cross(Vector3.UP))) < 1.45: block = true
 	if game.world.box_hits(p + h * 2.8 + Vector3(0, .05, 0), .6, 1.2) or not game.world.solid(floori(p.x + h.x * 3.2), 24, floori(p.z + h.z * 3.2)): block = true
-	if race: if block: want = minf(want, 7); _stuck = minf(_stuck + dt, 3) if absf(speed) < 1 else 0.0; if _stuck > 1.2: speed = -5; yaw += dt * 1.5; if _stuck >= 3: _stuck = 0
+	if race:
+		if block: want = minf(want, 7); _stuck = minf(_stuck + dt, 3) if absf(speed) < 1 else 0.0; if _stuck > 1.2: speed = -5; yaw += dt * 1.5; if _stuck >= 3: _stuck = 0
 	elif block and _panik <= 0: want = 0; _stuck += dt
 	elif block: _stuck += dt; want *= .5
 	else: _stuck = maxf(0, _stuck - dt * 2)

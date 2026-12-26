@@ -38,7 +38,7 @@ const full=force=>{
   Promise.resolve(f.call(d,{navigationUI:'hide'})).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});
 };
 window.lh={full,info:()=>{const c=getComputedStyle(document.getElementById('s')),n=k=>parseFloat(c[k])||0;
-  return {dpr:window.devicePixelRatio||1,coarse,l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop'),b:n('paddingBottom'),tipp:ios&&!app,werte:/[?&]werte/.test(location.search)}}};
+  return {dpr:window.devicePixelRatio||1,coarse,l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop'),b:n('paddingBottom'),tipp:ios&&!app,werte:/[?&]werte/.test(location.search),wetter:(location.search.match(/[?&]wetter=(\w+)/)||[])[1]||''}}};
 if(coarse) document.addEventListener('touchend',()=>full(false),{capture:true,passive:true});
 for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.preventDefault());
 }
@@ -46,7 +46,7 @@ for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.pre
 <script src="index.js"></script>
 <script>
 {
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3529632,"index.wasm":21742251},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3628440,"index.wasm":21742251},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e&&e.message||e)};
 const start=()=>{

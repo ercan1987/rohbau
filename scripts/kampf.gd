@@ -114,7 +114,7 @@ func _process(dt: float) -> void:
 ## r = Radius in Blöcken. Härte über 9 hält stand, Panzerbeton immer
 func explosion(c: Vector3, r: float, dmg: float, who: Node, bloecke := true) -> void:
 	if who is Player and game.crew.hat("bumm"): r *= 1.33
-	if who is Player: game.coups.krach()
+	if who is Player: game.coups.krach(); Bus.quest_event.emit("knall", 1)
 	var w := game.world; var z := Vector3i(c.floor()); var n := ceili(r); var teile: Array = []; var beute := 0
 	if bloecke:
 		for x in range(-n, n + 1): for y in range(-n, n + 1): for q in range(-n, n + 1):

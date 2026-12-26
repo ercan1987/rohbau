@@ -201,7 +201,8 @@ func _altbau() -> void:
 		if h == 0: put(x0 + 2, G + 1, 19, "kasse"); fill(x0 + 1, G + 1, 19, x0 + 1, G + 1, 19, "tresen"); fill(x0 + 3, G + 1, 19, x0 + 6, G + 1, 19, "tresen"); fill(x1 - 1, G + 1, 14, x1 - 1, G + 2, 17, "holz")
 		else: put(x0 + 4, G + 1, 23, "kiste"); fill(x0 + 1, G + 1, 23, x0 + 2, G + 1, 23, "polster")
 		fill(11 if h == 0 else 31, G + 1, 22, 11 if h == 0 else 31, y + 1, 22, "geruest"); 
-		if h == 0: for yy in range(G + 5, y, 4): fill(11, yy, 20, 11, yy, 24, "geruest")
+		if h == 0:
+			for yy in range(G + 5, y, 4): fill(11, yy, 20, 11, yy, 24, "geruest")
 		elif ch(.6): for yy in range(G + 6, G + 10): put(x0, yy, 11, "neon_pink" if k.x % 2 else "neon_cyan")
 	if ch(.5): geld(20, 12)
 

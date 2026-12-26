@@ -48,7 +48,9 @@ func _process(dt: float) -> void:
 	var pl := game.player; dreh = posmod(roundi((pl.yaw) / (PI / 2)) + _extra, 4); var g := gr()
 	# Weit vor sich anpeilen, damit große Häuser ganz ins Bild passen
 	var weit := 13.0 if wahl != "rampe" else 9.0; var h := game.world.ray(pl.eye(), pl.look(), 60); var p: Vector3; var flach := pl.pos()
-	if h.size(): p = Vector3(h.pos) + Vector3(.5, 0, .5); if h.normal.y == 0: p += Vector3(h.normal)
+	if h.size():
+		p = Vector3(h.pos) + Vector3(.5, 0, .5)
+		if h.normal.y == 0: p += Vector3(h.normal)
 	else: p = pl.eye() + pl.look() * 22; p.y = pl.pos().y - 1
 	# Nicht weiter weg als nötig: zu weite Ziele heranholen
 	var ab := Vector2(p.x - flach.x, p.z - flach.z)
@@ -149,7 +151,9 @@ func _baue(dt: float) -> void:
 		if e[1] and DB.solid[e[1]] == 1 and pl.riding == null and pl._overlaps(c): pl.body.pos.y = c.y + 1.02; pl.body.vel.y = 0
 		if _ton < 0 and e[1]: _ton = .07; Sfx.at("setz_" + str(DB.blocks[e[1]].snd), Vector3(c), .55); game.fx.chips(Vector3(c) + Vector3.ONE * .5, e[1], 3)
 	if bau.is_empty():
-		var f := _fertig; Bus.quest_event.emit("plan_" + str(f.k), 1); Sfx.play("fertig")
+		var f := _fertig; Bus.quest_event.emit("plan_" + str(f.k), 1)
+		if f.k in ["miet", "hotel", "park", "villa"]: Bus.quest_event.emit("neubau", 1)
+		Sfx.play("fertig")
 		if f.kern.y > 0: var kk := str(LISTE[f.k].k); game.reich.betriebe[f.kern] = game.reich._neu(kk, f.kern); game.reich._werte(f.kern); game.reich.eroeffnet(f.kern)
 		elif f.k in ["park", "villa", "turm"]: game.stadt.gebaut(f.k, Vector3i(f.mitte)); game.reich.ruhm({"park": 80, "villa": 600, "turm": 60}[f.k], LISTE[f.k].name)
 		elif f.k == "etage": game.reich.ruhm(60, "Dein Turm wächst"); Bus.quest_event.emit("etage", 1)

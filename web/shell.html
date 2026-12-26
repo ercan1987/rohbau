@@ -38,7 +38,7 @@ const full=force=>{
   Promise.resolve(f.call(d,{navigationUI:'hide'})).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});
 };
 window.lh={full,info:()=>{const c=getComputedStyle(document.getElementById('s')),n=k=>parseFloat(c[k])||0;
-  return {dpr:window.devicePixelRatio||1,coarse,l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop'),b:n('paddingBottom'),tipp:ios&&!app,werte:/[?&]werte/.test(location.search)}}};
+  return {dpr:window.devicePixelRatio||1,coarse,l:n('paddingLeft'),r:n('paddingRight'),t:n('paddingTop'),b:n('paddingBottom'),tipp:ios&&!app,werte:/[?&]werte/.test(location.search),wetter:(location.search.match(/[?&]wetter=(\w+)/)||[])[1]||''}}};
 if(coarse) document.addEventListener('touchend',()=>full(false),{capture:true,passive:true});
 for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.preventDefault());
 }

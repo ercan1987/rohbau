@@ -51,6 +51,7 @@ func ziele(k: CanvasItem, tf: Transform2D, r: Rect2) -> void:
 	_edge(k, tf, r, Karte.WERKSTATT, Color("ff8a1f"), false); _edge(k, tf, r, Karte.HEIM, Color("49b56d"), true)
 	for v: String in Gangs.WER: if not game.reich.meins(v): _edge(k, tf, r, game.gangs.mitte(v), Color(Gangs.WER[v].farbe), false)
 	for e: Array in game.marken(): _edge(k, tf, r, e[0], e[1], true)
+	for q: String in game.leben.offene(): _dot(k, tf, game.leben.ort(q), 5, Color("8fe0a4"))
 	for c: String in Crew.LEUTE: if game.crew.frei(c): _dot(k, tf, game.crew.ort(c), 5, Color("ff8ac2"))
 func _dot(k: CanvasItem, tf: Transform2D, p: Vector3, r: float, col: Color) -> void: var q := tf * Vector2(p.x, p.z); k.draw_circle(q, r + 1.5, UI.INK); k.draw_circle(q, r, col)
 func _edge(k: CanvasItem, tf: Transform2D, r: Rect2, p: Vector3, col: Color, always: bool) -> void:

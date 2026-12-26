@@ -55,7 +55,8 @@ func kuendigen(v: String) -> void: bund.erase(v); bezug[v] = -30; Bus.toast.emit
 func _process(dt: float) -> void:
 	if not game.laeuft(): return
 	for i in mini(_queue.size(), 4): var e: Array = _queue.pop_front(); game.world.set_block(e[0], e[1], false)
-	_t -= dt; _min += dt
+	_t -= dt; _min += dt; _j -= dt
+	if _j < 0: _j = .4; _verfolgung()
 	if _min > 60:
 		_min = 0
 		for v: String in bezug: if absf(bezug[v]) > 1: bezug[v] = move_toward(bezug[v], 0, 1.5 if verbuendet(v) else .5)
@@ -242,10 +243,10 @@ func _jagd() -> void:
 	if not game.world.is_loaded(floori(at.x), floori(at.z)): s["warte"] = at; return
 	_lady(at, s)
 func _lady(at: Vector3, s: Dictionary) -> void: var m := game.gangs.neu("neon", at, true); m.hp = maxf(90, s.get("hp", 120)); m.wut = 400; s.erase("warte"); s["da"] = m; m.sagt("Mein Auto! Weißt du, was das kostet?", 4); game.hud.kapitel("Letzte Runde", "Lady Lametta ist ausgestiegen")
-func _ready() -> void: var t := Timer.new(); t.wait_time = .4; t.autostart = true; add_child(t); t.timeout.connect(func() -> void:
-	if not game.laeuft(): return
+var _j := 0.0
+func _verfolgung() -> void:
 	_jagd(); var s: Dictionary = _boss.get("neon", {})
-	if s.has("warte") and (s.warte as Vector3).distance_to(game.player.pos()) < 60 and game.world.is_loaded(floori(s.warte.x), floori(s.warte.z)): _lady(s.warte, s))
+	if s.has("warte") and (s.warte as Vector3).distance_to(game.player.pos()) < 60 and game.world.is_loaded(floori(s.warte.x), floori(s.warte.z)): _lady(s.warte, s)
 
 func marken() -> Array:
 	var o: Array = []

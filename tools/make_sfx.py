@@ -61,3 +61,5 @@ r=t(.5); save("rotor",lp(nz(.5),700)*(.15+np.clip(np.sin(2*np.pi*12*r),0,1)**3)*
 m=np.hanning(int(R*.55))**.35; save("motor",lp(motor(.55,88),1500)*m,.4)
 save("menge",bp(nz(1.4),350,1500)*np.hanning(int(R*1.4))*(1+.5*np.sin(2*np.pi*5*t(1.4))),.4)
 save("treffer",ring([1900,2800],.05,60),.4)
+
+x=nz(2.2); w2=np.minimum(1,np.minimum(t(2.2)/.4,(2.2-t(2.2))/.4)); save("regen",(bp(x,900,5200)*.8+lp(nz(2.2),500)*.6)*w2,.34)

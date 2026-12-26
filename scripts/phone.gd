@@ -72,7 +72,7 @@ func refresh() -> void:
 		"reich": _reich()
 		"crew": _crew()
 		"handel": _handel()
-		"coups": _coups(); _titel("Kleine Jobs"); _jobs()
+		"coups": _coups(); _titel("Kleine Jobs"); _jobs(); _gesch()
 		"werkbank": _basteln()
 	if game.touch.on: _let_scroll(screen)
 	await get_tree().process_frame
@@ -155,6 +155,14 @@ func _autos() -> void:
 	var v: Vehicle = game.player.riding
 	if v and not v.rec.get("gekauft", false) and v.kind != "heli" or v and v.kind == "heli" and not v.rec.get("gekauft", false):
 		var p := int(Vehicle.KINDS[v.kind].preis * .25) + 200; _zeile(screen, DB.id("schluessel"), "Dieses Fahrzeug behalten", "Manni macht neue Papiere für: %s" % Vehicle.KINDS[v.kind].marke, _d(p), game.money >= p, func() -> void: if game.zahle(p, "Papiere"): v.rec["gekauft"] = true; v.rec["mine"] = true; refresh())
+	if v and not v.fliegt() and v.rec.size():
+		_titel("Tuning: %s" % v.title()); var lb := game.leben
+		if not lb.kann(): screen.add_child(_para("Fahr zu Mannis Werkstatt oder heuere Kalle Kolben an, dann schrauben wir überall.", 15, Color("9fb0bf")))
+		else:
+			var tg := _paare()
+			for k: String in Leben.TEILE:
+				var e: Dictionary = Leben.TEILE[k]; var st := Leben.t(v, k); var voll: bool = k != "neon" and st >= int(e.max)
+				_zeile(tg, DB.id(e.k), "%s%s" % [e.name, "" if k == "neon" else " %d/%d" % [st, e.max]], e.text, _d(lb.preis(v, k)), not voll and game.money >= lb.preis(v, k), func() -> void: lb.tunen(k); refresh(), "voll" if voll else "")
 	if fp.is_empty(): screen.add_child(_para("Noch keins. Kauf eins oder klau eins und lass dir Papiere machen, dann liefert Manni es dir überall hin.", 15, Color("9fb0bf")))
 	var g := _paare()
 	for id: String in fp: var r: Dictionary = game.traffic.recs[id]; _zeile(g, DB.id("schluessel"), Vehicle.KINDS[r.kind].marke, "%s, %s" % [Vehicle.KINDS[r.kind].name, Vehicle.NAMEN.get(r.color, "bunt")], "liefern", game.player.riding == null, func() -> void: if game.traffic.liefern(id): game.close_phone())
@@ -236,6 +244,14 @@ func _coups() -> void:
 		var e: Dictionary = Coups.ZIELE[k]; var zu := c.bereit(k); var v := _card(); v.add_child(UI.label("%s  %s" % [e.name, "★".repeat(e.sterne)], 19, UI.YELLOW if zu == "" else UI.PAPER, UI.bold)); v.add_child(_para("%s. Beute: %d Säcke, zusammen %s.%s" % [e.text, e.saecke, _d(int(e.saecke) * Versteck.SACK), "  Schon %d-mal ausgeraubt" % c.gelaufen[k] if c.gelaufen.has(k) else ""], 15, Color("cfd9e2")))
 		_knopf(v, "Coup vorbereiten" if zu == "" else zu, UI.ORANGE, func() -> void: c.starten(k); game.close_phone(), zu != "" or game.jobs.cur != "")
 
+func _gesch() -> void:
+	var l := game.leben; _titel("Leute, die dich brauchen")
+	for k: String in Leben.GESCH:
+		var e: Dictionary = Leben.GESCH[k]; if l.fertig(k): screen.add_child(_para("%s: erledigt" % e.wer, 15, Color("6f7f8d"))); continue
+		if game.reich.follower < e.ruhm or game.story.idx <= 5: continue
+		var v := _card(); v.add_child(UI.label(e.wer, 18, Color("8fe0a4"), UI.bold)); v.add_child(_para(l.schritt(k).get("z", "Hat etwas auf dem Herzen. Sprich mit ihm oder ihr"), 15, UI.PAPER)); _knopf(v, "Wegpunkt setzen", Color("2a3642"), func() -> void: game.wegpunkt = l.ort(k) + Vector3(0, 2.4, 0); game.close_phone())
+	screen.add_child(_para("Goldene Tauben: %d von %d gefunden. Sie glitzern auf den Dächern. Jede bringt 300 $ und 100 Follower." % [l.tauben.size(), Leben.TAUBEN.size()], 15, Color("ffd35a")))
+
 func _jobs() -> void:
 	var j := game.jobs
 	if j.cur != "": var v := _card(UI.PAPER); v.add_child(UI.label("Läuft: " + str(Jobs.LIST[j.cur].title), 21, UI.BLUE, UI.bold)); v.add_child(_para(j.line, 16, UI.INK)); var b := UI.button("Abbrechen", Color("8d2114"), 17); b.pressed.connect(func() -> void: j.cancel(); refresh()); v.add_child(b)
@@ -292,7 +308,9 @@ func _grid_input(e: InputEvent) -> void:
 				var k: int = mini(hand[1], int(DB.items[s[0]].get("stack", 99)) - s[1]); s[1] += k; hand[1] -= k; if hand[1] <= 0: hand = [0, 0]
 			else: sl[hover] = hand; hand = s
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
-			if hand[0] == 0 and s[0]: var k: int = ceili(s[1] / 2.0); hand = [s[0], k]; s[1] -= k; if s[1] == 0: s[0] = 0
+			if hand[0] == 0 and s[0]:
+				var k: int = ceili(s[1] / 2.0); hand = [s[0], k]; s[1] -= k
+				if s[1] == 0: s[0] = 0
 			elif hand[0] and (s[0] == 0 or s[0] == hand[0]): s[0] = hand[0]; s[1] += 1; hand[1] -= 1; if hand[1] <= 0: hand = [0, 0]
 		Bus.inventory_changed.emit()
 	grid.queue_redraw()

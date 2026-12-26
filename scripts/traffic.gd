@@ -67,7 +67,7 @@ func _process(dt: float) -> void:
 	if n < roundi((5 if game.sky.is_night else 10) * game.quality.folk) and pp.y < 70: _spawn(pp)
 
 func stelle(id: String) -> Vehicle:
-	var r: Dictionary = recs[id]; var v := Vehicle.neu(game, r.kind, r.color, r.pos, r.yaw); v.rec = r; v.hp = r.get("hp", v.hp); if v.hp <= 0: v.hp = 40
+	var r: Dictionary = recs[id]; var v := Vehicle.neu(game, r.kind, r.color, r.pos, r.yaw); v.rec = r; v.hp = r.get("hp", v.maxhp()); if v.hp <= 0: v.hp = 40
 	add_child(v); nodes[id] = v; return v
 
 func _spawn(pp: Vector3) -> void:

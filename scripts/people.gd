@@ -146,6 +146,7 @@ func spruch(p: Person) -> String:
 func talk(p: Person) -> void:
 	Sfx.play("hallo", .6, randf_range(.8, 1.3))
 	if p.has_meta("crew"): game.crew.reden(p); return
+	if p.has_meta("gesch"): game.leben.reden(p); return
 	if p == vega or p == manni: game.story.reden(p); return
 	if p.calling > 0:
 		if game.money < 50: Bus.say.emit(p.who, "Ohne 50 $ leg ich nicht auf!", p.look); return

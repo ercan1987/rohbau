@@ -135,7 +135,9 @@ func _tour(f: Dictionary, dt: float, takt: bool) -> void:
 		if (f.pos as Vector3).distance_to(z) < .1: f.way = f.way.slice(1)
 		if takt and (f.pos as Vector3).distance_to(pp) < 72 and (f.pos as Vector3).distance_to(pp) > 14 and f.way.size() and game.world.is_loaded(floori(f.pos.x), floori(f.pos.z)) and not game.world.box_hits(f.pos, .9, 1.4):
 			var to: Vector3 = f.way[0] - f.pos; var v := Vehicle.neu(game, "transporter", "f4b41a" if not f.rein else "8d99a6", f.pos, atan2(-to.x, -to.z)); v.ai = true; v.race = true; v.way.assign(f.way); v.dir = f.dir; v.corner = f.corner; v.speed = 7; game.traffic.add_child(v); f.node = v; f.nah = true; v.set_meta("bote", true)
-	if f.falle_bei > 0 and f.weit > f.falle_bei: f.falle_bei = -1.0; f.halt = 80.0; f.leute = []; Bus.toast.emit("%s wird überfallen! Hilf, wenn dir die Ware lieb ist" % name_von(f), "kamera"); Sfx.play("alarm", .5); if f.node: f.node.hold = true
+	if f.falle_bei > 0 and f.weit > f.falle_bei:
+		f.falle_bei = -1.0; f.halt = 80.0; f.leute = []; Bus.toast.emit("%s wird überfallen! Hilf, wenn dir die Ware lieb ist" % name_von(f), "kamera"); Sfx.play("alarm", .5)
+		if f.node: f.node.hold = true
 	elif f.way.is_empty() or f.zeit > 240: _ankunft(f)
 func name_von(f: Dictionary) -> String: return "Dein Käselaster" if f.rein else str(Crew.LEUTE[f.wer].name)
 func _ueberfall(f: Dictionary, dt: float, takt: bool) -> void:

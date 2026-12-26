@@ -32,6 +32,7 @@ func _layout() -> void:
 		if pl.riding.fliegt(): _btn("jump", Vector2(r - 52, b - 150), 40, UI.BLUE, "sprung"); _btn("crouch", Vector2(r - 52, b - 52), 40, UI.BLUE, "runter")
 		else:
 			_btn("jump", Vector2(r - 62, b - 62), 46, Color("b3261e"), "drift"); _btn("radio", Vector2(r - 62, b - 156), 28, UI.INK)
+			if Leben.t(pl.riding, "nitro") > 0: _btn("run", Vector2(r - 236, b - 60), 32, Color("1f8fd0"), "drift")
 			if pl.held_key() in ["pistole", "mp"]: _btn("dig", Vector2(r - 154, b - 146), 38, UI.ORANGE, "schuss")
 		_btn("leave", Vector2(r - 160, b - 52), 36, UI.BLUE, "raus"); return
 	if game.plan.aktiv():

@@ -94,8 +94,13 @@ func turn(rel: Vector2) -> void: var k := .0023 * (1.0 - ziel * .5); yaw -= rel.
 func select(i: int) -> void: sel = posmod(i, 9); laedt = 0; Bus.inventory_changed.emit()
 func versetzen(p: Vector3, y: float) -> void: body.pos = p; body.vel = Vector3.ZERO; yaw = y; _fall_from = p.y; _hurt_t = .5; world.center = Vector2i(99999, 0)
 
+var _puffer := 55.0
+var _puffer_t := 0.0
 func hurt(n: float, from := Vector3.ZERO) -> void:
 	if hp <= 0 or not active or _hurt_t > .3: return
+	# Kugelhagel begrenzen: mehr als dieser Vorrat geht je Sekunde nicht durch, damit Zeit zum Reagieren bleibt
+	var jetzt := game.zeit; _puffer = minf(55, _puffer + (jetzt - _puffer_t) * (38.0 if game.touch.on else 55.0)); _puffer_t = jetzt
+	if n < 45: n = minf(n, _puffer); _puffer -= n
 	if panzer > 0: var a := minf(panzer, n * .75); panzer -= a; n -= a
 	hp = maxf(0, hp - n); _hurt_t = .12; _shake = maxf(_shake, clampf(n * .04, .15, 1)); _regen = -6; game.hud.getroffen(from, n)
 	if n > 6: Sfx.play("autsch", .6)
@@ -278,7 +283,9 @@ func _set_hand(id: int) -> void:
 	if id == 0: return
 	if DB.is_block(id): hand_mesh.mesh = Toon.block_mesh(id); hand_mesh.material_override = hand_mat; hand_mesh.scale = Vector3.ONE * .3; hand_mesh.rotation = Vector3(.1, .7, 0); hand_mesh.position = Vector3(0, -.06, 0); return
 	var parts := Toon.tool_parts(DB.items[id].key)
-	if parts.size(): hand_mesh.mesh = Toon.mesh(parts); hand_mesh.material_override = hand_tool_mat; hand_mesh.position = Vector3(0, 0, -.05); if DB.items[id].get("tool") != null: hand_mesh.rotation = Vector3(.9, 0, 0)
+	if parts.size():
+		hand_mesh.mesh = Toon.mesh(parts); hand_mesh.material_override = hand_tool_mat; hand_mesh.position = Vector3(0, 0, -.05)
+		if DB.items[id].get("tool") != null: hand_mesh.rotation = Vector3(.9, 0, 0)
 	else:
 		var q := QuadMesh.new(); q.size = Vector2(.27, .27); hand_mesh.mesh = q; var m := StandardMaterial3D.new(); m.albedo_texture = DB.icon3d(id); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hand_mesh.material_override = m
 

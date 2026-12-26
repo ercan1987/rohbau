@@ -15,14 +15,16 @@ void fragment() {
 	vec3 c = mix(g_fog.rgb, g_top.rgb, pow(smoothstep(0.0, 0.75, y), 0.55));
 	float sd = max(dot(d, g_sun_dir), 0.0);
 	c += g_sun_col.rgb * (pow(sd, 6.0) * 0.16 + pow(sd, 60.0) * 0.35) * (1.0 - g_night);
-	c = mix(c, g_sun_col.rgb * 2.2, smoothstep(0.9985, 0.9991, sd) * (1.0 - g_night));
+	// Bei Wolken ist die Sonnenfarbe gedimmt: Scheibe verschwindet, Himmel zieht zu
+	float gr = 1.0 - smoothstep(0.25, 0.95, g_sun_col.r);
+	c = mix(c, g_sun_col.rgb * 2.2, smoothstep(0.9985, 0.9991, sd) * (1.0 - g_night) * (1.0 - smoothstep(0.0, 0.5, gr)));
 	float md = dot(d, -g_sun_dir);
 	c = mix(c, vec3(0.93, 0.95, 1.0), smoothstep(0.9988, 0.9992, md) * g_night);
 	if (d.y > 0.02) {
 		vec2 p = d.xz / (d.y + 0.12) * 1.7 + TIME * 0.006;
 		float cl = n(p) * 0.55 + n(p * 2.1 + 3.0) * 0.28 + n(p * 4.3) * 0.17;
-		float m = smoothstep(0.52, 0.72, cl) * smoothstep(0.02, 0.22, d.y);
-		vec3 cc = mix(mix(vec3(1.0), g_sun_col.rgb, 0.35), vec3(0.09, 0.11, 0.18), g_night);
+		float m = smoothstep(0.52 - 0.34 * gr, 0.72 - 0.2 * gr, cl) * smoothstep(0.02, 0.22, d.y);
+		vec3 cc = mix(mix(vec3(1.0), g_sun_col.rgb, 0.35), vec3(0.09, 0.11, 0.18), g_night) * (1.0 - 0.45 * gr);
 		c = mix(c, cc * (0.86 + 0.14 * smoothstep(0.5, 0.9, cl)), m * 0.85);
 		vec2 gg = d.xz / (d.y + 1.0) * 70.0;
 		vec2 g = floor(gg);

@@ -169,6 +169,6 @@ func _werkstatt(dt: float) -> void:
 	if game.police.seen: Bus.toast.emit("Nicht, solange die Polizei zuschaut!", "kamera"); return
 	var cost := 0 if free_spray else 150
 	if game.money < cost: Bus.toast.emit("Umlackieren kostet 150 $", "spraydose"); return
-	free_spray = false; game.money -= cost; Sfx.play("spray"); game.schwarz(1.3); var c := Vehicle.LACK.duplicate(); c.erase(car.color); car.repaint(c.pick_random()); car.hp = Vehicle.KINDS[car.kind].hp
+	free_spray = false; game.money -= cost; Sfx.play("spray"); game.schwarz(1.3); var c := Vehicle.LACK.duplicate(); c.erase(car.color); car.repaint(c.pick_random()); car.hp = car.maxhp()
 	Bus.toast.emit("Neu lackiert und repariert: %s" % car.title(), "spraydose"); if game.police.stars > 0: game.police.clear("Frischer Lack, keiner erkennt dich")
 	Bus.quest_event.emit("lackiert", 1)
