@@ -10,7 +10,8 @@ def ahnen(c):
     return o
 text=''.join(open(f,errors='ignore').read() for e in ('gd','tscn','gdshader','import','tres') for f in glob.glob(spiel+'/scripts/*.'+e)+glob.glob(spiel+'/scenes/*.'+e)+glob.glob(spiel+'/assets/**/*.'+e,recursive=True))
 text+=open(spiel+'/project.godot').read()
-genutzt={c for c in erbt if re.search(r'\b'+re.escape(c)+r'\b',text)}
+extra=set('Tween Tweener PropertyTweener CallbackTweener IntervalTweener MethodTweener TextMesh ImmediateMesh MultiMesh MultiMeshInstance3D Texture2DArray ImageTexture AtlasTexture GradientTexture2D CylinderMesh SphereMesh PlaneMesh QuadMesh BoxMesh ScrollBar HScrollBar VScrollBar Label3D StandardMaterial3D'.split())
+genutzt=extra|{c for c in erbt if re.search(r'\b'+re.escape(c)+r'\b',text)}
 fest=re.compile(r'^(Font|StyleBox|Theme|SystemFont|Image|Texture|CompressedTexture|PlaceholderTexture2D|Shader|Material|Mesh|World|Environment|Sky$|CameraAttributes|PackedScene|SceneState|InputEvent|Viewport|Window|Canvas|Audio(Stream(WAV|OggVorbis|Player|Playback|)|Server|BusLayout|Listener)|OggPacket|GDScript|Script|Resource|Node$|Node2D|Node3D|Control|Container$|Label$|Popup|Gradient|Curve|JSON|VisualInstance|GeometryInstance|Light|Shortcut|LabelSettings|InstancePlaceholder|MissingNode|MissingResource|Translation|Occluder3D|MainLoop|Timer)')
 halte=set()
 for c in genutzt|{c for c in erbt if fest.match(c)}: halte|=set(ahnen(c))
