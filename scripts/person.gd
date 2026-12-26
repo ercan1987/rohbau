@@ -78,7 +78,7 @@ func _ready() -> void:
 	if boss: scale = Vector3.ONE * 1.12
 func ruesten(k: String) -> void:
 	gun = k
-	if netz: netz.mesh = Toon.mesh(teile(look, gun))
+	if netz: netz.mesh = Toon.mesh(teile(look, gun), _fein)
 
 func sagt(t: String, sec := 2.6, col := UI.PAPER) -> void:
 	if tot >= 0: return
@@ -92,6 +92,7 @@ func pose(sp: float, dt: float, mehr := {}) -> void:
 	var e := {"tempo": sp, "boden": body.on_floor or tot >= 0, "vy": body.vel.y, "waffe": gun, "zielt": _zielt > 0, "ruf": calling > 0, "tanz": job == "tanz", "haende": angst > 0 and sp < .3 and gun == "", "redet": _bubble_t > 0, "faellt": tot >= 0, "nick": _nick, "dreh": _kopf_dreh}
 	if sp > .3: e["winkel"] = atan2(-body.vel.x, -body.vel.z) - yaw
 	e.merge(mehr, true); fig.takt(dt, e, mat)
+var _fein := true
 var _nick := 0.0
 var _kopf_dreh := 0.0
 
@@ -136,8 +137,10 @@ func _process(dt: float) -> void:
 	# Die Spielfigur steuert allein player.gd. Godot schaltet _process beim Einhängen wieder ein, deshalb hier doppelt gesichert
 	if job == "spieler": set_process(false); return
 	if not game.laeuft(): return
-	_acc += dt; var fern := (body.pos as Vector3).distance_squared_to(game.player.pos()) > 26.0 * 26.0
-	if fern and (Engine.get_process_frames() + _slot) % 3 != 0: return
+	_acc += dt; var d2 := (body.pos as Vector3).distance_squared_to(game.player.pos()); var nahe := 16.0 if game.touch.on else 26.0; var fern := d2 > nahe * nahe
+	if fern and (Engine.get_process_frames() + _slot) % (3 if d2 < 45.0 * 45.0 else 5) != 0: return
+	# In der Ferne reicht ein einfaches Netz aus glatten Kästen
+	if _fein != (d2 < (nahe * (1.1 if _fein else .95)) ** 2): _fein = not _fein; netz.mesh = Toon.mesh(teile(look, gun), _fein)
 	var n := clampi(ceili(_acc / .034), 1, 4); var d := minf(_acc / n, .04); _acc = 0
 	for i in n: if not is_queued_for_deletion(): _tick(d)
 	_zeige(fern, d * n)
@@ -249,6 +252,17 @@ func _kaempfer(dt: float, dp: float) -> Vector3:
 		return _geh(home, 1.6, dt, 1.2)
 	return kampf(z, dt)
 
+## Wer in einem Spalt klemmt und nicht zu sehen ist, kommt von einer freien Stelle mit Blick aufs Ziel wieder
+var _klemm := 0.0
+func _frei(zp: Vector3) -> bool:
+	if game.people._seen(body.pos) and game.world.sees(game.player.eye(), body.pos + Vector3(0, 1.2, 0)): return false
+	var w := game.world; var y := floorf(zp.y + .1)
+	for i in 24:
+		var a := randf() * TAU; var at := Vector3(zp.x, y + .02, zp.z) + Vector3(cos(a), 0, sin(a)) * randf_range(8, 16)
+		if not w.is_loaded(floori(at.x), floori(at.z)) or not w.solid(floori(at.x), int(y) - 1, floori(at.z)) or w.box_hits(at, HW, H) or game.people._seen(at): continue
+		if w.sees(at + Vector3(0, 1.45, 0), zp + Vector3(0, 1.2, 0)): body.pos = at; body.vel = Vector3.ZERO; return true
+	return false
+
 func kampf(z: Node3D, dt: float) -> Vector3:
 	var p: Vector3 = body.pos; var zp: Vector3 = z.pos() if z is Player else z.body.pos; var d := p.distance_to(zp); var g: Dictionary = DB.items[DB.id(gun)].gun if gun != "" and gun != "schlaeger" else {}
 	_sicht_t -= dt
@@ -257,6 +271,9 @@ func kampf(z: Node3D, dt: float) -> Vector3:
 	if has_meta("turm"):
 		weit = 36
 		if not _sicht or d > weit: return Vector3.ZERO
+	if not _sicht and stuck > 2 and not boss: _klemm += dt
+	elif _sicht: _klemm = 0
+	if _klemm > 4 and _frei(zp): _klemm = 0; stuck = 0; return Vector3.ZERO
 	if not _sicht or d > weit: _zielt = maxf(_zielt, 0); return _geh(zp, 4.9 if not boss else 4.2, dt, 1.2)
 	_dreh(zp, dt, 10); _zielt = .5; _schuss -= dt; _seite_t -= dt
 	if _seite_t < 0: _seite_t = randf_range(.8, 2.2); _seite = [-1.0, 0.0, 1.0].pick_random()

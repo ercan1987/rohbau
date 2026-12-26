@@ -87,17 +87,26 @@ func _titel(t: String) -> void: screen.add_child(UI.label(t, 19 if game.touch.on
 func _para(t: String, sz: int, col: Color) -> Label: var l := UI.label(t, sz, col); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; return l
 func _card(col := Color("1d2732")) -> VBoxContainer: var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(col, 9, 11)); screen.add_child(p); var v := VBoxContainer.new(); p.add_child(v); return v
 ## Zeile mit Bild, Name, Erklärung und Preis
-func _zeile(ziel: Node, id: int, t: String, u: String, preis: String, can: bool, f: Callable, zu := "") -> Button:
-	var b := Button.new(); var hh := 54.0 if u != "" else 44.0; b.custom_minimum_size = Vector2(0, hh); b.disabled = not can; b.focus_mode = Control.FOCUS_NONE; b.size_flags_horizontal = SIZE_EXPAND_FILL
+func _zeile(ziel: Node, id: int, t: String, u: String, preis: String, can: bool, f: Callable, zu := "", auftrag := false) -> Button:
+	var b := Button.new(); if zu != "" and u != "": u = zu[0].to_upper() + zu.substr(1); zu = " "
+	var hh := 54.0 if u != "" else 44.0; b.custom_minimum_size = Vector2(0, hh); b.disabled = not can; b.focus_mode = Control.FOCUS_NONE; b.size_flags_horizontal = SIZE_EXPAND_FILL
 	for st: Array in [["normal", Color("24405a")], ["hover", Color("2f5679")], ["pressed", Color("1b3146")], ["disabled", Color("1a222b")]]: b.add_theme_stylebox_override(st[0], UI.box(st[1], 9))
+	if auftrag: for st: String in ["normal", "disabled"]: var r := UI.box(Color("24405a") if can else Color("1a222b"), 9); r.set_border_width_all(3); r.border_color = UI.YELLOW; b.add_theme_stylebox_override(st, r)
 	b.pressed.connect(func() -> void: Sfx.play("klick"); f.call()); ziel.add_child(b); var tc := game.touch.on
 	b.draw.connect(func() -> void:
 		var a := 1.0 if can else .55; var s := hh - 10
 		if DB.icons.has(id): b.draw_texture_rect(DB.icons[id], Rect2(6, 5, s, s), false, Color(1, 1, 1, a))
-		var pw := UI.bold.get_string_size(zu if zu != "" else preis, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 22; var w := b.size.x - s - 18 - pw
-		b.draw_string(UI.semi, Vector2(s + 14, 23 if u != "" else 29), t, HORIZONTAL_ALIGNMENT_LEFT, w, 18 if tc else 20, Color(UI.PAPER, a)); if u != "": b.draw_string(UI.body, Vector2(s + 14, 43), u, HORIZONTAL_ALIGNMENT_LEFT, w, 13 if tc else 15, Color(UI.PAPER, .65 * a))
-		b.draw_string(UI.bold if zu == "" else UI.semi, Vector2(0, hh * .5 + 7), zu if zu != "" else preis, HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 12, 19 if zu == "" else 15, Color("8fe0a4") if can else Color("ffb59d")))
+		var recht := preis if zu == " " or zu == "" else zu; var pf := UI.bold if zu.strip_edges() == "" else UI.semi; var ps := 19 if zu == "" else 15
+		var pw := pf.get_string_size(recht, HORIZONTAL_ALIGNMENT_LEFT, -1, ps).x + 22; var w := b.size.x - s - 18 - pw
+		_kurz(b, UI.semi, Vector2(s + 14, 23 if u != "" else 29), t, w, 18 if tc else 20, Color(UI.PAPER, a)); if u != "": _kurz(b, UI.body, Vector2(s + 14, 43), u, w, 13 if tc else 15, Color(UI.PAPER, .65 * a) if zu == "" else Color("ffb59d", .8))
+		b.draw_string(pf, Vector2(0, hh * .5 + 7), recht, HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 12, ps, Color("8fe0a4") if can else Color("ffb59d", 1.0 if zu == "" else .6)))
 	return b
+## Text, der nicht passt, endet mit Punkten statt mitten im Buchstaben
+func _kurz(b: Control, f: Font, p: Vector2, t: String, w: float, gr: int, c: Color) -> void:
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x > w:
+		while t.length() > 3 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x > w: t = t.left(-1)
+		t = t.strip_edges() + "…"
+	b.draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, gr, c)
 func _paare() -> GridContainer: var g := GridContainer.new(); g.columns = 2; g.size_flags_horizontal = SIZE_EXPAND_FILL; g.add_theme_constant_override("h_separation", 6); g.add_theme_constant_override("v_separation", 6); screen.add_child(g); return g
 func _d(n: int) -> String: return Hud.tsd(n) + " $"
 func _reiter(a: Array[String], jetzt: String, f: Callable) -> void:
@@ -105,15 +114,26 @@ func _reiter(a: Array[String], jetzt: String, f: Callable) -> void:
 	for k in a: var b := UI.button(k, UI.ORANGE if k == jetzt else Color("2a3642"), 15 if game.touch.on else 17); b.pressed.connect(func() -> void: f.call(k)); r.add_child(b)
 
 # ---------- Seiten ----------
+func _raum(g: Node, k: String, auftrag := false) -> void:
+	var vs := game.versteck; var e: Dictionary = Versteck.RAEUME[k]; var da := vs.fertig.has(k); var zu := "schon gebaut" if da else "zuerst: %s" % Versteck.RAEUME[e.ab].name if e.ab != "" and not vs.fertig.has(e.ab) else ""
+	_zeile(g, DB.id(e.k), e.name, e.text, _d(vs.preis(k)) if not da else "✓", zu == "" and game.money >= vs.preis(k), func() -> void: vs.raum_bauen(k); refresh(), zu, auftrag)
+func _plan(g: Node, k: String, auftrag := false) -> void:
+	var e: Dictionary = Plan.LISTE[k]; var zu := "" if game.reich.follower >= e.ruhm else "ab %s Followern" % Hud.tsd(e.ruhm)
+	_zeile(g, DB.id(e.k), e.name, e.text, _d(game.plan.preis(k)), zu == "" and game.money >= game.plan.preis(k), func() -> void: game.plan.waehle(k); game.close_phone(), zu, auftrag)
+func _raeume(ohne: Array) -> void:
+	_titel("Dein Versteck: Räume unter deinem Grundstück"); var g := _paare(); for k: String in Versteck.RAEUME: if not k in ohne: _raum(g, k)
+func _plaene(ohne: Array) -> void:
+	_titel("Baupläne: hinstellen, zuschauen, fertig"); var g := _paare(); for k: String in Plan.LISTE: if not k in ohne: _plan(g, k)
 func _bauen() -> void:
-	var vs := game.versteck; _titel("Dein Versteck: Räume unter deinem Grundstück"); var g := _paare()
-	for k: String in Versteck.RAEUME:
-		var e: Dictionary = Versteck.RAEUME[k]; var da := vs.fertig.has(k); var zu := "gebaut" if da else "zuerst: %s" % Versteck.RAEUME[e.ab].name if e.ab != "" and not vs.fertig.has(e.ab) else ""
-		_zeile(g, DB.id(e.k), e.name, e.text, _d(vs.preis(k)), zu == "" and game.money >= vs.preis(k), func() -> void: vs.raum_bauen(k); refresh(), zu)
-	_titel("Baupläne: hinstellen, zuschauen, fertig"); g = _paare()
-	for k: String in Plan.LISTE:
-		var e: Dictionary = Plan.LISTE[k]; var zu := "" if game.reich.follower >= e.ruhm else "ab %s Followern" % Hud.tsd(e.ruhm)
-		_zeile(g, DB.id(e.k), e.name, e.text, _d(game.plan.preis(k)), zu == "" and game.money >= game.plan.preis(k), func() -> void: game.plan.waehle(k); game.close_phone(), zu)
+	# Was der Auftrag gerade braucht, steht ganz oben
+	var soll := game.story.gesucht(); var g: GridContainer
+	if soll.size():
+		_titel("Für deinen Auftrag"); g = _paare()
+		for k: String in soll:
+			if Versteck.RAEUME.has(k): _raum(g, k, true)
+			else: _plan(g, k, true)
+	if game.story.idx < 6 and not game.versteck.fertig.has("halle"): _plaene(soll); _raeume(soll)
+	else: _raeume(soll); _plaene(soll)
 	_titel("Deine Gegend umbauen"); g = _paare(); var hier := Karte.bei(game.player.pos()); var gr := game.stadt.darf(hier)
 	_zeile(g, DB.id("dynamit"), "Dieses Grundstück abreißen", gr if gr != "" else "Alles weg, frischer Rasen, Platz für Neues", _d(Stadt.ABRISS), gr == "" and game.money >= Stadt.ABRISS, func() -> void: game.close_phone(); game.stadt.abreissen(hier), "" if gr == "" else "geht nicht")
 	_zeile(g, DB.id("werkbank"), "Als Bauplan merken", "Alles, was du auf diesem Grundstück gebaut hast", "gratis", true, func() -> void: game.stadt.merken(); refresh())

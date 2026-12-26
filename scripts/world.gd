@@ -162,6 +162,11 @@ func _rank(k: Vector3i) -> int:
 	var d := (k.x - center.x) * (k.x - center.x) + (k.z - center.y) * (k.z - center.y)
 	return d * 2 + (6 if k.y == 0 else 0)
 
+## 0 = es fehlt nur etwas am Rand der Sicht, 1 = es fehlt etwas direkt vor der Nase
+func eile() -> float:
+	if _want.is_empty(): return 0.0
+	var k: Vector3i = _want[-1]; var d := sqrt(float((k.x - center.x) * (k.x - center.x) + (k.z - center.y) * (k.z - center.y)))
+	return clampf((radius - .8 - d) / (radius * .45), 0, 1)
 func pending() -> int: return _want.size() + (_want_plots.size() + (1 if _pj else 0)) * 3
 
 var _cull_t := 0
@@ -377,10 +382,15 @@ func ray(from: Vector3, dir: Vector3, reach: float, water := false) -> Dictionar
 
 # ---------- Körper ----------
 func box_hits(p: Vector3, hw: float, h: float) -> bool:
+	# Wird hunderte Male je Bild gebraucht: Säulen direkt lesen statt jeden Block einzeln nachzuschlagen
+	var y0 := floori(p.y); var y1 := mini(floori(p.y + h), H - 1); var z0 := floori(p.z - hw); var z1 := floori(p.z + hw); var fest := DB.solid
+	if y0 < 0: y0 = 0; if fest[2] == 1: return true
 	for x in range(floori(p.x - hw), floori(p.x + hw) + 1):
-		for z in range(floori(p.z - hw), floori(p.z + hw) + 1):
-			for y in range(floori(p.y), floori(p.y + h) + 1):
-				if DB.solid[gb(x, y, z)] == 1: return true
+		for z in range(z0, z1 + 1):
+			var pl := plot_at(x, z)
+			if pl == null: continue
+			var i := ((x & 31) * 32 + (z & 31)) * 96
+			for y in range(i + y0, i + y1 + 1): if fest[pl.blocks[y]] == 1: return true
 	return false
 
 ## Bewegt einen Quader achsenweise. b braucht pos, vel, on_floor; step_up erlaubt einen Block Stufe.

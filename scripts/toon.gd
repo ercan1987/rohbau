@@ -8,36 +8,55 @@ static var shader: Shader
 static var _made: Dictionary = {}
 static var _box: Dictionary = {}
 
-static func mesh(parts: Array) -> ArrayMesh:
-	var key := hash(parts)
+## Form und Farbe getrennt: Die Form eines Wagens oder Gesichts wird einmal gerechnet, neue Farben kosten fast nichts.
+## fein = false: gleiche Figur aus einfachen Kästen für die Ferne
+static var _form: Dictionary = {}
+static var _teil: Dictionary = {}
+static func mesh(parts: Array, fein := true) -> ArrayMesh:
+	var key := hash(parts) * 2 + int(fein)
 	if _made.has(key): return _made[key]
-	if _made.size() > 700: _made.clear()
-	var o := {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "w": PackedVector2Array(), "i": PackedInt32Array()}
-	_add(o, parts, 0, Vector3.ZERO)
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = o.v; a[Mesh.ARRAY_NORMAL] = o.n; a[Mesh.ARRAY_COLOR] = o.c; a[Mesh.ARRAY_TEX_UV] = o.u; a[Mesh.ARRAY_TEX_UV2] = o.w; a[Mesh.ARRAY_INDEX] = o.i
+	if _made.size() > 900: _made.clear()
+	var l: Array = []; _flach(l, parts, 0, Vector3.ZERO, fein); var fk := []; fk.resize(l.size())
+	for i in l.size(): var p: Array = l[i][0]; fk[i] = [p[0], p[1], p[2], p[4] if p.size() > 4 else 0, p[6] if p.size() > 6 else 0, l[i][1], l[i][2]]
+	var f0 := fk.hash() * 2 + int(fein)
+	if not _form.has(f0):
+		if _form.size() > 400: _form.clear()
+		_form[f0] = _bau(l, fein)
+	var f: Array = _form[f0]; var c := PackedColorArray()
+	for i in l.size():
+		var p: Array = l[i][0]; var ob: Variant = p[5] if p.size() > 5 else false; var col := Color(p[3]); col.a = 1.0 if ob is bool and not ob else 0.0 if ob is bool else float(ob)
+		var x := PackedColorArray(); x.resize(f[5][i]); x.fill(col); c.append_array(x)
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = f[0]; a[Mesh.ARRAY_NORMAL] = f[1]; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TEX_UV] = f[2]; a[Mesh.ARRAY_TEX_UV2] = f[3]; a[Mesh.ARRAY_INDEX] = f[4]
 	var m := ArrayMesh.new()
-	if (o.v as PackedVector3Array).size(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	if c.size(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	_made[key] = m; return m
 
-static func _add(o: Dictionary, parts: Array, id: int, pv: Vector3) -> void:
+static func _flach(o: Array, parts: Array, id: int, pv: Vector3, fein: bool) -> void:
 	for p: Array in parts:
-		if p[0] == "g": _add(o, p[3], p[1], p[2]); continue
-		var s: Vector3 = p[2]; var f: Array; var ob: Variant = p[5] if p.size() > 5 else false; var ex: Variant = p[6] if p.size() > 6 else null
-		match p[0]:
-			"b": f = _kasten(s, Vector2.ONE, 0)
-			"t": f = _kasten(s, Vector2(ex[0], ex[1]), ex[2])
-			"k": f = _kant(s, ex[0], Vector2(ex[1], ex[2]))
-			"r": f = _rund(s, ex if ex != null else minf(minf(s.x, s.y), s.z) * .3)
-			"e": var m := SphereMesh.new(); m.radius = .5; m.height = 1; m.radial_segments = 12; m.rings = 6; var a := m.get_mesh_arrays(); var vv: PackedVector3Array = a[0]; var nn: PackedVector3Array = a[1]; for i in vv.size(): vv[i] *= s; nn[i] = (nn[i] / s).normalized()
-			"c":
-				var c := CylinderMesh.new(); c.top_radius = s.x * .5; c.bottom_radius = s.z * .5; c.height = s.y; c.radial_segments = 14; c.rings = 1; var a := c.get_mesh_arrays(); f = [a[0], a[1], a[Mesh.ARRAY_INDEX]]
-		if p[0] == "e":
-			var m2 := SphereMesh.new(); m2.radius = .5; m2.height = 1; m2.radial_segments = 12; m2.rings = 6; var a2 := m2.get_mesh_arrays(); var v2: PackedVector3Array = a2[0]; var n2: PackedVector3Array = a2[1]
-			for i in v2.size(): v2[i] *= s; n2[i] = (n2[i] / s).normalized()
-			f = [v2, n2, a2[Mesh.ARRAY_INDEX]]
-		var rot := Basis.from_euler((p[4] if p.size() > 4 else Vector3.ZERO) * PI / 180.0); var col := Color(p[3]); col.a = 1.0 if ob is bool and not ob else 0.0 if ob is bool else float(ob); var base: int = o.v.size()
-		for i in f[0].size(): o.v.append(rot * f[0][i] + p[1]); o.n.append(rot * f[1][i]); o.c.append(col); o.u.append(Vector2(id, pv.x)); o.w.append(Vector2(pv.y, pv.z))
-		for i: int in f[2]: o.i.append(base + i)
+		if p[0] == "g": _flach(o, p[3], p[1], p[2], fein)
+		elif fein or maxf(p[2].x, maxf(p[2].y, p[2].z)) > .07: o.append([p, id, pv])
+static func _bau(l: Array, fein: bool) -> Array:
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var w := PackedVector2Array(); var ix := PackedInt32Array(); var z := PackedInt32Array()
+	for e: Array in l:
+		var p: Array = e[0]; var ex: Variant = p[6] if p.size() > 6 else null; var k := [p[0], p[2], ex, fein]
+		if not _teil.has(k): _teil[k] = _einzel(p[0], p[2], ex, fein)
+		var f: Array = _teil[k]; var rot := Transform3D(Basis.from_euler((p[4] if p.size() > 4 else Vector3.ZERO) * PI / 180.0), Vector3.ZERO); var c: int = f[0].size(); var b := v.size()
+		v.append_array(Transform3D(rot.basis, p[1]) * (f[0] as PackedVector3Array)); n.append_array(rot * (f[1] as PackedVector3Array)); z.append(c)
+		var a := PackedVector2Array(); a.resize(c); a.fill(Vector2(e[1], e[2].x)); u.append_array(a); a.fill(Vector2(e[2].y, e[2].z)); w.append_array(a)
+		for i: int in f[2]: ix.append(b + i)
+	return [v, n, u, w, ix, z]
+static func _einzel(t: String, s: Vector3, ex: Variant, fein: bool) -> Array:
+	match t:
+		"t": return _kasten(s, Vector2(ex[0], ex[1]), ex[2])
+		"k": return _kant(s, ex[0], Vector2(ex[1], ex[2])) if fein else _kasten(s, Vector2(ex[1], ex[2]), 0)
+		"r": return _rund(s, ex if ex != null else minf(minf(s.x, s.y), s.z) * .3) if fein else _kasten(s, Vector2.ONE, 0)
+		"e":
+			var m := SphereMesh.new(); m.radius = .5; m.height = 1; m.radial_segments = 12; m.rings = 6; var a := m.get_mesh_arrays(); var v: PackedVector3Array = a[0]; var n: PackedVector3Array = a[1]
+			for i in v.size(): v[i] *= s; n[i] = (n[i] / s).normalized()
+			return [v, n, a[Mesh.ARRAY_INDEX]]
+		"c":
+			var c := CylinderMesh.new(); c.top_radius = s.x * .5; c.bottom_radius = s.z * .5; c.height = s.y; c.radial_segments = 14; c.rings = 1; var a := c.get_mesh_arrays(); return [a[0], a[1], a[Mesh.ARRAY_INDEX]]
+	return _kasten(s, Vector2.ONE, 0)
 
 static func _kasten(s: Vector3, top: Vector2, dz: float) -> Array:
 	var h := s * .5; var v := PackedVector3Array(); var n := PackedVector3Array(); var ix := PackedInt32Array()

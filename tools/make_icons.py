@@ -63,9 +63,12 @@ F=dict(
  goldbarren=lambda c:[po(c,[(x,y+20),(x+10,y),(x+44,y),(x+54,y+20)],col) or po(c,[(x+10,y),(x+44,y),(x+40,y+5),(x+14,y+5)],"#fff0b0") for x,y,col in((4,58,"#e0a020"),(40,60,"#e0a020"),(22,34,"#ffc533"))],
  fahne=lambda c:(ln(c,24,10,24,90,6,D3),po(c,[(27,14),(84,22),(70,36),(84,54),(27,50)],GO),po(c,[(40,40),(38,26),(45,32),(50,23),(55,33),(62,28),(60,43)],D1)),
  schluessel=lambda c:(c.set_source_rgba(*hexc(D3)),c.set_line_width(6),c.arc(28,26,12,0,7),c.stroke(),dreh(c,.78,40,38),rc(c,38,24,36,28,D1,8),rc(c,41,27,30,22,"#ff2f92",6),ci(c,56,38,6,"#ffffff",.85),rc(c,74,34,28,8,"#c9d3d8",2)))
+# Blöcke, deren Textur als Symbol nicht zu erkennen ist
+B=dict(
+ geschuetz=lambda c:(po(c,[(48,58),(20,88),(30,88),(48,70),(66,88),(76,88)],D1),rc(c,43,56,10,30,D2,3),rc(c,28,30,40,28,D2,7),rc(c,28,30,40,9,D3,5),rc(c,2,36,30,6,D1,2),rc(c,2,47,30,6,D1,2),ci(c,56,48,6,"#ff3b30"),rc(c,66,36,16,18,GO,3)))
 ic=[];keys=[]
 for b in D["blocks"]:
-    im=cube(b) if b["kind"] in("cube","cut","blend","keil") or b["key"] in("laterne",) else flat(b["tex"][1])
+    im=draw(B[b["key"]]) if b["key"] in B else cube(b) if b["kind"] in("cube","cut","blend","keil") or b["key"] in("laterne",) else flat(b["tex"][1])
     ic.append(im); keys.append(b["key"])
 for i in D["items"]:
     if i["key"]=="fahne": pass

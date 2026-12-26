@@ -135,7 +135,9 @@ func _process(dt: float) -> void:
 		elif g.size(): _feuer(g, dt)
 		elif riding == null: _digging(dt)
 	else: _dig = 0; _dig_pos.y = -99; tmat.set_shader_parameter("progress", 0.0)
-	if Input.is_action_pressed("use") and _place_cool <= 0 and spielt: _use(game.touch.fresh("use"))
+	# Ein kurzer Druck kann bei wenigen Bildern je Sekunde ganz zwischen zwei Bilder fallen: zählt trotzdem
+	var neu := Input.is_action_just_pressed("use")
+	if (Input.is_action_pressed("use") or neu) and _place_cool <= 0 and spielt: _use(game.touch.fresh("use"))
 	if Input.is_action_just_released("use"): _place_cool = 0
 
 # ---------- Schießen ----------
@@ -256,7 +258,9 @@ func _view(dt: float) -> void:
 		var up := Vector3(0, 1.8 if not riding.fliegt() else 2.6, 0); var back := cam.global_transform.basis.z; var want := 6.4 if not riding.fliegt() else 10.0
 		if riding.kind in ["transporter", "swat"]: want = 8.0
 		want += clampf(absf(riding.speed) * .05, 0, 1.4) if not riding.fliegt() else 0.0
-		var h := world.ray(riding.position + up, back, want + .4); if not h.is_empty(): want = maxf(1.4, h.t - .4)
+		var sei := cam.global_transform.basis.x; var frei := want
+		for q: Vector3 in [Vector3.ZERO, sei * .55, -sei * .55, Vector3(0, .4, 0)]: frei = minf(frei, _platz(riding.position + up + q, back, want + .4) - .4)
+		want = maxf(1.4, frei)
 		_cam_d = lerpf(_cam_d, want, 1 - exp(-(20.0 if want < _cam_d else 4.0) * dt)); cam.position = riding.position - body.pos + up + back * _cam_d
 	elif third:
 		# Erst zur Schulter, dann nach hinten: Eine Wand neben dir schiebt die Kamera nur zur Seite, nicht in den Kopf
@@ -285,6 +289,20 @@ var _schulter := .6
 var _am_boden := 0.0
 ## Freie Strecke für die Kamera. Zäune, Glas, Laub, Masten und Gerüste stören nicht
 func _platz(o: Vector3, d: Vector3, l: float) -> float:
+	var frei := _strecke(o, d, l); var r := frei
+	# Nie mitten in einem Zaun, Ast oder Gerüst stehen bleiben: lieber ein Stück näher heran
+	while r > 1.1 and _eng(o + d * r): r -= .2
+	return r if r > 1.1 else frei
+
+func _eng(p: Vector3) -> bool:
+	for x: float in [-.28, .28]:
+		for z: float in [-.28, .28]:
+			for y: float in [-.2, .2]:
+				var id := world.gb(floori(p.x + x), floori(p.y + y), floori(p.z + z))
+				if id != 0 and id != 50: return true
+	return false
+
+func _strecke(o: Vector3, d: Vector3, l: float) -> float:
 	var weg := 0.0
 	for i in 5:
 		var h := world.ray(o + d * weg, d, l - weg)

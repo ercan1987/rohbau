@@ -43,7 +43,13 @@ if(coarse) document.addEventListener('touchend',()=>full(false),{capture:true,pa
 for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.preventDefault());
 }
 </script>
-<script src="$GODOT_URL"></script>
+<script>
+// Große Dateien tragen die Versionskennung: nie mehr alt und neu gemischt, beim zweiten Mal aus dem Speicher
+{const v='__V__', f=window.fetch.bind(window);
+window.lhV=v; window.fetch=(r,o)=>f(typeof r==='string'&&/index\.(pck|wasm)$/.test(r)?r+'?v='+v:r,o);
+if('serviceWorker' in navigator&&!/[?&]frisch/.test(location.search)) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
+</script>
+<script src="$GODOT_URL?v=__V__"></script>
 <script>
 {
 const cfg=$GODOT_CONFIG, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');

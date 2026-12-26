@@ -7,7 +7,7 @@ const LIST: Dictionary = {
 	"kurier": {"title": "Heiße Ware", "by": "Vega", "pay": "500 bis 1.200 $", "text": "Paket abholen, abliefern. Unterwegs wollen es dir ein paar Leute wegnehmen."},
 	"taxi": {"title": "Schwarztaxi", "by": "Tante Hilde", "pay": "300 bis 900 $", "text": "Jemand muss dringend irgendwohin. Du brauchst ein Auto."},
 	"jagd": {"title": "Kopfgeld", "by": "Ein Unbekannter", "pay": "1.500 $", "text": "Drei schwer bewaffnete Störenfriede an einer Kreuzung. Räum auf, bevor die Polizei es tut."}}
-const GARAGE := Rect2(12.6, 46.2, 9.0, 15)
+const GARAGE := Rect2(12.6, 44.4, 9.0, 16.8)   # halb drin zählt schon
 var game: Main
 var cur := ""
 var step := 0
@@ -158,6 +158,7 @@ func _find(k: String) -> Vector3:
 func _abgeben(car: Vehicle) -> void:
 	game.player.dismount(); game.player.versetzen(Karte.WERKSTATT + Vector3(-4.5, 0, -4), PI); car.rec.erase("gekauft"); game.traffic.remove_rec(car); car.queue_free(); _win("Wagen für Manni"); Bus.say.emit("Manni", "Sauber. Wenn du mal heiß bist: Fahr hier rein, dann lackier ich ihn um. Und im Handy unter Markt findest du alles, was ich sonst so habe.", People.MANNI)
 
+var _mahn := -9999
 ## Einfahren und anhalten genügt
 func _werkstatt(dt: float) -> void:
 	var car: Vehicle = game.player.riding
@@ -166,7 +167,11 @@ func _werkstatt(dt: float) -> void:
 	_spray += dt
 	if _spray < .5: return
 	_spray = -1
-	if game.police.seen: Bus.toast.emit("Nicht, solange die Polizei zuschaut!", "kamera"); return
+	# Beim allerersten Mal drückt Manni ein Auge zu, später wartet er, bis keiner mehr hinschaut
+	if game.police.seen and game.story.idx > 1:
+		_spray = .3
+		if Time.get_ticks_msec() - _mahn > 6000: _mahn = Time.get_ticks_msec(); Bus.toast.emit("Nicht, solange die Polizei zuschaut!", "kamera")
+		return
 	var cost := 0 if free_spray else 150
 	if game.money < cost: Bus.toast.emit("Umlackieren kostet 150 $", "spraydose"); return
 	free_spray = false; game.money -= cost; Sfx.play("spray"); game.schwarz(1.3); var c := Vehicle.LACK.duplicate(); c.erase(car.color); car.repaint(c.pick_random()); car.hp = car.maxhp()

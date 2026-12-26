@@ -62,6 +62,14 @@ Sein Eindruck von Version 1: gefällt, viel Potenzial, aber eintönig. Leitgedan
 - Veröffentlichte Seite auf Ercans Rechner geöffnet: Titelbild 120 Bilder je Sekunde in höchster Stufe. Im Spiel selbst nicht messbar, weil der versteckte Browserbereich Seiten auf ein Bild je 600 ms drosselt
 - Rechenzeit der Skripte rund 1 ms je Bild am Rechner, 190 bis 280 Zeichenaufrufe in der Handy-Stufe
 
+## Optimierung (26.12.2026, Ercan: „Weitere Optimierung“)
+- Gemessen mit `probe profil` (Rechenzeit je Bild am Rechner, vorher -> nachher): zu Fuß 2,2 -> 1,8 ms, Neonviertel 2,4 -> 1,9, Autofahrt 3,6 -> 3,0, längster Aussetzer bei der Fahrt 30 -> 7 ms
+- `Toon.mesh(teile, fein)`: Form und Farbe getrennt zwischengespeichert (neue Figur 3,7 -> 0,4 ms), `fein=false` ist das einfache Netz für die Ferne (Menschen ab 16 m am Handy / 26 m, Autos ab 30 / 48 m). Im Titelbild werden die Netze vorgewärmt (`main._vorwaermen`)
+- Geparkte Autos schlafen und schauen alle 15 Bilder nach dem Boden. `World.box_hits` liest Säulen direkt. `World.eile()` gibt dem Nachladen nur dann viel Zeit, wenn in der Nähe etwas fehlt (`probe nachladen`: auch zehnmal langsamer keine Lücke näher als 32 m)
+- Browser: `tools/export.sh` hängt eine Versionskennung an js/pck/wasm, `web/sw.js` speichert sie. Zweiter Start ohne Download, läuft auch ohne Netz, neue Version kommt sofort. `?frisch` schaltet den Speicher nicht ein
+- Anfang mit echten Eingaben gefilmt (`probe film`, `film2`) und behoben: Polizei fuhr in Mannis Werkstatt und versperrte sie (jetzt `TOR` in `vehicle._chase`, erste Fahrt ohne Rammen), Lackieren zählt schon halb drin, Kamera steckte in Zäunen, kurzer Tastendruck ging bei wenig Bildern verloren, Bauen-Seite zeigt oben „Für deinen Auftrag“ (`Story.gesucht`)
+- Überfälle: Angreifer gruben sich längs durch Mauern (Wandkosten fehlten in `Wegfeld.naechste`), pendelten am Schacht, saßen in Höfen fest. Prüfung: `probe raidzwei`. Wer beim Kämpfen in einem Spalt klemmt, kommt nach ein paar Sekunden frei wieder (`person._frei`, Prüfung `probe schutz`)
+
 ## Nicht geprüft
 - Echtes Handy, iPhone/Safari, Klänge mit dem Ohr, ob Schwierigkeit und Preise Menschen Spaß machen
 
@@ -72,7 +80,7 @@ Sein Eindruck von Version 1: gefällt, viel Potenzial, aber eintönig. Leitgedan
 - Daten: `tools/make_data.py`, dann `make_tex.py`, `make_icons.py`, `make_sfx.py`, `make_icon.py`
 - Nach Änderungen an `plot_gen.gd`, `karte.gd` oder Blöcken Stadt neu backen: `godot --headless --path . res://tools/backen.tscn` (30 s)
 - Tests: `xvfb-run godot --path . --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 30 res://tests/probe.tscn -- --test geschichte` (auch `versteck crew raid coup boot handel krieg bosse viertel leben altstand allesspeichern anfang laden knall polizei hafen handy bauten speichern verkehr jagd jobs last touch`), Bilder in `/tmp/p_*.png`
-- Veröffentlichen: `godot --headless --path . --export-release Web docs/index.html`, nach `main` pushen
+- Veröffentlichen: `LH_VORLAGE=/pfad/tempo.zip tools/export.sh` (setzt Vorlage, Versionskennung und `sw.js`, leert die Vorlage wieder), nach `main` pushen
 - Schlanke Engine: Zweig `engine` baut per GitHub Actions eine kleine Web-Vorlage (Ergebnis in `engine-fertig-*`). Benutzt wird `tempo`: Zip aus dem Zweig holen und beim Export als `custom_template/release` in `export_presets.cfg` eintragen (danach wieder leeren). Neue Godot-Klasse im Spiel: `profil.py` neu laufen lassen und Zweig pushen, der Bau dauert etwa 15 Minuten
 
 ## Was sonst noch hier liegt

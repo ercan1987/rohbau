@@ -53,6 +53,12 @@ func rechne(us: int) -> bool:
 			for h in range(1, 4):
 				if DB.solid[w.gv(c + Vector3i(0, h + 1, 0))] == 1: break
 				_setz(p + Vector3i(0, h, 0), n + h)
+		# Über einem Loch: von hier geht es einfach nach unten
+		if DB.solid[w.gv(c + Vector3i.UP)] == 0:
+			for h in range(1, 4):
+				var q := c + Vector3i(0, h, 0)
+				if DB.solid[w.gv(q)] == 1 or boden(q): break
+				var j := _i(q); if j >= 0 and dist[j] >= VOLL: dist[j] = _d + h
 		if leiter(c): _setz(c + Vector3i.UP, n + 1, true); _setz(c + Vector3i.DOWN, n + 1, true)
 	return false
 func _setz(p: Vector3i, n: int, senkrecht := false) -> void:
@@ -62,11 +68,13 @@ func _setz(p: Vector3i, n: int, senkrecht := false) -> void:
 	dist[i] = n; _e[n & 127].append(i)
 
 func wert(c: Vector3i) -> int: var i := _i(c); return dist[i] if i >= 0 else VOLL
+## Weg samt Aufwand, die Zelle selbst frei zu machen. Ohne ihn graben sich Leute längs durch Mauern
+func _mit(c: Vector3i) -> int: var i := _i(c); return mini(VOLL, dist[i] + kost(c, i)) if i >= 0 and dist[i] < VOLL else VOLL
 ## Nächste Zelle auf dem Weg, oder MAX
 func naechste(p: Vector3) -> Vector3i:
 	var c := Vector3i((p + Vector3(0, .1, 0)).floor()); var b := wert(c); var r := Vector3i.MAX
-	if b >= VOLL: for d: Vector3i in DV + [Vector3i.DOWN, Vector3i.UP]: if wert(c + d) < b: b = wert(c + d); r = c + d
+	if b >= VOLL: for d: Vector3i in DV + [Vector3i.DOWN, Vector3i.UP]: if _mit(c + d) < b: b = _mit(c + d); r = c + d
 	if r != Vector3i.MAX or b >= VOLL: return r
-	for d: Vector3i in DV: for y in [0, 1, -1, -2, -3]: var q := c + d + Vector3i(0, y, 0); var v := wert(q); if v < b: b = v; r = q
-	for d: Vector3i in [Vector3i.UP, Vector3i.DOWN]: if wert(c + d) < b and (leiter(c) or leiter(c + d)): b = wert(c + d); r = c + d
+	for d: Vector3i in DV: for y in [0, 1, -1, -2, -3]: var q := c + d + Vector3i(0, y, 0); var v := _mit(q); if v < b: b = v; r = q
+	for d: Vector3i in [Vector3i.UP, Vector3i.DOWN]: if _mit(c + d) < b and (leiter(c) or leiter(c + d) or d == Vector3i.DOWN and DB.solid[w.gv(c + d)] == 0): b = _mit(c + d); r = c + d
 	return r

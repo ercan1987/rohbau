@@ -186,7 +186,14 @@ func raeuber(m: Person, dt: float) -> Vector3:
 	if p.distance_to(mitte()) < 2.0: return Vector3.ZERO
 	if not feld or not feld.fertig: return m._geh(Vector3(28.5, 25, 18), 4.0, dt, 8)
 	var n := feld.naechste(p)
-	if n == Vector3i.MAX: return m._geh(Vector3(28.5, 25, 18), 4.0, dt, 2)
+	if n == Vector3i.MAX:
+		# Sitzt in einem Hof fest: ungesehen an einer Stelle neu anfangen, von der es einen Weg gibt
+		m.fest_t += dt
+		if m.fest_t > 6 and p.distance_to(game.player.pos()) > 12:
+			for j in 20:
+				var a := randf() * TAU; var at := Vector3(20 + cos(a) * 20, Karte.Y, 18 + sin(a) * 20)
+				if feld.wert(Vector3i(at.floor())) < Wegfeld.VOLL and not game.world.box_hits(at, Person.HW, Person.H) and at.distance_to(game.player.pos()) > 12: m.fest_t = 0; m.body.pos = at; m.body.vel = Vector3.ZERO; return Vector3.ZERO
+		return m._geh(Vector3(28.5, 25, 18), 4.0, dt, 2)
 	var z := Vector3(n) + Vector3(.5, 0, .5); var to := z - p; to.y = 0
 	for h in [0, 1]:
 		var c := n + Vector3i(0, h, 0); var id := game.world.gv(c)

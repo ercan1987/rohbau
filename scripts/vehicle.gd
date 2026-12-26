@@ -38,6 +38,7 @@ var corner := Vector2i.ZERO
 var way: Array[Vector3] = []
 var mat := Toon.mat()
 var netz: MeshInstance3D
+var _fein := true                # in der Ferne ein einfaches Netz
 var fahrer: MeshInstance3D = null
 var _fm: ShaderMaterial = null
 var _steer := 0.0
@@ -136,7 +137,13 @@ var _slot := randi() % 3
 func _process(dt: float) -> void:
 	if not game.laeuft(): return
 	_acc += dt; var d2 := (body.pos as Vector3).distance_squared_to(game.player.pos())
-	if (Engine.get_process_frames() + _slot) % 3 != 0 and rider == null and not cop and d2 > 40.0 * 40.0: return
+	var bild := Engine.get_process_frames() + _slot; var g2 := 30.0 if game.touch.on else 48.0
+	if _fein != (d2 < (g2 * (1.08 if _fein else .95)) ** 2): _fein = not _fein; netz.mesh = Toon.mesh(teile(kind), _fein)
+	# Geparkte Autos schlafen und schauen nur ab und zu nach, ob der Boden noch da ist
+	if not ai and rider == null and absf(speed) < .01 and _brand < 0 and body.on_floor and hp > KINDS[kind].hp * .4 and not fliegt() and not schwimmt() and (body.vel as Vector3).length_squared() < .01:
+		if bild % 15 != 0: return
+		if not game.world.box_hits((body.pos as Vector3) - Vector3(0, .12, 0), HW, .05): body.on_floor = false
+	elif bild % 3 != 0 and rider == null and not cop and d2 > (26.0 * 26.0 if game.touch.on else 40.0 * 40.0): return
 	var n := clampi(ceili(_acc / .034), 1, 5); var d := minf(_acc / n, .04); _acc = 0
 	for i in n: if not is_queued_for_deletion(): _tick(d)
 	if not is_queued_for_deletion(): _view(d * n)
@@ -340,6 +347,7 @@ func _heli_ai(dt: float) -> void:
 	if _hum < 0: _hum = .34; Sfx.at("rotor", p, .5)
 
 # ---------- Verfolgung ----------
+const TOR := Rect2(11.5, 42.5, 11.5, 19)
 func _chase(dt: float) -> void:
 	var p: Vector3 = body.pos; var pol := game.police; var g := pol.goal(); var to := g - p; to.y = 0; var d := to.length(); var pl := game.player; var foot := pl.riding == null
 	if d < (15.0 if pol.stars < 3 else 21.0) and foot and deployed < 2:
@@ -371,6 +379,12 @@ func _chase(dt: float) -> void:
 			var o := c.body.pos - p as Vector3; var f := o.dot(heading())
 			if f > 0 and f < 3 + speed * .5 and absf(o.dot(heading().cross(Vector3.UP))) < 1.7: want = minf(want, 5)
 	if foot and d < 5: want = 0
+	# Allererste Fahrt: Die Streife macht Druck, rammt aber nicht
+	if game.story.idx <= 1 and not foot and d < 13: want = minf(want, maxf(0, absf(pl.riding.speed) * .8 - (13 - d)))
+	# Mannis Tor bleibt frei: davor anhalten statt hineinfahren
+	var vor := p + heading() * (3.2 + maxf(speed, 0) * .3)
+	if TOR.has_point(Vector2(p.x, p.z)): speed = move_toward(speed, -5, dt * 20); _step(dt); return
+	if TOR.has_point(Vector2(vor.x, vor.z)): speed = move_toward(speed, 0, dt * 24); _step(dt); return
 	if body.hit_wall or absf(speed) < .6 and want > 3: _stuck += dt
 	else: _stuck = maxf(0, _stuck - dt)
 	if _stuck > .8:
@@ -396,6 +410,8 @@ static func lane(k: Vector2i, din: int, dout: int) -> Vector3:
 			3: x = k.x * 32 + 6.9
 	return Vector3(x, Karte.Y, z)
 
+var _block := false
+var _umsicht := false
 func _drive_ai(dt: float) -> void:
 	var p: Vector3 = body.pos
 	if race and way.is_empty(): race = false
@@ -411,14 +427,18 @@ func _drive_ai(dt: float) -> void:
 	if to.length() < (1.6 if not race else 4.0): way.pop_front(); return
 	var ty := atan2(-to.x, -to.z); var diff := angle_difference(yaw, ty); yaw = rotate_toward(yaw, ty, dt * (2.8 if not race else 3.2))
 	var want: float = (KINDS[kind].max * .62 if to.length() > 15 else 9.0) if race else (15.0 if _panik > 0 else 9.0) if to.length() > 10 else 4.6
-	want *= clampf(cos(diff) + .1, .25, 1); var h := heading(); var block := false; var vorn := 3.6 if race else 4.4 + speed * .35
-	for e: Array in game.traffic.obstacles():
-		if e[0] == self: continue
-		var o := (e[1] as Vector3) - p; o.y = 0
-		if o.length_squared() > 81: continue
-		var f := o.dot(h)
-		if f > .5 and f < vorn + (.8 if e[0] is Vehicle else 0.0) and absf(o.dot(h.cross(Vector3.UP))) < 1.45: block = true
-	if game.world.box_hits(p + h * 2.8 + Vector3(0, .05, 0), .6, 1.2) or not game.world.solid(floori(p.x + h.x * 3.2), 24, floori(p.z + h.z * 3.2)): block = true
+	want *= clampf(cos(diff) + .1, .25, 1); var h := heading(); var block := _block; var vorn := 3.6 if race else 4.4 + speed * .35
+	# Umschauen reicht jedes zweite Mal
+	_umsicht = not _umsicht
+	if _umsicht:
+		block = game.world.box_hits(p + h * 2.8 + Vector3(0, .05, 0), .6, 1.2) or not game.world.solid(floori(p.x + h.x * 3.2), 24, floori(p.z + h.z * 3.2)); var qu := h.cross(Vector3.UP)
+		if not block:
+			for e: Array in game.traffic.obstacles():
+				var o := (e[1] as Vector3) - p; o.y = 0
+				if o.length_squared() > 81 or e[0] == self: continue
+				var f := o.dot(h)
+				if f > .5 and f < vorn + (.8 if e[0] is Vehicle else 0.0) and absf(o.dot(qu)) < 1.45: block = true; break
+		_block = block
 	if race:
 		if block: want = minf(want, 7); _stuck = minf(_stuck + dt, 3) if absf(speed) < 1 else 0.0; if _stuck > 1.2: speed = -5; yaw += dt * 1.5; if _stuck >= 3: _stuck = 0
 	elif block and _panik <= 0: want = 0; _stuck += dt

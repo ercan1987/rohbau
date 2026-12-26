@@ -49,6 +49,11 @@ var _auto := Vector3.INF
 func _ready() -> void: Bus.quest_event.connect(_ereignis)
 func jetzt() -> Dictionary: return L[idx] if idx < L.size() else {}
 func soll() -> int: return int(jetzt().get("n", 1))
+## Baupläne und Räume, die der laufende Schritt verlangt
+func gesucht() -> Array:
+	var e: String = jetzt().get("e", "")
+	if e.begins_with("plan_raum_"): return [e.trim_prefix("plan_raum_")]
+	return {"betrieb": ["imbiss"], "betrieb_tresen": ["bar"], "betrieb_dj": ["club"], "sprung": ["rampe"], "neubau": ["miet", "hotel", "park"], "etage": ["etage"], "plan_krone": ["krone"]}.get(e, [])
 func schonzeit() -> bool: return idx == 0 or jetzt().get("e", "") == "betrieb"
 func schritt(e: String) -> int:
 	for j in L.size(): if L[j].e == e: return j

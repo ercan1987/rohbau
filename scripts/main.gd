@@ -163,6 +163,13 @@ func _inputs() -> void:
 	for p: Array in [["dig", MOUSE_BUTTON_LEFT], ["use", MOUSE_BUTTON_RIGHT]]:
 		var e := InputEventMouseButton.new(); e.button_index = p[1]; InputMap.action_add_event(p[0], e)
 
+## Im Titelbild je Bild ein Netz bauen, damit im Spiel nichts mehr stockt
+var _warm := 0
+func _vorwaermen() -> void:
+	var k := Vehicle.KINDS.keys(); var i := _warm; _warm += 1
+	if i < k.size() * 2: Toon.mesh(Vehicle.teile(k[i / 2]), i % 2 == 0)
+	elif i < k.size() * 2 + 48: var p := Person.make(self, Vector3.ZERO, ""); Toon.mesh(Figur.teile(p.look), i % 2 == 0); p.free()
+
 func _process(dt: float) -> void:
 	zeit += dt
 	ui_tick = not touch.on or Engine.get_process_frames() % (2 if touch.looking == 0 or touch.vec != Vector2.ZERO else 3) == 0
@@ -171,14 +178,16 @@ func _process(dt: float) -> void:
 		# Kameraflug um die Türme
 		_angle += dt * .05; var c := Vector3(-40, 62, -70); player.cam.global_position = c + Vector3(cos(_angle) * 150, 26 + sin(_angle * .7) * 12, sin(_angle) * 150); player.cam.look_at(c); sky.dome.position = player.cam.global_position
 		RenderingServer.global_shader_parameter_set("g_far", 520.0)
+		_vorwaermen()
 		if not ready_to_play:
 			var pc := clampf(1.0 - float(world.pending()) / maxi(1, _target), 0, 1); loading.text = "Die Stadt wird aufgeschlossen: %d %%" % int(pc * 100); _lade_t += dt
 			if world.pending() < _target * .3 or _lade_t > 12: ready_to_play = true; loading.visible = false; menu_box.visible = true; world.budget_us = 9000
 		else: world.budget_us = 5000
 		return
 	if intro > 0: _intro_cam(dt); return
-	if touch.on: world.budget_us = 9000 if world.pending() > 120 else 5000 if player.riding else 3500
-	else: world.budget_us = 8000 if world.pending() > 120 else 6500 if player.riding else 4500
+	# Nur eilen, wenn in der Nähe etwas fehlt; der Rand der Sicht darf gemütlich nachkommen
+	var eil := world.eile()
+	world.budget_us = int(lerpf(1800, 8000, eil) if touch.on else lerpf(2200, 8000, eil))
 	_place_beam(); world.update_center(player.pos() + (player.riding.body.vel * .8 if player.riding else Vector3.ZERO)); RenderingServer.global_shader_parameter_set("g_far", 480.0 * (1.0 - sky.nebel * .78))
 	if laeuft(): sky.advance(dt)
 	sky.dome.position = player.pos(); sky.meer.position = Vector3(player.pos().x, 22.5, player.pos().z)

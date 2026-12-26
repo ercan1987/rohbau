@@ -425,3 +425,155 @@ func sz_echt() -> void:
 		for k in 3: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("/tmp/p_e%d.png" % i); print("  ab ", (g.player.figure.position - g.player.body.pos as Vector3).length())
 	Input.action_release("fwd")
+## Welche Skripte kosten wie viel? Ruft jedes _process selbst auf und stoppt die Zeit
+var _pz: Dictionary = {}
+func _sammle(n: Node, o: Array) -> void:
+	for c: Node in n.get_children(): _sammle(c, o)
+	if n.get_script() and n != self and (n.is_processing() or n.has_meta("pz")): o.append(n)
+func profil(sek: float, name: String) -> void:
+	_pz.clear(); var ges := PackedFloat32Array(); var spitzen: Dictionary = {}; var n := int(sek * 30)
+	for i in n:
+		var l: Array = []; _sammle(g, l); l.sort_custom(func(a: Node, b: Node) -> bool: return a.process_priority < b.process_priority)
+		var t0 := Time.get_ticks_usec(); var mx := 0; var wer := ""
+		for q: Variant in l:
+			if not is_instance_valid(q) or q.is_queued_for_deletion(): continue
+			if not q.has_meta("pz"): q.set_meta("pz", true); q.set_process(false)
+			var t := Time.get_ticks_usec(); q._process(1.0 / 30); var d := Time.get_ticks_usec() - t; var k: String = q.get_script().resource_path.get_file()
+			if k == "": k = "inner"
+			var e: Array = _pz.get_or_add(k, [0, 0, 0]); e[0] += d; e[1] = maxi(e[1], d); e[2] += 1
+			if d > mx: mx = d; wer = k
+		var g2 := (Time.get_ticks_usec() - t0) / 1000.0; ges.append(g2)
+		if g2 > 9: spitzen[wer] = spitzen.get(wer, 0) + 1
+		await get_tree().process_frame
+	ges.sort(); print("== ", name, "  Mittel ", snappedf(Array(ges).reduce(func(a: float, b: float) -> float: return a + b, 0.0) / n, .01), "  p50 ", snappedf(ges[n / 2], .01), " p95 ", snappedf(ges[int(n * .95)], .01), " max ", snappedf(ges[-1], .01), " Spitzen ", spitzen)
+	var ks := _pz.keys(); ks.sort_custom(func(a: String, b: String) -> bool: return _pz[a][0] > _pz[b][0])
+	for k: String in ks.slice(0, 9): print("     %-14s %.2f ms/Bild  max %.1f  Aufrufe %.1f" % [k, _pz[k][0] / 1000.0 / n, _pz[k][1] / 1000.0, float(_pz[k][2]) / n])
+	for q: Node in g.find_children("*", "", true, false): if q.has_meta("pz"): q.remove_meta("pz"); q.set_process(true)
+func sz_profil() -> void:
+	g.story.idx = 20; g.reich.follower = 6000; for v: String in ["kiez", "hafen", "neon"]: g.reich.erobern(v)
+	await hin(Vector3(9.5, 25.02, 9.5), 0); await warte(4); await profil(8, "zu Fuss im Kiez"); await hin(Vector3(-86, 25.02, 118), 0); await warte(3); await profil(8, "Neonviertel")
+	await hin(Vector3(20, 25.02, 4), 0); var v := Vehicle.neu(g, "sportwagen", "d8332a", Vector3(20, 25.05, 5), -PI / 2); v.rec = {"mine": true, "kind": "sportwagen"}; g.traffic.add_child(v); await warte(.2); g.traffic.enter(v); Input.action_press("fwd"); await profil(9, "Autofahrt"); Input.action_release("fwd"); g.player.dismount()
+	await hin(Vector3(9.5, 25.02, 9.5), 0); g.versteck.raum_bauen("halle"); await bauzu(); await laden(); g.versteck.beute = 9000; g.versteck.ueberfall("hafen", 1); await warte(3); await profil(8, "Überfall")
+
+func sz_netze() -> void:
+	var t0 := Time.get_ticks_usec(); var mx := 0; var l: Array = []; var ks: Array = []
+	for i in 60: var p := Person.make(g, Vector3.ZERO, "x"); var t := Time.get_ticks_usec(); var m := Toon.mesh(Figur.teile(p.look, "")); var d := Time.get_ticks_usec() - t; mx = maxi(mx, d if i > 25 else 0); l.append(d); ks.append(m.surface_get_array_index_len(0) / 3); if i == 0: print("  Ecken ", m.surface_get_array_len(0), " fern ", Toon.mesh(Figur.teile(p.look, ""), false).surface_get_array_index_len(0) / 3); p.free()
+	print("  60 Leute ", (Time.get_ticks_usec() - t0) / 1000.0, " ms, erste ", l.slice(0, 5), " letzte ", l.slice(50), " Spitze ab 25: ", mx, " Dreiecke ", ks[0], "-", ks.max())
+	l.clear(); for k: String in ["flitzer", "sportwagen", "taxi", "limousine", "polizei"]: for c: String in ["d8332a", "2a73c4", "f4f4f0"]: var t := Time.get_ticks_usec(); var v := Vehicle.neu(g, k, c, Vector3.ZERO, 0); g.traffic.add_child(v); l.append(Time.get_ticks_usec() - t); v.queue_free()
+	print("  Autos je 3 Farben ", l)
+
+## Kommt das Nachladen bei schneller Fahrt mit, wenn das Gerät fünfmal langsamer rechnet?
+func sz_nachladen() -> void:
+	RenderingServer.render_loop_enabled = false; g.story.idx = 20
+	for bremse: float in [1.0, .2, .1]:
+		await hin(Vector3(20, 25.02, 4), 0); await laden()
+		var x := 20.0; var nah := 99.0; var mitte := 0.0; var n := 0; var pend := 0
+		while x < 180:
+			x += 22.0 / 30.0; g.player.body.pos.x = x; g.player.body.vel = Vector3.ZERO
+			g.world.set_process(false); g.world.work(int(g.world.budget_us * bremse)); await get_tree().process_frame
+			if not g.world._want.is_empty():
+				var k: Vector3i = g.world._want[-1]; var d := sqrt(float((k.x - g.world.center.x) ** 2 + (k.z - g.world.center.y) ** 2)); nah = minf(nah, d); mitte += d; n += 1; pend = maxi(pend, g.world.pending())
+		g.world.set_process(true); print("  Rechner ", bremse, " nächste Lücke ", snappedf(nah * 16, 1), " m, Mittel ", snappedf(mitte / maxi(1, n) * 16, 1), " m, Rückstand max ", pend, " Sicht ", g.world.radius * 16)
+	RenderingServer.render_loop_enabled = true
+
+## Fein und einfach nebeneinander, dazu parkende Autos: reagieren sie noch?
+func sz_ferne() -> void:
+	g.story.idx = 20; await hin(Vector3(9.5, 25.02, 9.5), .3); await warte(1); g.player.cam.fov = 14; await warte(1); await shot("ferne1"); g.player.cam.fov = 75
+	for c: Vehicle in g.traffic.cars(): if not c.ai and c != g.player.riding: print("  geparkt ", c.kind, " y ", snappedf(c.body.pos.y, .01), " Tempo ", c.speed); break
+	var v := Vehicle.neu(g, "taxi", "f2c01e", Vector3(9.5, 25.05, 5), 0); g.traffic.add_child(v); await warte(2); var y0: float = v.body.pos.y
+	for x in range(6, 14): for z in range(1, 10): for y in range(20, 25): g.world.set_block(Vector3i(x, y, z), 0, false)
+	await warte(2); print("  Boden weg: ", snappedf(y0, .01), " -> ", snappedf(v.body.pos.y, .01), " (muss fallen)")
+	var w := Vehicle.neu(g, "taxi", "f2c01e", Vector3(20.5, 25.05, 5), 0); g.traffic.add_child(w); await warte(2); w.schaden(9999, null); await warte(4); print("  zerstört: ", not is_instance_valid(w) or w.hp <= 0)
+
+## Spielt den Anfang wie ein Mensch: drehen, laufen, drücken, fahren, alle paar Sekunden ein Bild
+var _fi := 0
+func _film(n: String) -> void: await shot("k%02d_%s" % [_fi, n]); _fi += 1
+func _dreh(z: Vector3, dt: float) -> float:
+	var d := z - g.player.pos(); var w := angle_difference(g.player.yaw, atan2(-d.x, -d.z)); g.player.yaw += clampf(w, -2.6 * dt, 2.6 * dt); return absf(w)
+func _geh(z: Vector3, nah: float, zeit: float, name := "") -> bool:
+	var t := 0.0; var bild := 0.0; var fest := 0.0
+	while t < zeit:
+		var dt := get_process_delta_time(); t += dt; bild += dt; var w := _dreh(z, dt); var d := z - g.player.pos(); d.y = 0
+		if d.length() < nah and w < .2: break
+		if w < .8: Input.action_press("fwd")
+		else: Input.action_release("fwd")
+		fest = fest + dt if g.player.body.hit_wall else 0.0
+		if fest > .25: Input.action_press("jump")
+		else: Input.action_release("jump")
+		if name != "" and bild > 2.5: bild = 0; await _film(name)
+		await get_tree().process_frame
+	Input.action_release("fwd"); Input.action_release("jump"); return t < zeit
+func _fahr(weg: Array, zeit: float, name: String) -> bool:
+	var t := 0.0; var bild := 0.0; var v := g.player.riding
+	while t < zeit and weg.size() and g.player.riding:
+		var dt := get_process_delta_time(); t += dt; bild += dt; var d: Vector3 = weg[0] - v.body.pos; d.y = 0
+		if d.length() < (2.6 if weg.size() > 1 else 1.6): weg.pop_front(); continue
+		var w := angle_difference(v.yaw, atan2(-d.x, -d.z)); var ziel := 14.0 if d.length() > 16 and absf(w) < .2 else 6.0 if d.length() > 4 else 3.0
+		for a: Array in [["fwd", v.speed < ziel], ["back", v.speed > ziel + 3], ["left", w > .06], ["right", w < -.06]]:
+			if a[1]: Input.action_press(a[0])
+			else: Input.action_release(a[0])
+		if bild > 1.6: bild = 0; await _film(name)
+		await get_tree().process_frame
+	for a: String in ["fwd", "back", "left", "right"]: Input.action_release(a)
+	return weg.is_empty()
+func taste(k: Key) -> void:
+	for an: bool in [true, false]: var e := InputEventKey.new(); e.keycode = k; e.physical_keycode = k; e.pressed = an; Input.parse_input_event(e); for i in 3: await get_tree().process_frame
+func sz_film() -> void:
+	st(); await warte(1.5); await _film("start"); await warte(3); await _film("start"); var v: Vehicle = g.traffic.nodes["heiss"]
+	print("  Karre ", v.body.pos, " ich ", g.player.pos()); print("  hingegangen ", await _geh(v.body.pos, 2.6, 15, "gehen")); await _film("davor"); await taste(KEY_F); await warte(1.2); print("  drin ", g.player.riding != null); await _film("drin"); st()
+	print("  gefahren ", await _fahr([Vector3(6, 25, 20), Vector3(3.5, 25, 30), Vector3(4.5, 25, 36), Vector3(10, 25, 37.5), Vector3(16.5, 25, 40), Vector3(16.5, 25, 47)], 40, "fahrt"), " ", g.player.pos()); st()
+	for i in 4: await warte(1.5); await _film("werkstatt")
+	st(); await taste(KEY_F); await warte(1); await _film("raus"); print("  Ort ", g.player.pos()); await _geh(Vector3(16.5, 25, 37), 1.5, 15); await _geh(Vector3(8, 25, 30), 1.5, 15, "heimweg"); await _geh(Vector3(8, 25, 14), 2, 15, "heimweg"); g.player.yaw = -PI / 2; await warte(3); await _film("daheim"); st()
+	g.open_phone("bauen"); await warte(.5); await _film("bauen"); g.close_phone(); g.plan.waehle("imbiss"); g.player.pitch = -.3; await warte(.6); await _film("plan")
+
+## Zweite Hälfte des Anfangs: Imbiss, Automat, Flucht, Kraken
+func sz_film2() -> void:
+	g.story.idx = 2; g.story.beginne(); g.money = 1500; await hin(Vector3(9.5, 25.02, 20), -PI / 2); await warte(3); g.open_phone("bauen"); await warte(.5); await _film("bauen"); g.close_phone(); g.plan.waehle("imbiss"); g.player.pitch = -.25; await _geh(Vector3(14, 25, 20), 1.5, 6); g.player.pitch = -.25; await warte(.5); await _film("plan"); print("  Plan ok ", g.plan.ok, " ", g.plan.warum)
+	if not g.plan.ok: await _geh(Vector3(19.5, 25, 14), 1.2, 8); g.player.yaw = PI - .35; await warte(.5); await _film("plan2"); print("  Plan ok ", g.plan.ok, " ", g.plan.warum)
+	await taste(KEY_F); await warte(1.5); await _film("baut"); await warte(4); await _film("laden"); st(); await warte(5); st(); await _film("automat")
+	var a := g.story.mark; print("  Automat ", a, " ich ", g.player.pos()); await hin(Vector3(a.x, 25.02, a.z - 9), PI); await _geh(Vector3(a.x, 25, a.z), 2.4, 8, "hin"); g.player.pitch = -.35
+	for i in 9: if g.player.inv.slots[i][0] == DB.id("dynamit"): g.player.select(i)
+	await warte(.4); await _film("dynamit"); await taste(KEY_F); await warte(.6); await _film("gelegt"); print("  Hinweis ", g.hud._hint()); g.player.select(0); await warte(.3); print("  Hinweis ", g.hud._hint()); await taste(KEY_F); await warte(.4); await _film("lunte"); g.player.yaw += PI; await drueck("fwd", 2.0); g.player.yaw += PI; await warte(.5); await _film("wumm"); await warte(1.0); await _film("wumm"); st()
+	await _geh(Vector3(a.x, 25, a.z - 1), 1.2, 8); await warte(1); await _film("geld"); st(); await warte(4); await _film("flucht"); st()
+	g.open_phone("tasche"); await warte(.4); await _film("tasche"); g.close_phone()
+
+func sz_haenger() -> void:
+	g.reich.follower = 6000; await raeume(["halle", "schlaf", "waffen"]); g.versteck.beute = 20000; g.player.versetzen(Vector3(19, 16.02, 17), -PI * .5); await warte(.5); g.versteck.ueberfall("hafen", 3); var z := 0.0; var letzt := {}; var gez := 0
+	while g.versteck.raub.size() and z < 80 and gez < 12:
+		await warte(1); z += 1; g.player.hp = 100
+		for m: Variant in (g.versteck.raub.leute if g.versteck.raub.size() else []):
+			if not is_instance_valid(m) or m.tot >= 0: continue
+			if m.body.pos.y < 20 and m.body.pos.distance_to(letzt.get(m, Vector3.ZERO)) < .3 and m.body.pos.distance_to(g.versteck.mitte()) > 4:
+				gez += 1; var n: Vector3i = g.versteck.feld.naechste(m.body.pos); print("  t", int(z), " pos ", m.body.pos, " naechste ", n, " Block ", g.world.gv(n), g.world.gv(n + Vector3i.UP), " vel ", m.body.vel, " Boden ", m.body.on_floor, " Wand ", m.body.hit_wall, " fest ", snappedf(m.fest_t, .1), " im Block ", g.world.box_hits(m.body.pos, Person.HW, Person.H), " job ", m.job, " zielt ", m._zielt, " wut ", m.wut, " aua ", m.get("_taumel"))
+			letzt[m] = m.body.pos
+
+## Zwei Überfälle nacheinander, wie im Spiel: dazwischen wird repariert
+func sz_raidzwei() -> void:
+	g.reich.follower = 6000; await raeume(["halle", "schlaf", "waffen"]); g.player.versetzen(Vector3(19, 16.02, 17), -PI * .5); await warte(.5); RenderingServer.render_loop_enabled = false
+	for r in 4:
+		g.versteck.beute = 20000; g.versteck.ueberfall("hafen", 3); var z := 0.0; var da := -1.0; var alle := -1.0; var n := 0
+		while g.versteck.raub.size() and z < 100:
+			await warte(1); z += 1; g.player.hp = 100; if g.versteck.raub.is_empty(): break
+			var l: Array = g.versteck.raub.leute.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.tot < 0); n = maxi(n, l.size()); var am := l.filter(func(m: Person) -> bool: return m.body.pos.distance_to(g.versteck.mitte()) < 3.5).size()
+			if am and da < 0: da = z
+			if r == 0 and da < 0 and int(z) in [30, 31, 60]:
+				var f: Wegfeld = g.versteck.feld; for m: Person in l: var c := Vector3i((m.body.pos + Vector3(0, .1, 0)).floor()); var q := f.naechste(m.body.pos); print("   t", z, " ", m.body.pos, " w ", f.wert(c), " -> ", q, " w ", f.wert(q), " k ", f._mit(q), " Block ", g.world.gv(q), "/", g.world.gv(q + Vector3i.UP), " hacken ", snappedf(m.hacken, .1), " vel ", m.body.vel)
+			if am and am == l.size() and alle < 0: alle = z
+		print("  Überfall ", r + 1, " Leute ", n, " erster am Tresor nach ", da, " s, alle nach ", alle, " s, Ende ", z, " s, gewonnen ", g.versteck.gewonnen)
+		await warte(6)
+	RenderingServer.render_loop_enabled = true
+
+func _weg_pruefen(name: String) -> void:
+	var f := Wegfeld.new(g.world, g.versteck.tresor()); while not f.rechne(50000): pass
+	print(name, " Ziel ", g.versteck.tresor(), " oben ", f.wert(Vector3i(28, 25, 21)), " ", f.wert(Vector3i(9, 25, 27))); var l: Array = []
+	for q: Vector3i in [Vector3i(14, 16, 13), Vector3i(27, 16, 18), Vector3i(28, 16, 19), Vector3i(28, 16, 20), Vector3i(28, 16, 21), Vector3i(28, 16, 23), Vector3i(28, 16, 24), Vector3i(28, 18, 24), Vector3i(28, 20, 24), Vector3i(28, 23, 24), Vector3i(28, 24, 24), Vector3i(28, 25, 24), Vector3i(28, 25, 23), Vector3i(28, 25, 22), Vector3i(28, 25, 21)]: l.append("%s w%d b%d/%d L%s" % [q, f.wert(q) if f.wert(q) < Wegfeld.VOLL else -1, g.world.gv(q), g.world.gv(q + Vector3i.UP), g.world.gv(q + Vector3i(0, 0, 1))])
+	print("   ", "\n    ".join(l))
+func sz_wegtest() -> void:
+	await raeume(["halle", "schlaf", "waffen"]); g.player.versetzen(Vector3(19, 16.02, 17), -PI * .5); await warte(1); _weg_pruefen("frisch")
+	g.reich.follower = 6000; g.versteck.beute = 20000; g.versteck.ueberfall("hafen", 3); await warte(80); print(" raub ", g.versteck.raub.size()); _weg_pruefen("danach")
+func sz_schutz() -> void:
+	RenderingServer.render_loop_enabled = false; g.story.idx = 2; g.story.beginne(); g.money = 3000; await hin(Vector3(19.5, 25.02, 14), PI - .35); await warte(1); g.plan.waehle("imbiss"); await warte(.3); g.plan.setzen(); await warte(4); g.story.idx = 5; g.story.n = 0; g.story.beginne(); await warte(3.5)
+	for i in 8:
+		print(" -- ", i, " n ", g.story.n, " ich ", g.player.pos()); for m: Person in g.people.all(): if m.has_meta("story") and m.tot < 0: print("   ", m.gun, " ", m.body.pos, " hp ", m.hp, " vel ", m.body.vel, " wut ", snappedf(m.wut, 1), " feindlich ", m.feindlich(), " sieht ", g.world.sees(g.player.eye(), m.body.pos + Vector3(0, 1.2, 0)), " stuck ", snappedf(m.stuck, .1), " im Block ", g.world.box_hits(m.body.pos, Person.HW, Person.H))
+		_waffe("pistole"); await hin(Vector3(20, 25.02, 15), PI); await _kampf(6)
+		if g.story.idx > 5: print(" geschafft ", i); break
