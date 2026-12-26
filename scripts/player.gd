@@ -225,10 +225,17 @@ func mount(v: Vehicle) -> void:
 	Sfx.radio(not v.fliegt()); if Sfx.station > 0 and not v.fliegt(): game.hud.station(Sfx.STATIONS[Sfx.station][1])
 	game.crew.einsteigen(); riding = v; yaw = v.yaw; pitch = -.18; hand.visible = false; _place_cool = .5; _dig = 0; ziel = 0
 func dismount() -> void:
+	if is_instance_valid(riding) and riding.schwimmt() and Vehicle.draussen(riding.body.pos):
+		if riding.hp > 0: Bus.toast.emit("So weit draußen steigst du besser nicht aus", "ware"); return
+		riding.body.pos = (riding.body.pos as Vector3).clamp(Vector3(-214, 0, -214), Vector3(214, 99, 214))
 	var r := riding; riding = null; hand.visible = true; Sfx.radio(false)
 	if is_instance_valid(r):
 		r.rider = null
 		if r.kind == "motorrad" and r.fahrer: r.fahrer.visible = false
+		if r.schwimmt():
+			for d: float in [2.2, 3.2, 4.4]: for i in 8:
+				var q: Vector3 = r.body.pos + Vector3(cos(i * PI / 4), 0, sin(i * PI / 4)) * d; q.y = 25.05
+				if world.solid(floori(q.x), 24, floori(q.z)) and not world.box_hits(q, HW, HEIGHT): body.pos = q; body.vel = Vector3.ZERO; _fall_from = q.y; return
 		for o: Vector3 in [Vector3(-1.6, .1, 0), Vector3(1.6, .1, 0), Vector3(0, .1, 2.9), Vector3(0, .1, -2.9), Vector3(0, 2.2, 0)].map(func(q: Vector3) -> Vector3: return q.rotated(Vector3.UP, r.yaw)): if not world.box_hits(r.body.pos + o, HW, HEIGHT): body.pos = r.body.pos + o; body.vel = r.body.vel * .5; break
 
 # ---------- Bild ----------
@@ -381,6 +388,8 @@ func _use(fresh: bool) -> void:
 			"planungstisch": game.open_phone("coups"); return
 			"beutetresor": game.versteck.abliefern(); return
 			"waffenschrank": game.versteck.schrank(); return
+			"tunneltor": game.schmuggel.tor_info(p); return
+			"lager", "fabrik": game.open_phone("handel"); return
 			"stahltuer", "stahltuer_auf", "geheimregal", "geheimregal_auf": game.versteck.tuer(p); return
 			"dynamit": game.kampf.zuende(p); Bus.toast.emit("Weg hier!", "dynamit"); _place_cool = .6; return
 			"fahnenmast": game.gangs.am_mast(p); return

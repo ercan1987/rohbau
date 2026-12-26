@@ -31,7 +31,7 @@ var _rett := 0.0
 var _imauto: Array = []
 
 func hat(k: String) -> bool: return da.has(k) and da[k].weh <= 0
-func wachen() -> int: return da.values().filter(func(e: Dictionary) -> bool: return e.job != "mit" and e.weh <= 0).size()
+func wachen() -> int: return da.values().filter(func(e: Dictionary) -> bool: return e.job == "wache" and e.weh <= 0).size()
 func betten() -> int: return game.versteck.teile.bett.size()
 func mit() -> Array: return da.keys().filter(func(k: String) -> bool: return da[k].job == "mit")
 func ort(k: String) -> Vector3:
@@ -60,6 +60,7 @@ func rauswurf(k: String) -> void:
 func stimmung(n: float) -> void: for k: String in da: da[k].laune = clampf(da[k].laune + n, 0, 100)
 func wechsel(k: String) -> void:
 	var e: Dictionary = da[k]
+	if e.job == "tour": Bus.toast.emit("Ist gerade mit einer Lieferung unterwegs", "transporter"); return
 	if e.job == "mit": e.job = "wache"
 	elif mit().size() >= 2: Bus.toast.emit("Höchstens zwei kommen mit, sonst fällt ihr auf", "weste"); return
 	else: e.job = "mit"
@@ -82,7 +83,7 @@ func _process(dt: float) -> void:
 			continue
 		var soll := Vector3.INF; var e: Dictionary = da.get(k, {})
 		if e.is_empty(): soll = ort(k) if frei(k) else Vector3.INF
-		elif e.weh > 0: soll = Vector3.INF
+		elif e.weh > 0 or e.job == "tour": soll = Vector3.INF
 		elif e.job == "mit": soll = pp if game.player.riding == null else Vector3.INF
 		else: soll = platz(k)
 		if n:
@@ -131,4 +132,6 @@ func reden(m: Person) -> void:
 		m.set_meta("gefragt", true); Bus.say.emit(e.name, "%s  (Nochmal ansprechen: anheuern für %s $. %s: %s)" % [e.hallo, Hud.tsd(e.preis), e.rolle, e.kann], e.look); return
 	var l: float = da[k].laune; Bus.say.emit(e.name, ("Läuft, Boss. Läuft richtig gut." if l > 70 else "Ganz okay hier. " + e.macke + "." if l > 35 else "Ich überleg mir das noch mal. " + e.macke + "."), e.look)
 func save() -> Dictionary: return {"da": da, "z": zaehl}
-func laden(d: Dictionary) -> void: da = d.da; zaehl = d.z
+func laden(d: Dictionary) -> void:
+	da = d.da; zaehl = d.z
+	for e: Dictionary in da.values(): if e.job == "tour": e.job = "wache"

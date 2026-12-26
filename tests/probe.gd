@@ -270,3 +270,24 @@ func sz_altstand() -> void:
 	for i in [0, 3, 7, 12, 17, 24]: g.story.laden({"q": i, "qn": 0}); print("  alt ", i, " -> ", g.story.idx, " ", g.story.jetzt().get("t", "ENDE"))
 	g.story.laden({"q": 4, "qn": 0}); await raeume(["halle"]); g.crew.anheuern("bau"); g.versteck.beute = 777; g.versteck.verdacht = 33; g.coups.gelaufen = {"bank": 2}; g.save_test = true; g.save(); var a := [g.story.idx, g.versteck.teile.beutetresor.size(), g.crew.da.size()]
 	var s: Dictionary = g._read(); g.versteck.beute = 0; g.crew.da = {}; g.coups.gelaufen = {}; g.story.idx = 0; g.saved = s; g._apply_save(); print("  gespeichert ", a, " geladen ", [g.story.idx, g.versteck.teile.beutetresor.size(), g.crew.da.size()], " ", g.versteck.beute, " ", g.versteck.verdacht, " ", g.coups.gelaufen)
+func sz_boot() -> void:
+	await hin(Vector3(198.5, 25.02, 47.5), -PI * .5); await warte(1); await shot("steg"); var b: Vehicle = g.traffic.nodes.get("boot"); print("  Boot ", b != null, " ", b.body.pos if b else ""); b.rec["mine"] = true; g.traffic.enter(b); g.money = 5000; await warte(.5); print("  sitzt ", g.player.riding == b, " ", b.body.pos)
+	b.yaw = -PI / 2; g.player.yaw = b.yaw; Input.action_press("fwd"); await warte(1.2); Input.action_press("right"); await warte(1.1); Input.action_release("right"); print("  Tempo ", b.speed, " ", b.body.pos, " Wand ", b.body.hit_wall); await shot("boot"); await warte(2); await shot("boot2"); print("  Tempo ", b.speed, " ", b.body.pos, " hp ", b.hp); Input.action_release("fwd"); await warte(1)
+	await raeume(["halle", "tiefe"]); g.schmuggel.see_los(); print("  Boje ", g.schmuggel.fang); b.body.pos = g.schmuggel.fang.pos + Vector3(0, 0, 12); g.player.body.pos = b.body.pos; b.speed = 0; await laden(); await warte(1); await shot("boje"); b.body.pos = g.schmuggel.fang.pos + Vector3(0, 0, 4); await warte(1.5); print("  an Bord ", g.schmuggel.fang, " Kutter ", g.traffic.cars().filter(func(c: Vehicle) -> bool: return c.has_meta("jagd")).map(func(c: Vehicle) -> Vector3: return c.body.pos)); await warte(3); await shot("kutter"); print("  Leben ", g.player.hp, " Kutter ", g.traffic.cars().filter(func(c: Vehicle) -> bool: return c.has_meta("jagd")).map(func(c: Vehicle) -> Vector3: return c.body.pos))
+	b.body.pos = Vector3(206, 22.7, 52); b.speed = 0; await laden(); await warte(1); print("  Käse ", g.schmuggel.kaese, " ", g.schmuggel.fang); g.player.dismount(); await warte(.5); print("  steht ", g.player.pos())
+func sz_handel() -> void:
+	g.reich.follower = 6000; g.player.hp = 100; await raeume(["halle", "schlaf", "waffen", "tunnel", "tiefe"]); g.money = 30000; g.crew.anheuern("bau"); g.crew.anheuern("fahrer"); var h := g.schmuggel; h.trueffel = 30; print("  Platz ", h.platz())
+	g.world.set_block(Vector3i(180, 17, 37), 0); await hin(Vector3(180.5, 17.02, 37.5)); g.world.set_block(Vector3i(181, 17, 36), DB.id("tunneltor")); var t0 := Time.get_ticks_msec(); await hin(Vector3(9.5, 25.02, 9))
+	for i in 900: if h.tor.y < 0: await get_tree().process_frame
+	print("  Tunnel ", h.tor, " in Bildern, ms ", Time.get_ticks_msec() - t0); var k0 := h.kaese; await warte(22); print("  Käse ", k0, " -> ", h.kaese, " Trüffel ", h.trueffel)
+	h.liefern("neon", "fahrer"); h.fahrten[0].falle_bei = -1.0; for i in 16:
+		await warte(2)
+		if h.fahrten.is_empty(): break
+		if i % 3 == 0: var f: Dictionary = h.fahrten[0]; print("   weit ", int(f.weit), "/", f.lang, " Wagen ", f.node != null, " Rest ", f.way.size(), " ", Vector3i(f.pos)); if f.node: g.player.versetzen(f.node.body.pos + Vector3(-5, 0, 6), 0); await shot("laster")
+	for i in 60: if h.fahrten.size(): await warte(2)
+	print("  geliefert ", h.gesamt, " Geld ", g.money, " Fahrer ", g.crew.da.fahrer.job)
+	h.liefern("villen", "fahrer"); h.fahrten[0].falle_bei = 60.0; await warte(9); var f2: Dictionary = h.fahrten[0]; print("  Überfall ", f2.halt, " ", f2.pos); await hin(f2.pos + Vector3(4, 0, 14)); await warte(1.5); print("   Gegner ", f2.leute.size()); await shot("hinterhalt"); for m: Variant in f2.leute: m.treffer(300, g.player.pos(), g.player)
+	await warte(1); print("   danach halt ", f2.halt, " Zeile ", h.zeile())
+	h.liefern("kiez", ""); await hin(Vector3(20, 25.02, 9)); await warte(1); var c: Vehicle = g.traffic.nodes.get("lieferwagen"); print("  Lieferwagen ", c != null); g.traffic.enter(c); await warte(.5); await shot("selbst"); var z: Vector3 = h.fahrten[-1].zielort; c.body.pos = z; g.player.body.pos = z; await laden(); await warte(1.5); print("  selbst: ", h.gesamt, " Geld ", g.money)
+	h.bestellen(); g.open_phone("handel"); await warte(.3); await shot("handy_handel"); g.close_phone(); for i in 60: if h.fahrten.any(func(q: Dictionary) -> bool: return q.rein): await warte(2)
+	print("  Bestellung: Käse ", h.kaese)

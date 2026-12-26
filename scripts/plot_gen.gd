@@ -42,6 +42,7 @@ func build(p: Plot) -> void:
 	if c == "~":
 		_meer()
 		if k == Vector2i(6, -1): _frachter()
+		if k == Vector2i(6, 1): _steg()
 	else:
 		_boden()
 		if c != "b": _strassen()
@@ -339,6 +340,12 @@ func _frachter() -> void:
 	fill(5, 27, 22, 14, 33, 28, "putz_weiss"); fill(6, 27, 23, 13, 32, 27, ""); fill(5, 31, 22, 14, 32, 22, "glas"); fill(9, 27, 22, 10, 29, 22, ""); fill(5, 34, 22, 14, 34, 28, "stahl"); fill(9, 34, 26, 10, 38, 27, "cont_gelb"); put(9, 33, 24, "lampe"); fill(6, 30, 25, 13, 30, 27, "holz"); put(12, 27, 26, "tresor"); put(7, 27, 26, "tresor")
 	for q: Array in [[6, 6, "cont_blau"], [11, 6, "cont_gruen"], [6, 14, "cont_gelb"], [11, 15, "cont_blau"]]: fill(q[0], 27, q[1], q[0] + 2, 29, q[1] + 5, q[2])
 	fill(9, 25, 12, 10, 26, 13, ""); fill(9, 19, 11, 9, 26, 11, "geruest"); for z in range(6, 26, 4): put(7, 19, z, "tresor" if z in [6, 22] else "ware"); put(12, 19, z, "ware"); put(9, 25, z, "lampe")
+
+func _steg() -> void:
+	# Krummer Steg: hier legen die Schmuggelboote an, direkt über dem Ende des alten Kanals
+	fill(0, G, 14, 6, G, 17, "dielen"); fill(5, G, 11, 8, G, 17, "dielen"); fill(8, G, 11, 13, G, 13, "dielen")
+	for q: Array in [[2, 14], [2, 17], [6, 17], [8, 17], [5, 11], [13, 11], [13, 13], [9, 13]]: fill(q[0], 14, q[1], q[0], G - 1, q[1], "stamm")
+	fill(1, G + 1, 17, 2, G + 1, 17, "ware"); put(1, G + 2, 17, "ware"); put(6, G + 1, 11, "kiste"); fill(13, G + 1, 11, 13, G + 3, 11, "mast"); put(13, G + 4, 11, "laterne"); fill(4, G - 2, 18, 4, G, 18, "geruest"); fill(10, G - 2, 14, 10, G, 14, "geruest")
 
 func _strand() -> void:
 	fill(0, G, 0, 31, G, 9, "asphalt")

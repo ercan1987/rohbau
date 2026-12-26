@@ -25,6 +25,8 @@ func obstacles() -> Array:
 func _ready() -> void:
 	# Feste Plätze: der heiße Wagen vom Anfang, Mannis Hof, Flugplatz, Wache
 	recs["heiss"] = {"kind": "sportwagen", "color": "d8332a", "pos": Vector3(20.5, Karte.Y, 6.9), "yaw": -PI / 2, "mine": true, "fest": true}
+	recs["boot"] = {"kind": "boot", "color": "f4b41a", "pos": Vector3(200.5, 22.7, 51.5), "yaw": -PI / 2, "fest": true}
+	recs["boot2"] = {"kind": "boot", "color": "ff4f9a", "pos": Vector3(-20, 22.7, 206), "yaw": PI / 2, "fest": true}
 	recs["heli"] = {"kind": "heli", "color": "f4b41a", "pos": Karte.FLUGPLATZ, "yaw": PI, "fest": true}
 	var q := Karte.finde("Q"); recs["wache"] = {"kind": "polizei", "color": "f4f4f0", "pos": Vector3(q.x * 32 + 14, Karte.Y, q.y * 32 + 12.5), "yaw": PI / 2, "fest": true}
 	recs["wache2"] = {"kind": "swat", "color": "2b3038", "pos": Vector3(q.x * 32 + 26, Karte.Y, q.y * 32 + 12.5), "yaw": PI / 2, "fest": true}
@@ -60,7 +62,7 @@ func _process(dt: float) -> void:
 			if c.cop and c.ai and game.police.stars == 0 and c.body.pos.distance_to(pp) > 50 and not c.fliegt(): c.queue_free()
 			elif c.cop and c.ai and c.body.pos.distance_to(pp) > 130: c.queue_free()
 			continue
-		if not c.race and (not c.has_meta("bote") or c.has_meta("frei")) and c.body.pos.distance_to(pp) > 96 or c.body.pos.y < 22: c.queue_free()
+		if not c.race and (not c.has_meta("bote") or c.has_meta("frei")) and c.body.pos.distance_to(pp) > 96 or c.body.pos.y < 22 and not c.schwimmt(): c.queue_free()
 		else: n += 1
 	if n < roundi((5 if game.sky.is_night else 10) * game.quality.folk) and pp.y < 70: _spawn(pp)
 
@@ -126,8 +128,8 @@ func enter(v: Vehicle) -> void:
 	if v._brand >= 0: return
 	if v.ai: hijack(v); return
 	if v.rec.get("mine", false): einsteigen(v); return
-	if game.player.inv.count(DB.id("dietrich")) > 0 and not v.fliegt(): game.lock.start(v)
-	elif v.fliegt(): knacken(v)
+	if game.player.inv.count(DB.id("dietrich")) > 0 and not v.fliegt() and not v.schwimmt(): game.lock.start(v)
+	elif v.fliegt() or v.schwimmt(): knacken(v)
 	else:
 		# Scheibe einschlagen geht immer, macht aber Lärm
 		Sfx.at("weg_glas", v.body.pos, 1); Bus.toast.emit("Scheibe eingeschlagen. Mit einem Dietrich geht es leise", "dietrich"); knacken(v, 24)
@@ -142,7 +144,10 @@ func kaufen(k: String, frei := false) -> void:
 	_no += 1; var id := "g%d_%d" % [_no, randi() % 100000]; recs[id] = {"kind": k, "color": Vehicle.LACK.pick_random(), "pos": Vector3.ZERO, "yaw": 0.0, "mine": true, "gekauft": true, "weg": true}; Sfx.play("kasse"); liefern(id); Bus.quest_event.emit("gekauft_auto", 1)
 func liefern(id: String) -> bool:
 	var r: Dictionary = recs[id]; var pp := game.player.pos(); var best := Vector3.INF; var by := 0.0
-	if r.kind == "heli":
+	if r.kind == "boot":
+		for q: Vector3 in [Vector3(202.5, 22.7, 43), Vector3(206.5, 22.7, 43), Vector3(206.5, 22.7, 51.5)]: if best == Vector3.INF and not cars().any(func(c: Vehicle) -> bool: return c.body.pos.distance_to(q) < 4): best = q
+		by = -PI / 2; if best != Vector3.INF: game.wegpunkt = best + Vector3(0, 3, 0)
+	elif r.kind == "heli":
 		for i in 30:
 			var q := pp + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9)); q.y = game.world.top_y(floori(q.x), floori(q.z)) + 1.05
 			if absf(q.y - pp.y) < 3 and q.distance_to(pp) > 4 and not game.world.box_hits(q, 2.5, 3): best = q; break
@@ -156,7 +161,8 @@ func liefern(id: String) -> bool:
 				if p.distance_to(pp) < best.distance_to(pp) and p.distance_to(pp) > 4 and not game.world.box_hits(p, .9, 1.4) and not cars().any(func(c: Vehicle) -> bool: return c.body.pos.distance_to(p) < 5): best = p; by = atan2(-Vehicle.DV[d].x, -Vehicle.DV[d].y)
 	if best == Vector3.INF: Bus.toast.emit("Hier ist kein Platz. Geh an eine Straße" if r.kind != "heli" else "Der Hubschrauber braucht eine freie Fläche", "schluessel"); return false
 	if is_instance_valid(nodes.get(id)) and nodes[id].rider == null: nodes[id].queue_free()
-	r.pos = best; r.yaw = by; r.erase("weg"); r.hp = Vehicle.KINDS[r.kind].hp; stelle(id); Bus.toast.emit("%s steht bereit" % Vehicle.KINDS[r.kind].marke, "schluessel"); Sfx.play("hupe", .5); return true
+	r.pos = best; r.yaw = by; r.erase("weg"); r.hp = Vehicle.KINDS[r.kind].hp; if r.kind != "boot": stelle(id)
+	Bus.toast.emit("%s steht bereit" % Vehicle.KINDS[r.kind].marke if r.kind != "boot" else "Dein Boot liegt am Krummen Steg im Osten", "schluessel"); Sfx.play("hupe", .5); return true
 
 func save() -> Dictionary:
 	var o := {}

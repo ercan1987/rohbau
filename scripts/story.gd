@@ -18,6 +18,8 @@ const L: Array[Dictionary] = [
 	{"ch": 1, "t": "Letzte Runde", "s": "Bau eine Bar (Handy, Bauen)", "e": "betrieb_tresen", "geld": 1500, "ruhm": 80, "sag": "Von Pommes allein wird keiner König. Eine Bar bringt dreimal so viel. Jobs im Handy helfen, wenn dir noch Geld fehlt."},
 	{"ch": 1, "t": "Kapitänin Krake", "s": "Stürm die Festung am Zahnradkai und schalt die Kapitänin aus", "e": "boss_hafen", "geld": 3000, "ruhm": 150, "gib": {"weste": 1, "munition": 120, "granate": 4, "verband": 2}, "sag": "Zeit für einen Besuch am Hafen. Nimm die Weste. Und denk dran: Du kannst auch durch die Wand kommen."},
 	{"ch": 1, "t": "Flagge zeigen", "s": "Hiss deine Fahne am Mast auf dem Dach der Halle", "e": "viertel_hafen", "geld": 1000, "ruhm": 100, "sag": "Sie ist weg! Jetzt rauf aufs Dach, am Gerüst hoch, und häng deine Fahne hin. Dann zahlt der ganze Hafen an dich."},
+	{"ch": 2, "t": "Stinkende Geschäfte", "s": "Bau unter deinem Versteck „Lager und Käseschmiede“ (Handy, Bauen)", "e": "plan_raum_tiefe", "ruhm": 80, "sag": "Der Zahnradkai gehört dir, und damit der Hafen. Weißt du, was hier nachts anlegt? Käse. Schwarzkäse. Total verboten, alle wollen ihn. Wir brauchen ein Lager und eine Käseschmiede."},
+	{"ch": 2, "t": "Erste Lieferung", "s": "Liefere Trüffelkäse in ein Viertel (Handy, Handel)", "e": "lieferung", "geld": 1500, "ruhm": 150, "sag": "Die ersten Kisten reifen schon. Schau im Handy unter Handel, wo der Preis hoch ist, und fahr selbst oder schick jemanden."},
 	{"ch": 2, "t": "Abflug", "s": "Spring mit Vollgas über eine Rampe (Bauplan oder gelbe Rampe an der Neonmeile)", "e": "sprung", "geld": 1500, "ruhm": 150, "sag": "Geld hast du, Macht auch ein bisschen. Jetzt Ruhm! Die Leute wollen Spektakel sehen. Mit Vollgas über eine Rampe, ich filme."},
 	{"ch": 2, "t": "Dein Zeichen", "s": "Sprüh dein Zeichen an drei Wände (Dose in die Hand, F)", "e": "tag", "n": 3, "geld": 800, "ruhm": 150, "gib": {"spraydose": 8}, "sag": "Über zehntausend Aufrufe! Jetzt soll jeder deinen Namen lesen. Drei Wände, am besten in verschiedenen Ecken."},
 	{"ch": 2, "t": "Lady Lametta", "s": "Räum den Club „Schnappatmung“ an der Neonmeile", "e": "boss_neon", "geld": 6000, "ruhm": 300, "gib": {"schrotflinte": 1, "schrot": 48, "weste": 1, "verband": 2}, "sag": "Lady Lametta lässt dich nicht rein? Dann eben ohne Gästeliste. Drinnen ist es eng, die Schrotflinte ist genau richtig."},
@@ -84,6 +86,8 @@ func _los() -> void:
 		"viertel_hafen", "viertel_neon", "viertel_villen", "viertel_bank": if game.reich.meins(_v(s.e)): fertig()
 		"raid_ok": game.versteck.ueberfall("hafen", 40)
 		"crew": if game.crew.da.size(): fertig()
+		"plan_raum_tiefe": if game.versteck.fertig.has("tiefe"): fertig()
+		"lieferung": game.schmuggel.trueffel += 12
 		"plan_raum_halle": if game.versteck.fertig.has("halle"): fertig()
 		"betrieb_tresen", "betrieb_dj", "betrieb": if game.reich.betriebe.values().any(func(b: Dictionary) -> bool: return s.e == "betrieb" or s.e == "betrieb_" + str(b.k)): fertig()
 		"plan_krone": if game.plan.tuerme.any(func(t: Dictionary) -> bool: return t.get("fertig", false)): fertig()

@@ -1,7 +1,7 @@
 class_name Phone
 extends Control
 ## Das Handy: Karte, Baupläne, Markt, Fuhrpark, Reich, Jobs, Basteln, Tasche.
-const TABS: Array[Array] = [["karte", "Karte"], ["bauen", "Bauen"], ["markt", "Markt"], ["autos", "Autos"], ["crew", "Crew"], ["coups", "Coups"], ["reich", "Reich"], ["tasche", "Tasche"]]
+const TABS: Array[Array] = [["karte", "Karte"], ["bauen", "Bauen"], ["markt", "Markt"], ["autos", "Autos"], ["crew", "Crew"], ["coups", "Coups"], ["handel", "Handel"], ["reich", "Reich"], ["tasche", "Tasche"]]
 const WAFFEN: Array[Array] = [["pistole", 0], ["schlaeger", 0], ["schrotflinte", 100], ["mp", 500], ["sturmgewehr", 1000], ["scharfschuetze", 2000], ["raketenwerfer", 5000]]
 const VORRAT: Array[String] = ["munition", "schrot", "rakete", "granate", "dynamit", "weste", "verband", "doener", "dietrich", "spraydose", "bohrhammer", "vorschlag"]
 const PREIS := {"dynamit": [220, 3], "vorschlag": [120, 1]}
@@ -71,6 +71,7 @@ func refresh() -> void:
 		"autos": _autos()
 		"reich": _reich()
 		"crew": _crew()
+		"handel": _handel()
 		"coups": _coups(); _titel("Kleine Jobs"); _jobs()
 		"werkbank": _basteln()
 	if game.touch.on: _let_scroll(screen)
@@ -193,6 +194,21 @@ func _crew() -> void:
 		elif cr.frei(k):
 			c = _card(); c.add_child(UI.label("%s, %s" % [e.name, e.rolle], 19, Color("ff8ac2"), UI.bold)); c.add_child(_para("%s. %s." % [e.kann, e.macke], 15, UI.PAPER)); _knopf(c, "Treffen: Wegpunkt setzen (anheuern %s)" % _d(e.preis), Color("2a3642"), func() -> void: game.wegpunkt = cr.ort(k) + Vector3(0, 2.4, 0); game.close_phone())
 		else: screen.add_child(_para("%s, %s: ab %s Followern" % [e.name, e.rolle, Hud.tsd(e.ruhm)], 15, Color("6f7f8d")))
+
+func _handel() -> void:
+	var h := game.schmuggel; var gr := Color("9fb0bf"); _titel("Käseschmuggel")
+	if not h.offen(): screen.add_child(_para("Schwarzkäse ist in Loothattan streng verboten und deshalb sehr beliebt. Du brauchst unter dem Versteck den Raum „Lager und Käseschmiede“. Dort reift billiger Schwarzkäse zu teurem Trüffelkäse, den du in die Viertel lieferst.", 16, gr)); return
+	var v := _card(); _balken(v, "Schwarzkäse: %d Kisten" % h.kaese, h.kaese / maxf(1, h.platz()), Color("8a5a2b")); _balken(v, "Trüffelkäse: %d Kisten" % h.trueffel, h.trueffel / maxf(1, h.platz()), Color("c9a227"))
+	v.add_child(_para("Platz für %d Kisten. %d Schmieden machen %d Kisten pro Minute. Deine Läden verkaufen %d pro Minute unter der Theke. Mehr Lager und Schmieden: Bauen, Blöcke, Versteck." % [h.platz(), game.versteck.teile.fabrik.size(), game.versteck.teile.fabrik.size() * 5, game.reich.betriebe.size()], 14, gr))
+	_titel("Einkauf"); var g := _paare()
+	_zeile(g, DB.id("kaese"), "12 Kisten bestellen", "Laster vom Hafen, kann überfallen werden", "720 $", game.money >= 720, func() -> void: h.bestellen(); refresh())
+	_zeile(g, DB.id("ware"), "15 Kisten von See holen", "Mit dem Boot zur Boje und zurück", "360 $", game.money >= 360 and h.fang.is_empty(), func() -> void: h.see_los(); game.close_phone(), "läuft" if h.fang.size() else "")
+	_zeile(g, DB.id("tunneltor"), "Tunnel: %s" % ("läuft" if h.tor.y > 0 and h.tunnel_an else "Pause" if h.tor.y > 0 else "keine Verbindung"), "6 Kisten pro Minute für 45 $ das Stück" if h.tor.y > 0 else "Zweites Tunneltor ans Wasser stellen", "", h.tor.y > 0, func() -> void: h.tunnel_an = not h.tunnel_an; refresh(), "umschalten" if h.tor.y > 0 else "fehlt")
+	_titel("Verkauf: %d Kisten je Fahrt" % Schmuggel.VAN); var fr := h.fahrer()
+	for k: String in Schmuggel.GRUND:
+		var c := _card(Color("2d3b26") if game.reich.meins(k) else Color("1d2732")); var f: float = h.kurs[k]; c.add_child(UI.label("%s: %d $ je Kiste  %s" % [Karte.VIERTEL[k], h.preis(k), "Gerade heiß begehrt" if f > 1.3 else "Übersättigt" if f < .75 else ""], 18, UI.YELLOW if f > 1.3 else UI.PAPER, UI.bold)); var r := HBoxContainer.new(); c.add_child(r)
+		_knopf(r, "Selbst fahren (+35 %)", UI.ORANGE, func() -> void: h.liefern(k, ""); game.close_phone(), h.trueffel == 0); _knopf(r, "%s schicken" % str(Crew.LEUTE[fr].name).get_slice(" ", 0) if fr != "" else "Niemand frei", Color("2a3642"), func() -> void: h.liefern(k, fr); refresh(), fr == "" or h.trueffel == 0)
+	for f: Dictionary in h.fahrten: if f.wer != "": screen.add_child(_para("Unterwegs: %s, %d Kisten%s" % [h.name_von(f), f.n, ", wird gerade überfallen!" if f.halt >= 0 else ""], 15, gr))
 
 func _coups() -> void:
 	var c := game.coups; _titel("Große Coups")

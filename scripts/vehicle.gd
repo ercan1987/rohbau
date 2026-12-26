@@ -13,6 +13,7 @@ const KINDS := {
 	"polizei": {"name": "Streifenwagen", "marke": "Streife", "max": 26.0, "acc": 15.0, "hp": 140, "preis": 0, "grip": 7.0},
 	"swat": {"name": "Panzerwagen", "marke": "Dickhaut", "max": 19.0, "acc": 9.0, "hp": 380, "preis": 26000, "grip": 7.5},
 	"bote": {"name": "Geldbote", "marke": "Geldbote", "max": 17.0, "acc": 9.0, "hp": 420, "preis": 0, "grip": 8.0},
+	"boot": {"name": "Schnellboot", "marke": "Gischt", "max": 27.0, "acc": 11.0, "hp": 130, "preis": 7500, "grip": 1.5},
 	"heli": {"name": "Hubschrauber", "marke": "Libelle", "max": 26.0, "acc": 12.0, "hp": 150, "preis": 42000, "grip": 2.0}}
 const LACK: Array[String] = ["d8332a", "1f6fd0", "f4b41a", "2f9e5b", "f4f4f0", "1d2026", "8d99a6", "ff6a2b", "7c4dd6", "17b6b0", "ff4f9a"]
 const NAMEN := {"d8332a": "rot", "1f6fd0": "blau", "f4b41a": "gelb", "2f9e5b": "grün", "f4f4f0": "weiß", "1d2026": "schwarz", "8d99a6": "silber", "ff6a2b": "orange", "7c4dd6": "lila", "17b6b0": "türkis", "ff4f9a": "pink"}
@@ -59,9 +60,10 @@ var _panik := 0.0
 
 func heading() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 func fahrt() -> Vector3: var v := body.vel as Vector3; v.y = 0; return v.normalized() if v.length() > .5 else heading()
-func title() -> String: return KINDS[kind].name if kind in ["polizei", "swat", "heli", "taxi", "bote"] else "%s in %s" % [KINDS[kind].marke, NAMEN.get(color, "bunt")]
+func title() -> String: return KINDS[kind].name if kind in ["polizei", "swat", "heli", "taxi", "bote", "boot"] else "%s in %s" % [KINDS[kind].marke, NAMEN.get(color, "bunt")]
 func sig() -> String: return color + "_" + kind
 func fliegt() -> bool: return kind == "heli"
+func schwimmt() -> bool: return kind == "boot"
 
 static func neu(g: Main, k: String, c: String, p: Vector3, y: float) -> Vehicle:
 	var v := Vehicle.new(); v.game = g; v.kind = k; v.color = c; v.body.pos = p; v.yaw = y; v.hp = KINDS[k].hp; return v
@@ -113,6 +115,8 @@ static func teile(k: String) -> Array:
 			for x: float in [-.92, .92]: p.append(_rad(x, -1.6, .46, .3, true)); p.append(_rad(x, 1.4, .46, .3, false))
 		"motorrad":
 			p = [["r", Vector3(0, .72, -.1), Vector3(.3, .3, .9), L, N, .7, .1], ["r", Vector3(0, .86, .42), Vector3(.28, .12, .7), D, N, false, .05], ["r", Vector3(0, .5, 0), Vector3(.34, .36, .5), "59626c", N, .7, .08], ["t", Vector3(0, .98, -.62), Vector3(.36, .36, .3), L, N, .7, [.6, .5, .1]], ["b", Vector3(0, 1.08, -.46), Vector3(.72, .05, .05), D], ["b", Vector3(0, .66, -.74), Vector3(.08, .7, .07), C, Vector3(-20, 0, 0), .7], ["r", Vector3(0, .88, -.8), Vector3(.2, .16, .08), "fff6d8", N, true, .04], ["r", Vector3(0, .88, .8), Vector3(.2, .08, .05), "ff2a22", N, true, .02], ["c", Vector3(.2, .42, .45), Vector3(.12, .7, .1), C, Vector3(90, 0, 0), .7]]; p.append(_rad(0, -.82, .36, .15, true)); p.append(_rad(0, .74, .36, .2, false))
+		"boot":
+			p = [["t", Vector3(0, .45, .5), Vector3(2.0, .9, 3.6), L, N, .7, [1.0, 1.0, 0.0]], ["t", Vector3(0, .52, -2.1), Vector3(1.9, .76, 1.9), L, Vector3(-9, 0, 0), .7, [.86, .5, .5]], ["b", Vector3(0, .93, .7), Vector3(1.6, .08, 2.9), "f4f4f0"], ["b", Vector3(0, .2, .3), Vector3(2.04, .14, 4.2), "f4f4f0"], ["t", Vector3(0, 1.24, -.55), Vector3(1.6, .5, .5), G, Vector3(-24, 0, 0), .85, [.9, .6, .2]], ["r", Vector3(-.42, 1.14, .55), Vector3(.56, .5, .56), "f7f5ee", N, false, .1], ["r", Vector3(.42, 1.14, .55), Vector3(.56, .5, .56), "f7f5ee", N, false, .1], ["r", Vector3(0, 1.0, 1.75), Vector3(1.5, .34, .5), "f7f5ee", N, false, .1], ["r", Vector3(0, .8, 2.5), Vector3(.6, 1.0, .5), D, N, .7, .1], ["b", Vector3(0, .1, 2.6), Vector3(.14, .9, .2), D], ["e", Vector3(-.5, .96, -2.4), Vector3(.18, .14, .18), "ff2a22", N, true], ["e", Vector3(.5, .96, -2.4), Vector3(.18, .14, .18), "39e07a", N, true]]
 		"heli":
 			p = [["e", Vector3(0, 1.25, -.3), Vector3(1.8, 1.6, 3.0), L, N, .7], ["e", Vector3(0, 1.36, -.86), Vector3(1.56, 1.24, 2.0), G, N, .85], ["t", Vector3(0, 1.5, 2.5), Vector3(.5, .5, 3.2), L, N, .7, [.7, 1.0, 0.0]], ["t", Vector3(0, 2.0, 4.0), Vector3(.1, 1.1, .7), L, N, .7, [1.0, .5, .25]], ["b", Vector3(0, 1.6, 3.8), Vector3(1.3, .06, .4), L, N, .7], ["r", Vector3(0, 2.1, .1), Vector3(.6, .34, 1.1), D, N, false, .1], ["c", Vector3(0, 2.4, 0), Vector3(.1, .4, .14), C]]
 			for x: float in [-.8, .8]: p.append_array([["c", Vector3(x, .1, -.1), Vector3(.08, 3.0, .08), D, Vector3(90, 0, 0)], ["b", Vector3(x * .9, .4, -.8), Vector3(.06, .7, .06), D, Vector3(0, 0, -12 * signf(x))], ["b", Vector3(x * .9, .4, .7), Vector3(.06, .7, .06), D, Vector3(0, 0, -12 * signf(x))]])
@@ -133,7 +137,7 @@ func _process(dt: float) -> void:
 func _tick(dt: float) -> void:
 	var p: Vector3 = body.pos
 	_horn -= dt; _hum -= dt; _hit -= dt; _panik -= dt
-	if not game.world.is_loaded(floori(p.x), floori(p.z)): return
+	if not game.world.is_loaded(floori(p.x), floori(p.z)) and not (schwimmt() and draussen(p)): return
 	if _brand >= 0:
 		_brand -= dt
 		if _brand < 0: _peng(); return
@@ -143,10 +147,12 @@ func _tick(dt: float) -> void:
 	if ai:
 		if hold: speed = 0
 		elif fliegt(): _heli_ai(dt); return
+		elif schwimmt(): _boot_ai(dt)
 		elif cop and game.police.stars > 0: _chase(dt)
 		else: _drive_ai(dt)
 	elif not rider:
 		if fliegt(): body.vel = (body.vel as Vector3) * exp(-2 * dt) + Vector3(0, -7 * dt, 0); game.world.move_body(body, 1.0, 1.8, dt, false); _roll += speed * dt; speed = move_toward(speed, 0, dt * 5); return
+		if schwimmt(): speed = move_toward(speed, 0, dt * 5); _wellen(dt); return
 		speed = move_toward(speed, 0, dt * 7)
 		if (body.vel as Vector3).length() > .08 or not body.on_floor or absf(speed) > .05: _step(dt)
 	if absf(speed) > 1 and _hum < 0 and not fliegt(): _hum = .42; Sfx.at("motor", p, .5 if rider else .2, .55 + absf(speed) * .035)
@@ -236,6 +242,7 @@ func _peng() -> void:
 # ---------- Spieler fährt ----------
 func drive(i: Vector2, brake: bool, dt: float) -> void:
 	if fliegt(): _fliegen(i, dt); return
+	if schwimmt(): _ruder(i, brake, dt); return
 	var k: Dictionary = KINDS[kind]; var mx := float(k.max) * (1.12 if _boost > 0 else 1.0) * (1.08 if game.crew.hat("fahrer") else 1.0); _boost -= dt
 	if _brand >= 0: mx *= .4
 	var want := -i.y * mx; if want < 0: want *= .4
@@ -256,6 +263,36 @@ func drive(i: Vector2, brake: bool, dt: float) -> void:
 	_step(dt, .28 if brake and sp > 7 else 1.0)
 var _hum2 := 0.0
 var _boost := 0.0
+
+## Boot: gleitet auf dem Wasser, driftet weit, setzt an Land auf
+func _ruder(i: Vector2, brake: bool, dt: float) -> void:
+	var k: Dictionary = KINDS.boot; var mx: float = k.max * (1.12 if _boost > 0 else 1.0); _boost -= dt; var want := -i.y * mx; if want < 0: want *= .35
+	var ahead := body.pos + heading() * signf(speed) * 14 as Vector3
+	if not game.world.is_loaded(floori(ahead.x), floori(ahead.z)) and not draussen(ahead) or maxf(absf(ahead.x), absf(ahead.z)) > 400: want = 0; speed = move_toward(speed, 0, dt * 30)
+	speed = move_toward(speed, 0.0 if brake else want, dt * (13.0 if brake else float(k.acc) if absf(want) > absf(speed) else 6.0)); _steer = lerpf(_steer, i.x, 1 - exp(-6 * dt)); var turn := _steer * clampf(speed / 6.0, -1, 1) * 1.55 * dt; yaw -= turn; if rider: rider.yaw -= turn
+	_wellen(dt)
+## Offene See jenseits der gebauten Welt: überall Wasser
+static func draussen(p: Vector3) -> bool: return maxf(absf(p.x), absf(p.z)) > 223.0
+func _wellen(dt: float) -> void:
+	var w := game.world; var p: Vector3 = body.pos; var v: Vector3 = body.vel; var h := heading(); var s := h.cross(Vector3.UP); var nass := w.gb(floori(p.x), floori(p.y + .1), floori(p.z)) == 50 or w.gb(floori(p.x), floori(p.y - .4), floori(p.z)) == 50 or draussen(p)
+	var quer := Vector3(v.x, 0, v.z).dot(s) * exp(-(1.5 if nass else 9.0) * dt); if not nass: speed = move_toward(speed, 0, dt * 26)
+	v = h * speed + s * quer + Vector3(0, ((22.62 + sin(Time.get_ticks_msec() * .0017 + p.x * .4) * .07 - p.y) * 5.0) if nass else maxf(v.y - 24 * dt, -20), 0); var vor := absf(speed)
+	var nase := p + h * signf(speed) * 1.9 + Vector3(0, .3, 0)
+	if vor > .5 and w.box_hits(nase, .7, .8): body.hit_wall = true; v = Vector3(-h.x * signf(speed) * 2, v.y, -h.z * signf(speed) * 2)
+	else: body.hit_wall = false
+	var wand: bool = body.hit_wall; body.vel = v; w.move_body(body, .95, 1.2, dt, false)
+	if wand or body.hit_wall:
+		if vor > 6 and _hit < 0: _hit = .6; Sfx.at("crash", p, clampf(vor / 16, .3, 1)); schaden((vor - 5) * 1.4, null); if rider: rider._shake = .5
+		speed *= -.2
+	_drift = absf(quer)
+	if vor > 5 and nass and _hum2 < 0: _hum2 = .07; game.fx.rauch(p - h * 2.4 + Vector3(randf_range(-.6, .6), .35, 0), .55 + vor * .02, Color(.95, .98, 1, .65))
+	_hum2 -= dt
+func _boot_ai(dt: float) -> void:
+	var p: Vector3 = body.pos; var pl := game.player; var to := pl.pos() - p; to.y = 0; var d := to.length()
+	if d > 130 or pl.hp <= 0: queue_free(); return
+	yaw = rotate_toward(yaw, atan2(-to.x, -to.z), dt * 1.5); speed = move_toward(speed, 23.0 if d > 14 else 11.0, dt * 9); if game.world.gb(floori(p.x + heading().x * 7), 22, floori(p.z + heading().z * 7)) != 50 and not draussen(p + heading() * 7): speed = minf(speed, 5); yaw += dt * 2
+	_wellen(dt); _schuss -= dt
+	if d < 34 and _schuss < 0: _schuss = .14 if randf() < .8 else 2.2; var m := p + Vector3(0, 1.5, 0) + to.normalized() * 1.8; game.kampf.schuss(m, (pl.pos() + Vector3(0, .9, 0) - m).normalized(), DB.items[DB.id("mp")].gun, self, .07, .4)
 
 func _fliegen(i: Vector2, dt: float) -> void:
 	var hoch := (1.0 if Input.is_action_pressed("jump") else 0.0) - (1.0 if Input.is_action_pressed("crouch") else 0.0)
@@ -380,7 +417,8 @@ func _drive_ai(dt: float) -> void:
 
 func _view(dt: float) -> void:
 	_smooth *= exp(-9 * dt)
-	if not fliegt():
+	if schwimmt(): _lean = lerpf(_lean, _steer * absf(speed) * .012, 1 - exp(-4 * dt)); _nick = lerpf(_nick, clampf(absf(speed) * .009, 0, .2), 1 - exp(-3 * dt))
+	elif not fliegt():
 		_lean = lerpf(_lean, _steer * absf(speed) * (.0045 if kind != "motorrad" else -.022), 1 - exp(-6 * dt)); _nick = lerpf(_nick, clampf((body.vel as Vector3).y * .035, -.4, .4) if not body.on_floor else 0.0, 1 - exp(-7 * dt)); _roll -= speed * dt / .36
 	position = body.pos - Vector3(0, _smooth, 0); rotation = Vector3(_nick, yaw, _lean)
 	mat.set_shader_parameter("rad", _roll); mat.set_shader_parameter("lenk", -_steer * .42)
