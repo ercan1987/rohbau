@@ -12,6 +12,7 @@ const KINDS := {
 	"taxi": {"name": "Taxi", "marke": "Gelbe Zitrone", "max": 21.0, "acc": 11.0, "hp": 120, "preis": 1200, "grip": 6.5},
 	"polizei": {"name": "Streifenwagen", "marke": "Streife", "max": 26.0, "acc": 15.0, "hp": 140, "preis": 0, "grip": 7.0},
 	"swat": {"name": "Panzerwagen", "marke": "Dickhaut", "max": 19.0, "acc": 9.0, "hp": 380, "preis": 26000, "grip": 7.5},
+	"bote": {"name": "Geldbote", "marke": "Geldbote", "max": 17.0, "acc": 9.0, "hp": 420, "preis": 0, "grip": 8.0},
 	"heli": {"name": "Hubschrauber", "marke": "Libelle", "max": 26.0, "acc": 12.0, "hp": 150, "preis": 42000, "grip": 2.0}}
 const LACK: Array[String] = ["d8332a", "1f6fd0", "f4b41a", "2f9e5b", "f4f4f0", "1d2026", "8d99a6", "ff6a2b", "7c4dd6", "17b6b0", "ff4f9a"]
 const NAMEN := {"d8332a": "rot", "1f6fd0": "blau", "f4b41a": "gelb", "2f9e5b": "grün", "f4f4f0": "weiß", "1d2026": "schwarz", "8d99a6": "silber", "ff6a2b": "orange", "7c4dd6": "lila", "17b6b0": "türkis", "ff4f9a": "pink"}
@@ -58,7 +59,7 @@ var _panik := 0.0
 
 func heading() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 func fahrt() -> Vector3: var v := body.vel as Vector3; v.y = 0; return v.normalized() if v.length() > .5 else heading()
-func title() -> String: return KINDS[kind].name if kind in ["polizei", "swat", "heli", "taxi"] else "%s in %s" % [KINDS[kind].marke, NAMEN.get(color, "bunt")]
+func title() -> String: return KINDS[kind].name if kind in ["polizei", "swat", "heli", "taxi", "bote"] else "%s in %s" % [KINDS[kind].marke, NAMEN.get(color, "bunt")]
 func sig() -> String: return color + "_" + kind
 func fliegt() -> bool: return kind == "heli"
 
@@ -68,7 +69,7 @@ func _ready() -> void:
 	netz = Toon.node(teile(kind), mat, self); _lackieren()
 	if kind == "motorrad": _setz_fahrer()
 	_view(0)
-func _lackieren() -> void: mat.set_shader_parameter("lack", Color({"polizei": "f4f4f0", "swat": "2b3038", "taxi": "f4b41a"}.get(kind, color)))
+func _lackieren() -> void: mat.set_shader_parameter("lack", Color({"polizei": "f4f4f0", "swat": "2b3038", "bote": "3d7a4a", "taxi": "f4b41a"}.get(kind, color)))
 func repaint(c: String) -> void:
 	color = c; _lackieren()
 	if rec.size(): rec["color"] = c
@@ -107,7 +108,7 @@ static func teile(k: String) -> Array:
 		"transporter":
 			p = [["r", Vector3(0, 1.2, .3), Vector3(1.9, 1.5, 4.0), L, N, .7, .14], ["t", Vector3(0, .98, -1.9), Vector3(1.86, .8, .8), L, N, .7, [.96, .5, .18]], ["t", Vector3(0, 1.52, -1.66), Vector3(1.8, .6, .6), G, N, .85, [.92, .34, .14]], ["b", Vector3(-.955, 1.5, -1.05), Vector3(.02, .46, .8), G, N, .85], ["b", Vector3(.955, 1.5, -1.05), Vector3(.02, .46, .8), G, N, .85], ["r", Vector3(0, .46, 0), Vector3(1.84, .22, 4.7), D, N, false, .06], ["b", Vector3(-.956, 1.05, .8), Vector3(.02, .5, 1.8), "f4f4f0"], ["b", Vector3(.956, 1.05, .8), Vector3(.02, .5, 1.8), "f4f4f0"], ["b", Vector3(0, 1.3, 2.3), Vector3(.04, 1.2, .03), D]]; licht.call(-2.3, .8, 2.3, .76, .26)
 			for x: float in [-.84, .84]: p.append(_rad(x, -1.5, .36, .24, true)); p.append(_rad(x, 1.4, .36, .24, false))
-		"swat":
+		"swat", "bote":
 			p = [["r", Vector3(0, 1.3, .3), Vector3(2.1, 1.5, 4.4), L, N, .7, .1], ["t", Vector3(0, 1.0, -2.2), Vector3(2.0, .9, 1.0), L, N, .7, [.94, .5, .2]], ["b", Vector3(0, 1.66, -1.93), Vector3(1.7, .36, .04), G, N, .85], ["b", Vector3(-1.06, 1.6, -1.1), Vector3(.02, .3, .8), G, N, .85], ["b", Vector3(1.06, 1.6, -1.1), Vector3(.02, .3, .8), G, N, .85], ["r", Vector3(0, .52, 0), Vector3(2.0, .26, 5.2), D, N, false, .06], ["b", Vector3(-1.06, 1.1, .8), Vector3(.02, .26, 2.2), "f4f4f0"], ["b", Vector3(1.06, 1.1, .8), Vector3(.02, .26, 2.2), "f4f4f0"], ["r", Vector3(0, .62, -2.76), Vector3(1.9, .34, .2), C, N, .7, .05], ["r", Vector3(-.4, 2.12, -.9), Vector3(.42, .12, .22), "2f7dff", N, true, .03], ["r", Vector3(.4, 2.12, -.9), Vector3(.42, .12, .22), "ff2a3c", N, true, .03]]; licht.call(-2.72, .96, 2.52, .8, .26)
 			for x: float in [-.92, .92]: p.append(_rad(x, -1.6, .46, .3, true)); p.append(_rad(x, 1.4, .46, .3, false))
 		"motorrad":
@@ -221,6 +222,7 @@ func _anstossen(_dt: float) -> void:
 func schaden(n: float, who: Node) -> void:
 	if _brand >= 0 or is_queued_for_deletion(): return
 	hp -= n; if who: _taeter = who
+	if has_meta("bote") and game.coups.saecke == 0: hp = maxf(hp, KINDS[kind].hp * .45)
 	if ai and not cop: _panik = 8
 	if who is Player and cop and game.police.stars == 0: game.police.crime("Angriff auf Beamte", 2)
 	if hp <= 0: hp = 0; _brand = 2.4 if rider else 1.1; Sfx.at("zisch", body.pos, .9); if rider: Bus.toast.emit("Die Karre brennt! Raus da!", "granate")
@@ -234,7 +236,7 @@ func _peng() -> void:
 # ---------- Spieler fährt ----------
 func drive(i: Vector2, brake: bool, dt: float) -> void:
 	if fliegt(): _fliegen(i, dt); return
-	var k: Dictionary = KINDS[kind]; var mx := float(k.max) * (1.12 if _boost > 0 else 1.0); _boost -= dt
+	var k: Dictionary = KINDS[kind]; var mx := float(k.max) * (1.12 if _boost > 0 else 1.0) * (1.08 if game.crew.hat("fahrer") else 1.0); _boost -= dt
 	if _brand >= 0: mx *= .4
 	var want := -i.y * mx; if want < 0: want *= .4
 	var ahead := body.pos + heading() * signf(speed) * 14 as Vector3

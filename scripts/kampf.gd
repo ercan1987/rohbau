@@ -18,7 +18,7 @@ func _ready() -> void:
 func strahl(from: Vector3, dir: Vector3, reach: float, who: Node) -> Dictionary:
 	var h := game.world.ray(from, dir, reach); var o := {"t": reach}
 	if h.size(): o = {"t": h.t, "zelle": h.pos, "id": h.id, "normal": h.normal}
-	var fr: bool = who is Player or (who is Person and who.job == "freund")
+	var fr: bool = who is Player or who is Versteck or (who is Person and who.job == "freund")
 	for m: Person in game.people.all():
 		if m == who or m.tot >= 0 or (fr and m.job == "freund") or (who is Person and not fr and m.job == who.job): continue
 		if (m.body.pos - from).dot(dir) < -.5: continue
@@ -43,7 +43,7 @@ func schuss(from: Vector3, dir: Vector3, g: Dictionary, who: Node, streu: float,
 			elif h.has("id"): _wand(h, end, who, g.dmg)
 		Sfx.at({12.0: "schuss_mp", 11.0: "schuss_schrot", 20.0: "schuss_gewehr", 95.0: "schuss_gross"}.get(float(g.dmg), "schuss_pistole"), mu, .85 if who is Player else .6, 1.0)
 	game.fx.muendung(mu, who is Player)
-	if who is Player: laerm(mu, 34)
+	if who is Player: laerm(mu, 34); game.coups.krach()
 
 ## Schüsse erschrecken Leute und rufen die Polizei auf den Plan
 func laerm(p: Vector3, r: float) -> void:
@@ -63,7 +63,10 @@ func _wand(h: Dictionary, at: Vector3, who: Node, dmg: float) -> void:
 	var id: int = h.id; var z: Vector3i = h.zelle; var b: Dictionary = DB.blocks[id]
 	game.fx.chips(at, id, 4); Sfx.at("hieb_" + str(b.snd), at, .35)
 	if b.key == "dynamit": zuender.append([z, .05, who]); return
-	if DB.weak[id] == 1 and (id == 41 or dmg >= 12): game.world.set_block(z, 0, false); game.fx.chips(Vector3(z) + Vector3.ONE * .5, id, 12); Sfx.at("weg_glas" if id == 41 else "weg_metall", at, .8)
+	if DB.weak[id] == 1 and (id == 41 or dmg >= 12):
+		game.world.set_block(z, 0, false); game.fx.chips(Vector3(z) + Vector3.ONE * .5, id, 12)
+		if id == 107: game.fx.drop(Vector3(z) + Vector3.ONE * .5, DB.id("schmuck"), 1)
+		Sfx.at("weg_glas" if id == 41 else "weg_metall", at, .8)
 
 func werfen(k: String, p: Vector3, v: Vector3, who: Node) -> void:
 	var n := MeshInstance3D.new(); n.mesh = Toon.mesh([["c", Vector3.ZERO, Vector3(.1, .5, .1), "5d6b3a", Vector3(90, 0, 0)], ["e", Vector3(0, 0, -.28), Vector3(.11, .11, .22), "e8552d"], ["e", Vector3(0, 0, .34), Vector3(.16, .16, .5), "ffc533", Vector3.ZERO, true]] if k == "rakete" else Toon.tool_parts("granate")); n.material_override = Toon.mat(); add_child(n); n.position = p
@@ -109,6 +112,8 @@ func _process(dt: float) -> void:
 
 ## r = Radius in Blöcken. Härte über 9 hält stand, Panzerbeton immer
 func explosion(c: Vector3, r: float, dmg: float, who: Node, bloecke := true) -> void:
+	if who is Player and game.crew.hat("bumm"): r *= 1.33
+	if who is Player: game.coups.krach()
 	var w := game.world; var z := Vector3i(c.floor()); var n := ceili(r); var teile: Array = []; var beute := 0
 	if bloecke:
 		for x in range(-n, n + 1): for y in range(-n, n + 1): for q in range(-n, n + 1):
@@ -122,7 +127,10 @@ func explosion(c: Vector3, r: float, dmg: float, who: Node, bloecke := true) -> 
 			match k:
 				"dynamit": zuender.append([v, randf_range(.1, .25), who]); continue
 				"automat": beute += randi_range(260, 480); Bus.quest_event.emit("automat", 1); game.fx.drop(Vector3(v) + Vector3.ONE * .5, DB.id("elektronik"), 1)
-				"tresor": beute += randi_range(900, 1600); Bus.quest_event.emit("tresor", 1); if randf() < .6: game.fx.drop(Vector3(v) + Vector3.ONE * .5, DB.id("schmuck"), 1)
+				"tresor":
+					if game.coups.tresor(v): w.set_block(v, 0, false); continue
+					beute += randi_range(900, 1600); Bus.quest_event.emit("tresor", 1); if randf() < .6: game.fx.drop(Vector3(v) + Vector3.ONE * .5, DB.id("schmuck"), 1)
+				"vitrine": game.fx.drop(Vector3(v) + Vector3.ONE * .5, DB.id("schmuck"), 1)
 				"gold": game.fx.drop(Vector3(v) + Vector3.ONE * .5, id, 1)
 			if teile.size() < 34 and (randf() < .5 or d > r * .6): teile.append([v, id])
 			w.set_block(v, 0, false)

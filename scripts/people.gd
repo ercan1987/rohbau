@@ -126,8 +126,14 @@ func naechster_feind(p: Person, r: float) -> Person:
 		if m.feindlich() and m.body.pos.distance_to(p.body.pos) < r: r = m.body.pos.distance_to(p.body.pos); b = m
 	return b
 
+func naechster_freund(p: Person, r: float) -> Person:
+	var b: Person = null
+	for m: Person in all(): if m.job == "freund" and m.tot < 0 and m.body.pos.distance_to(p.body.pos) < r and absf(m.body.pos.y - p.body.pos.y) < 3: r = m.body.pos.distance_to(p.body.pos); b = m
+	return b
+
 func spruch(p: Person) -> String:
 	var r: float = game.reich.follower
+	if p.has_meta("crew"): return Crew.LEUTE[p.get_meta("crew")].name + "?" if not game.crew.da.has(p.get_meta("crew")) else ["Boss.", "Alles klar hier unten.", "Was steht an?"].pick_random()
 	if p.job == "laden": return ["Hereinspaziert!", "Nur gucken kostet auch.", "Bar oder mit Karte?"].pick_random()
 	if game.reich.meins(Karte.viertel_bei(p.body.pos)) and randf() < .5: return ["Boss.", "Alles ruhig im Viertel, Boss.", "Schön, dass hier wieder jemand aufräumt."].pick_random()
 	if r > 5000 and randf() < .6: return ["Oh mein Gott, du bist es!", "Ein Foto, bitte!", "Ich folge dir seit dem ersten Tag!"].pick_random()
@@ -135,6 +141,7 @@ func spruch(p: Person) -> String:
 
 func talk(p: Person) -> void:
 	Sfx.play("hallo", .6, randf_range(.8, 1.3))
+	if p.has_meta("crew"): game.crew.reden(p); return
 	if p == vega or p == manni: game.story.reden(p); return
 	if p.calling > 0:
 		if game.money < 50: Bus.say.emit(p.who, "Ohne 50 $ leg ich nicht auf!", p.look); return

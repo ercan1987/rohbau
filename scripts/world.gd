@@ -123,7 +123,7 @@ func top_y(x: int, z: int) -> int:
 	return p.ht[(x & 31) * 32 + (z & 31)] if p else 40
 
 func ort(pos: Vector3) -> String:
-	if pos.y < 21: return "Unter der Stadt"
+	if pos.y < 21: return "Dein Versteck" if placed.has(Vector3i(20, 15, 16)) and pos.x > 12 and pos.x < 31 and pos.z > 12 and pos.z < 30 else "Unter der Stadt"
 	return Karte.VIERTEL.get(Karte.viertel_bei(pos), "Auf See")
 
 # ---------- Nachladen ----------
@@ -314,6 +314,16 @@ func set_block(v: Vector3i, id: int, by_player := true, now := false) -> void:
 		Lighting.changed(self, v, old, id)
 		if now: remesh_now(Vector3i(v.x >> 4, v.y / 32, v.z >> 4))
 	Bus.block_changed.emit(v, old, id)
+
+## Grundstück auf den Urzustand zurücksetzen, außer du hast dort etwas Eigenes gebaut
+func frisch(k: Vector2i) -> void:
+	if not edits.has(k): return
+	for v: Vector3i in placed.keys(): if Vector2i(v.x >> 5, v.z >> 5) == k and v.y > 0: placed.erase(v)
+	edits.erase(k); _um.erase(k); var i := Karte.nr(k)
+	if fern_neu.has(i): fern_neu[i].queue_free(); fern_neu.erase(i)
+	if not plots.has(k): return
+	plots.erase(k); load_plot(k)
+	for x in range(-1, 3): for z in range(-1, 3): for y in 3: var q := Vector3i(k.x * 2 + x, y, k.y * 2 + z); if sections.has(q): dirty[q] = true
 
 func mark(x: int, y: int, z: int) -> void:
 	var cx := x >> 4; var cz := z >> 4; var sy := y / 32

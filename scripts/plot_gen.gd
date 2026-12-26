@@ -39,7 +39,9 @@ func frei(x: int, y: int, z: int) -> bool: return at(x, y, z) == 0
 
 func build(p: Plot) -> void:
 	k = p.key; c = Karte.ch(k); rng.seed = hash(Vector3i(k.x, k.y, seed_value)); b = PackedByteArray(); b.resize(S * S * H); ht = PackedByteArray(); ht.resize(S * S); ht.fill(G); low = G; lamps = PackedInt32Array()
-	if c == "~": _meer()
+	if c == "~":
+		_meer()
+		if k == Vector2i(6, -1): _frachter()
 	else:
 		_boden()
 		if c != "b": _strassen()
@@ -61,7 +63,8 @@ func build(p: Plot) -> void:
 			"h": _hafen_hq()
 			"N": _neon()
 			"n": _neon_hq()
-			"C": _casino()
+			"C": _casino(); _casino_keller()
+			"J": _juwelier()
 			"X": _heim()
 			"x": _nachbar()
 			"M": _werkstatt()
@@ -311,6 +314,32 @@ func _casino() -> void:
 	for x: int in [16, 25]: fill(x, G + 1, 10, x, G + 7, 11, "marmor")
 	walls(11, G + 10, 12, 30, G + 10, 28, "marmor"); palme(12, 10, 7); palme(29, 10, 7); fill(12, G, 30, 29, G, 31, "gras")
 
+func _casino_keller() -> void:
+	# Unter dem Casino: Vorraum mit Aufzug, dahinter der Tresor
+	fill(12, 16, 14, 29, 22, 25, "beton_dunkel"); fill(23, 17, 15, 28, 21, 24, ""); fill(13, 17, 15, 21, 21, 24, ""); fill(13, 16, 15, 28, 16, 24, "marmor_schwarz"); fill(22, 17, 15, 22, 21, 24, "bunker"); fill(22, 17, 19, 22, 18, 20, "stahltuer")
+	for z in [16, 18, 21, 23]: put(14, 17, z, "tresor"); put(14, 18, z, "gold")
+	for q: Array in [[17, 19], [26, 19]]: put(q[0], 22, q[1], "lampe")
+	aufzug(28, 24, 17, G + 1); fill(28, 19, 24, 28, 21, 24, "beton_dunkel"); put(24, 21, 15, "kamera"); put(16, 21, 24, "kamera")
+
+func _juwelier() -> void:
+	# Juwelier „Blendwerk“: vorn Marmor und Vitrinen, Glasdach, hinten der Tresorraum
+	fill(12, G, 13, 29, G, 28, "marmor_schwarz"); walls(12, G + 1, 13, 29, G + 5, 28, "putz_weiss"); fill(13, G + 1, 13, 28, G + 3, 13, "glas"); fill(19, G + 1, 13, 21, G + 3, 13, ""); fill(12, G + 6, 13, 29, G + 6, 28, "marmor"); fill(16, G + 6, 16, 25, G + 6, 20, "glas"); walls(12, G + 5, 13, 29, G + 5, 28, "neon_cyan"); walls(12, G + 7, 13, 29, G + 7, 28, "marmor_schwarz")
+	fill(12, G + 1, 22, 29, G + 5, 22, "putz_weiss"); fill(26, G + 1, 22, 26, G + 2, 22, "stahltuer")
+	for q: Array in [[14, 15], [14, 18], [17, 17], [23, 17], [27, 15], [27, 18]]: put(q[0], G + 1, q[1], "vitrine")
+	fill(17, G + 1, 20, 23, G + 1, 20, "tresen"); put(20, G + 1, 20, "kasse"); put(13, G + 4, 14, "kamera"); put(28, G + 4, 21, "kamera"); put(13, G + 4, 27, "kamera")
+	for q: Array in [[14, 26], [16, 26], [18, 26]]: put(q[0], G + 1, q[1], "tresor")
+	put(20, G + 6, 14, "lampe"); put(15, G + 6, 25, "lampe"); put(24, G + 6, 25, "lampe"); fill(21, G + 1, 27, 24, G + 2, 27, "holz"); fill(12, G + 1, 29, 12, G + 7, 29, "geruest"); fill(14, G + 8, 13, 27, G + 8, 13, "neon_gelb"); fill(12, G, 29, 29, G, 31, "gehweg")
+
+func _frachter() -> void:
+	# Frachter „Fette Berta“ am Kai
+	for z in range(1, 31):
+		var e := 0 if z > 5 and z < 28 else 6 - z if z <= 5 else z - 27; var a := 4 + e / 2; var b2 := 15 - e / 2
+		fill(a, 17, z, b2, 25, z, "cont_rot" if z % 9 else "stahl"); fill(a + 1, 19, z, b2 - 1, 24, z, "" if z > 3 and z < 29 else "stahl"); fill(a, 26, z, b2, 26, z, "dielen"); put(a, 27, z, "stahl"); put(b2, 27, z, "stahl")
+	fill(5, 18, 4, 14, 18, 28, "stahl"); fill(0, G, 14, 3, G, 15, "dielen"); put(3, G + 1, 14, "geruest"); put(3, G + 2, 14, "geruest"); put(3, G + 1, 15, "geruest"); put(3, G + 2, 15, "geruest"); put(4, 27, 14, ""); put(4, 27, 15, "")
+	fill(5, 27, 22, 14, 33, 28, "putz_weiss"); fill(6, 27, 23, 13, 32, 27, ""); fill(5, 31, 22, 14, 32, 22, "glas"); fill(9, 27, 22, 10, 29, 22, ""); fill(5, 34, 22, 14, 34, 28, "stahl"); fill(9, 34, 26, 10, 38, 27, "cont_gelb"); put(9, 33, 24, "lampe"); fill(6, 30, 25, 13, 30, 27, "holz"); put(12, 27, 26, "tresor"); put(7, 27, 26, "tresor")
+	for q: Array in [[6, 6, "cont_blau"], [11, 6, "cont_gruen"], [6, 14, "cont_gelb"], [11, 15, "cont_blau"]]: fill(q[0], 27, q[1], q[0] + 2, 29, q[1] + 5, q[2])
+	fill(9, 25, 12, 10, 26, 13, ""); fill(9, 19, 11, 9, 26, 11, "geruest"); for z in range(6, 26, 4): put(7, 19, z, "tresor" if z in [6, 22] else "ware"); put(12, 19, z, "ware"); put(9, 25, z, "lampe")
+
 func _strand() -> void:
 	fill(0, G, 0, 31, G, 9, "asphalt")
 	for i in 32: put(i, G, 0, "gehweg"); put(i, G, 9, "gehweg"); put(i, G, 4, "linie_xa"); put(i, G, 5, "linie_xb")
@@ -379,6 +408,8 @@ func _bank() -> void:
 	var v := Vector3i(13, 11, 11); fill(v.x, v.y, v.z, v.x + 9, v.y + 5, v.z + 8, "bunker"); fill(v.x + 1, v.y + 1, v.z + 1, v.x + 8, v.y + 4, v.z + 7, ""); fill(v.x + 1, v.y, v.z + 1, v.x + 8, v.y, v.z + 7, "marmor_schwarz")
 	for i in range(1, 9, 2): put(v.x + i, v.y + 1, v.z + 1, "gold"); put(v.x + i, v.y + 1, v.z + 7, "tresor"); put(v.x + i, v.y + 2, v.z + 7, "gold")
 	put(v.x + 4, v.y + 4, v.z + 4, "lampe"); put(v.x + 8, v.y + 4, v.z + 4, "kamera")
+	# Personalschacht: Leiter hinter dem Tresen, unten eine Stahltür
+	fill(24, 11, 16, 26, G - 1, 18, "beton_dunkel"); fill(24, 12, 17, 24, G, 17, ""); fill(25, 12, 17, 25, G, 17, "geruest"); fill(23, 11, 17, 23, 14, 17, "beton_dunkel"); fill(22, 12, 17, 23, 13, 17, ""); fill(22, 12, 17, 22, 13, 17, "stahltuer"); put(24, G + 1, 16, "zaun"); put(24, G + 1, 18, "zaun")
 	# Hinterhof: hier gräbt es sich leicht
 	fill(27, G, 13, 31, G, 31, "gras"); fill(27, G + 1, 31, 31, G + 1, 31, "hecke"); fill(14, G, 30, 26, G, 31, "gras")
 func _villa_hq() -> void:

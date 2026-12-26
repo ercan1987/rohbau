@@ -48,6 +48,10 @@ var _sicht_t := 0.0
 var _flash := 0.0
 var _fall := 0.0
 var _fest := 0
+var raub := false              # will an deinen Tresor
+var flieht := false
+var steig := 0.0
+var hacken := 0.0
 var _zielt := 0.0
 var mg: MeshInstance3D = null
 
@@ -142,7 +146,7 @@ func _aus(von: Vector3, taeter: Node) -> void:
 		if job == "cop": game.police.crime("Angriff auf Beamte", 1)
 		elif job != "gang": game.police.crime("Angriff auf Passanten", 1)
 		else: game.reich.ruhm(8 if not boss else 250, "")
-	if job == "gang": game.gangs.verlust(self)
+	if job == "gang" and Gangs.WER.has(gang): game.gangs.verlust(self)
 
 # ---------- Takt ----------
 var _acc := 0.0
@@ -215,6 +219,7 @@ func _tick(dt: float) -> void:
 	if _hop > 0 and goal != Vector3.INF: var g := goal - p; g.y = 0; geh = g.normalized() * 5
 	v.x = lerpf(v.x, geh.x, 1 - exp(-12 * dt)); v.z = lerpf(v.z, geh.z, 1 - exp(-12 * dt))
 	if w.gb(floori(p.x), floori(p.y + .5), floori(p.z)) == 50: v.y = lerpf(v.y, 1.2, .2)
+	if steig != 0: v.y = steig; steig = 0
 	body.vel = v; w.move_body(body, HW, H, dt, true); _smooth = (_smooth + body.stepped) * exp(-10 * dt)
 	if body.pos.y < -5: queue_free()
 
@@ -233,6 +238,14 @@ func _kaempfer(dt: float, dp: float) -> Vector3:
 			var ab := 3.5 + figur_nr * 1.4
 			if home != Vector3.ZERO: return _geh(home, 2.0, dt, 1.5)
 			return _geh(pl.pos(), 6.4 if dp > 9 else 3.5, dt, ab) if dp > ab else Vector3.ZERO
+	elif flieht:
+		if dp > 45: queue_free()
+		return _geh(p + (p - pl.pos()).normalized() * 9, 5.0, dt)
+	elif raub:
+		if feind == null and randf() < dt * 2: feind = game.people.naechster_freund(self, 11)
+		if feind: z = feind
+		elif dp < 13 and pl.hp > 0 and pl.riding == null and game.world.sees(p + Vector3(0, 1.45, 0), pl.pos() + Vector3(0, 1.2, 0)): z = pl
+		else: return game.versteck.raeuber(self, dt)
 	elif feind: z = feind
 	elif job == "gang" and wut > 0: z = pl
 	elif job == "cop":

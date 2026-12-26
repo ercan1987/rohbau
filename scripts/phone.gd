@@ -1,12 +1,12 @@
 class_name Phone
 extends Control
 ## Das Handy: Karte, Baupläne, Markt, Fuhrpark, Reich, Jobs, Basteln, Tasche.
-const TABS: Array[Array] = [["karte", "Karte"], ["bauen", "Bauen"], ["markt", "Markt"], ["autos", "Autos"], ["reich", "Reich"], ["jobs", "Jobs"], ["werkbank", "Basteln"], ["tasche", "Tasche"]]
+const TABS: Array[Array] = [["karte", "Karte"], ["bauen", "Bauen"], ["markt", "Markt"], ["autos", "Autos"], ["crew", "Crew"], ["coups", "Coups"], ["reich", "Reich"], ["tasche", "Tasche"]]
 const WAFFEN: Array[Array] = [["pistole", 0], ["schlaeger", 0], ["schrotflinte", 100], ["mp", 500], ["sturmgewehr", 1000], ["scharfschuetze", 2000], ["raketenwerfer", 5000]]
 const VORRAT: Array[String] = ["munition", "schrot", "rakete", "granate", "dynamit", "weste", "verband", "doener", "dietrich", "spraydose", "bohrhammer", "vorschlag"]
 const PREIS := {"dynamit": [220, 3], "vorschlag": [120, 1]}
 const VERKAUF := {"schmuck": 450, "goldbarren": 900, "gold": 3800, "schrott": 12, "elektronik": 60, "schwarzpulver": 25, "tuch": 8, "stamm": 4, "marmor": 5}
-const KAT: Array[String] = ["Rohbau", "Fassade", "Licht", "Luxus", "Garten", "Technik", "Geschäft"]
+const KAT: Array[String] = ["Rohbau", "Fassade", "Licht", "Luxus", "Garten", "Technik", "Geschäft", "Versteck"]
 var game: Main
 var tab := "bauen"
 var kat := "Rohbau"
@@ -47,19 +47,20 @@ func build() -> void:
 	screen = VBoxContainer.new(); screen.size_flags_horizontal = SIZE_EXPAND_FILL; screen.add_theme_constant_override("separation", 6); scroll.add_child(screen)
 	karte = Control.new(); karte.size_flags_horizontal = SIZE_EXPAND_FILL; karte.size_flags_vertical = SIZE_EXPAND_FILL; karte.clip_contents = true; re.add_child(karte); karte.draw.connect(_karte); karte.gui_input.connect(_karte_input)
 	mat_box = VBoxContainer.new(); mat_box.size_flags_horizontal = SIZE_EXPAND_FILL; mat_box.size_flags_vertical = SIZE_EXPAND_FILL; mat_box.add_theme_constant_override("separation", 8); re.add_child(mat_box)
-	mat_box.add_child(UI.label("Tippen nimmt etwas auf, nochmal tippen legt es ab. Unten ist deine Schnellleiste.", 14 if tc else 16, Color("9fb0bf")))
+	var oben := HBoxContainer.new(); mat_box.add_child(oben); var tl := _para("Tippen nimmt etwas auf, nochmal tippen legt es ab. Unten ist deine Schnellleiste.", 14 if tc else 16, Color("9fb0bf")); tl.size_flags_horizontal = SIZE_EXPAND_FILL; oben.add_child(tl)
+	var bb := UI.button("Basteln", UI.ORANGE, 16 if tc else 18); bb.pressed.connect(func() -> void: tab = "werkbank"; refresh()); oben.add_child(bb)
 	C = clampf(minf((sf.size.x - 160) / 9.0, (sf.size.y - 150) / 4.0), 40, 60) if tc else 74.0
 	grid = Control.new(); grid.custom_minimum_size = Vector2(C * 9, C * 4 + 14); grid.size_flags_horizontal = SIZE_SHRINK_CENTER; mat_box.add_child(grid)
 	info = UI.label("", 15 if tc else 18, UI.PAPER); info.custom_minimum_size = Vector2(C * 9, 46); info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; mat_box.add_child(info); grid.draw.connect(_draw_grid); grid.gui_input.connect(_grid_input)
 
-func open(t: String) -> void: tab = t; visible = true; scroll.scroll_vertical = 0; refresh()
+func open(t: String) -> void: tab = "coups" if t == "jobs" else t; visible = true; scroll.scroll_vertical = 0; refresh()
 func close() -> void:
 	visible = false
 	if hand[0]: var r := game.player.inv.add(hand[0], hand[1]); if r > 0: game.fx.drop(game.player.eye(), hand[0], r)
 	hand = [0, 0]
 
 func refresh() -> void:
-	for b in tabs: b.modulate = Color(1.0, .85, .35) if b.get_meta("tab") == tab else Color(.8, .84, .9)
+	for b in tabs: b.modulate = Color(1.0, .85, .35) if b.get_meta("tab") == {"werkbank": "tasche"}.get(tab, tab) else Color(.8, .84, .9)
 	mat_box.visible = tab == "tasche"; karte.visible = tab == "karte"; scroll.visible = not tab in ["tasche", "karte"]; grid.queue_redraw(); karte.queue_redraw()
 	kopf.text = "%s $    +%s $ pro Minute    %s Follower (%s)" % [Hud.tsd(game.money), Hud.tsd(game.reich.ertrag() + game.reich.miete()), Hud.tsd(game.reich.follower), game.reich.titel()]
 	var keep := scroll.scroll_vertical
@@ -69,7 +70,8 @@ func refresh() -> void:
 		"markt": _markt()
 		"autos": _autos()
 		"reich": _reich()
-		"jobs": _jobs()
+		"crew": _crew()
+		"coups": _coups(); _titel("Kleine Jobs"); _jobs()
 		"werkbank": _basteln()
 	if game.touch.on: _let_scroll(screen)
 	await get_tree().process_frame
@@ -103,12 +105,16 @@ func _reiter(a: Array[String], jetzt: String, f: Callable) -> void:
 
 # ---------- Seiten ----------
 func _bauen() -> void:
-	_titel("Baupläne: hinstellen, zuschauen, fertig"); var g := _paare()
+	var vs := game.versteck; _titel("Dein Versteck: Räume unter deinem Grundstück"); var g := _paare()
+	for k: String in Versteck.RAEUME:
+		var e: Dictionary = Versteck.RAEUME[k]; var da := vs.fertig.has(k); var zu := "gebaut" if da else "zuerst: %s" % Versteck.RAEUME[e.ab].name if e.ab != "" and not vs.fertig.has(e.ab) else ""
+		_zeile(g, DB.id(e.k), e.name, e.text, _d(vs.preis(k)), zu == "" and game.money >= vs.preis(k), func() -> void: vs.raum_bauen(k); refresh(), zu)
+	_titel("Baupläne: hinstellen, zuschauen, fertig"); g = _paare()
 	for k: String in Plan.LISTE:
 		var e: Dictionary = Plan.LISTE[k]; var zu := "" if game.reich.follower >= e.ruhm else "ab %s Followern" % Hud.tsd(e.ruhm)
-		_zeile(g, DB.id(e.k), e.name, e.text, _d(e.preis), zu == "" and game.money >= e.preis, func() -> void: game.plan.waehle(k); game.close_phone(), zu)
+		_zeile(g, DB.id(e.k), e.name, e.text, _d(game.plan.preis(k)), zu == "" and game.money >= game.plan.preis(k), func() -> void: game.plan.waehle(k); game.close_phone(), zu)
 	_titel("Einzelne Blöcke im 32er-Pack"); _reiter(KAT, kat, func(x: String) -> void: kat = x; refresh()); g = _paare()
-	for i in range(1, 89):
+	for i in range(1, 108):
 		var b: Variant = DB.blocks[i]
 		if b == null or b.cat != kat or b.price <= 0: continue
 		var n := 32 if b.price < 100 else 1; var p: int = maxi(1, int(b.price * n))
@@ -125,6 +131,7 @@ func _markt() -> void:
 		_zeile(g, id, "%s%s" % [it.name, " ×%d" % n if n > 1 else ""], "Du hast %d" % inv.count(id), _d(p), game.money >= p, func() -> void: if game.zahle(p, it.name): game.give(id, n); refresh())
 	_titel("Kleidung"); g = _paare()
 	for i in Player.OUTFITS.size():
+		if i == 7: continue
 		var o := Player.OUTFITS[i]; var hab := i in game.player.owned; var an := i == game.player.outfit
 		_zeile(g, DB.id("tuch"), o.name, "trägst du gerade" if an else "anziehen" if hab else "", "anziehen" if hab else _d(o.price), not an and (hab or game.money >= o.price), func() -> void:
 			if not hab: if not game.zahle(o.price, o.name): return
@@ -164,6 +171,42 @@ func _reich() -> void:
 	for z: Vector3i in r.betriebe: var b: Dictionary = r.betriebe[z]; _zeile(screen, DB.id(b.k), "%s „%s“" % [b.art, b.name], "%d m², Ausstattung %s $" % [b.flaeche, Hud.tsd(b.luxus)], "%s/min" % _d(b.ertrag), true, func() -> void: game.wegpunkt = Vector3(z) + Vector3(.5, 2.5, .5); Bus.toast.emit("Weg ist auf der Karte markiert", "kasse"))
 	_titel("Was die Leute reden")
 	for i in range(game.feed.size() - 1, maxi(-1, game.feed.size() - 9), -1): var e: Array = game.feed[i]; var c := _card(); c.add_child(UI.label(e[0], 16, Color("7fd8f0"), UI.bold)); c.add_child(_para(e[1], 15, UI.PAPER))
+
+func _knopf(v: Container, t: String, col: Color, f: Callable, zu := false) -> void: var b := UI.button(t, col, 17); b.disabled = zu; b.pressed.connect(f); v.add_child(b)
+func _balken(v: Container, t: String, w: float, col: Color) -> void:
+	var c := Control.new(); c.custom_minimum_size = Vector2(0, 20); c.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_child(c)
+	c.draw.connect(func() -> void: c.draw_style_box(UI.sb(Color("0f151b"), 6), Rect2(0, 2, c.size.x, 16)); c.draw_style_box(UI.sb(col, 6), Rect2(0, 2, maxf(8, c.size.x * clampf(w, 0, 1)), 16)); c.draw_string(UI.semi, Vector2(8, 15), t, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 12, 13, UI.PAPER))
+
+func _crew() -> void:
+	var vs := game.versteck; var cr := game.crew; var gr := Color("9fb0bf")
+	if not vs.fertig.has("halle"): _titel("Dein Versteck"); screen.add_child(_para("Noch keins. Unter Bauen steht ganz oben „Versteck mit Halle“. Danach kannst du Leute anheuern und große Coups planen.", 16, gr)); return
+	var v := _card(); v.add_child(UI.label("Versteck", 20, UI.YELLOW, UI.bold)); _balken(v, "Beute im Tresor: %s von %s $, der Hehler wäscht %s $ pro Minute" % [Hud.tsd(vs.beute), Hud.tsd(vs.platz()), Hud.tsd(vs.waschrate())], vs.beute / float(vs.platz()), Color("b8862a"))
+	_balken(v, "Verteidigung: %d (%d Geschütze, %d Wachen)" % [vs.staerke(), vs.teile.geschuetz.size(), cr.wachen()], vs.staerke() / 40.0, Color("3f8f56")); _balken(v, "Verdacht der Polizei: %d %%, bei 100 kommt die Razzia" % int(vs.verdacht), vs.verdacht / 100, Color("b03a2a"))
+	if vs.verdacht > 25: _knopf(v, "Kommissar schmieren: %s" % _d(vs.schmiergeld()), Color("2a3642"), func() -> void: vs.schmieren(); refresh(), game.money < vs.schmiergeld())
+	_titel("Deine Crew: %d Leute, %d Betten, Lohn %d $ pro Minute" % [cr.da.size(), cr.betten(), cr.da.size() * Crew.LOHN])
+	for k: String in Crew.LEUTE:
+		var e: Dictionary = Crew.LEUTE[k]; var c: VBoxContainer
+		if cr.da.has(k):
+			var s: Dictionary = cr.da[k]; c = _card(Color("26384a")); c.add_child(UI.label("%s, %s" % [e.name, e.rolle], 19, UI.PAPER, UI.bold)); c.add_child(_para(e.kann, 15, Color("8fe0a4"))); _balken(c, "Laune %d" % int(s.laune) + ("  (verletzt, noch %d s)" % int(s.weh) if s.weh > 0 else ""), s.laune / 100, Color("3f8f56") if s.laune > 50 else Color("c98a2a") if s.laune > 25 else Color("b03a2a"))
+			c.add_child(_para("%s. %d von %d %s im Versteck" % [e.macke, mini(cr.wunsch(k), cr.braucht(k)), cr.braucht(k), DB.blocks[DB.id(e.wunsch)].name], 14, gr)); var r := HBoxContainer.new(); c.add_child(r)
+			_knopf(r, "Bleibt im Versteck" if s.job == "mit" else "Kommt mit", UI.ORANGE if s.job != "mit" else Color("2a3642"), func() -> void: cr.wechsel(k); refresh()); _knopf(r, "Rauswerfen", Color("5a2018"), func() -> void: cr.rauswurf(k); refresh())
+		elif cr.frei(k):
+			c = _card(); c.add_child(UI.label("%s, %s" % [e.name, e.rolle], 19, Color("ff8ac2"), UI.bold)); c.add_child(_para("%s. %s." % [e.kann, e.macke], 15, UI.PAPER)); _knopf(c, "Treffen: Wegpunkt setzen (anheuern %s)" % _d(e.preis), Color("2a3642"), func() -> void: game.wegpunkt = cr.ort(k) + Vector3(0, 2.4, 0); game.close_phone())
+		else: screen.add_child(_para("%s, %s: ab %s Followern" % [e.name, e.rolle, Hud.tsd(e.ruhm)], 15, Color("6f7f8d")))
+
+func _coups() -> void:
+	var c := game.coups; _titel("Große Coups")
+	if c.phase > 0:
+		var e: Dictionary = Coups.ZIELE[c.ziel]; var v := _card(UI.PAPER); v.add_child(UI.label(e.name, 22, UI.BLUE, UI.bold)); v.add_child(_para(c.zeile(), 16, UI.INK)); var r := HBoxContainer.new(); v.add_child(r)
+		_knopf(r, "Abblasen", Color("8d2114"), func() -> void: c.abbrechen(); refresh())
+		if c.phase == 1 and c.gesehen.size() == 3:
+			_titel("Wie kommst du rein?"); var g := _paare()
+			for w: String in Coups.WEGE: if c.geht(w): var p := c.wegpreis(w); _zeile(g, DB.id(Coups.WEGE[w].k), Coups.WEGE[w].name, "Alarm nach %d s" % int(Coups.WEGE[w].alarm + (30 if game.crew.hat("hack") else 0)), _d(p), game.money >= p, func() -> void: c.plane(w); game.close_phone())
+			for w: String in Coups.WEGE: if c.geht(w): screen.add_child(_para("%s: %s" % [Coups.WEGE[w].name, Coups.WEGE[w].text], 15, Color("cfd9e2")))
+		return
+	for k: String in Coups.ZIELE:
+		var e: Dictionary = Coups.ZIELE[k]; var zu := c.bereit(k); var v := _card(); v.add_child(UI.label("%s  %s" % [e.name, "★".repeat(e.sterne)], 19, UI.YELLOW if zu == "" else UI.PAPER, UI.bold)); v.add_child(_para("%s. Beute: %d Säcke, zusammen %s.%s" % [e.text, e.saecke, _d(int(e.saecke) * Versteck.SACK), "  Schon %d-mal ausgeraubt" % c.gelaufen[k] if c.gelaufen.has(k) else ""], 15, Color("cfd9e2")))
+		_knopf(v, "Coup vorbereiten" if zu == "" else zu, UI.ORANGE, func() -> void: c.starten(k); game.close_phone(), zu != "" or game.jobs.cur != "")
 
 func _jobs() -> void:
 	var j := game.jobs

@@ -24,8 +24,7 @@ func _draw() -> void:
 	# Woher der Treffer kam
 	for e: Array in game.hud.richtung:
 		var v: Vector3 = e[0] - pl.pos(); var a := pl.yaw - atan2(-v.x, -v.z); draw_arc(c, 92, a - PI / 2 - .32, a - PI / 2 + .32, 12, Color(1, .2, .12, e[1]), 9, true)
-	_mark_at(sz, game.story.mark, UI.YELLOW); _mark_at(sz, game.jobs.mark, Color("4fb8ff")); _mark_at(sz, game.wegpunkt, Color("d06bff"))
-	if game.reich.unter_angriff.y > 0: _mark_at(sz, Vector3(game.reich.unter_angriff) + Vector3(.5, 3, .5), Color("ff3020"))
+	for e: Array in game.marken(): _mark_at(sz, e[0], e[1])
 	_leben()
 
 func _mark_at(sz: Vector2, m: Vector3, col: Color) -> void:

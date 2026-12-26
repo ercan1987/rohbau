@@ -58,8 +58,10 @@ const OUTFITS: Array[Dictionary] = [
 	{"name": "Strandhemd", "shirt": "ff6b8a", "pants": "f7f5ee", "hat": "", "hair": "2c2320", "frisur": 0, "extra": "brille", "schuh": "c9b48c", "price": 250},
 	{"name": "Bauarbeiter", "shirt": "ff8a1f", "pants": "2f3e55", "hat": "ffc533", "hair": "2c2320", "weste": "ffc533", "schuh": "6b4326", "price": 180},
 	{"name": "Einbrecher", "shirt": "17191f", "pants": "17191f", "hat": "17191f", "extra": "maske", "hair": "2c2320", "schuh": "17191f", "price": 400},
-	{"name": "Goldener Boss", "shirt": "e8b62a", "pants": "f7f5ee", "hat": "e8b62a", "extra": "brille", "hair": "2c2320", "schuh": "e8b62a", "price": 25000}]
+	{"name": "Goldener Boss", "shirt": "e8b62a", "pants": "f7f5ee", "hat": "e8b62a", "extra": "brille", "hair": "2c2320", "schuh": "e8b62a", "price": 25000},
+	{"name": "Wachdienst", "shirt": "2f3e55", "pants": "1f2329", "hat": "1b2740", "weste": "3a4a63", "hair": "2c2320", "schuh": "15171c", "price": 0}]
 var outfit := 0
+var vorher := 0                    # Kleidung vor der Verkleidung
 var owned: Array = [0, 1]
 
 func _ready() -> void:
@@ -107,7 +109,8 @@ func _process(dt: float) -> void:
 		return
 	if game.paused: return
 	dt = minf(dt, .05); _cool -= dt; _place_cool -= dt; _hurt_t -= dt; _regen += dt; _waffe_t -= dt; _seit += dt
-	if _regen > 0 and hp < 60 and hp > 0: hp = minf(60, hp + dt * 5)
+	var ganz := 100.0 if game.crew.hat("doc") else 60.0
+	if _regen > 0 and hp < ganz and hp > 0: hp = minf(ganz, hp + dt * 5)
 	var lv := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if lv != Vector2.ZERO and game.playing(): turn(lv * dt * 900)
 	if riding: _ride(dt)
@@ -220,7 +223,7 @@ func _ride(dt: float) -> void:
 	if game.playing() and (game.touch.fresh("leave") or game.touch.fresh("use") and waffe().is_empty()): _place_cool = .4; dismount()
 func mount(v: Vehicle) -> void:
 	Sfx.radio(not v.fliegt()); if Sfx.station > 0 and not v.fliegt(): game.hud.station(Sfx.STATIONS[Sfx.station][1])
-	riding = v; yaw = v.yaw; pitch = -.18; hand.visible = false; _place_cool = .5; _dig = 0; ziel = 0
+	game.crew.einsteigen(); riding = v; yaw = v.yaw; pitch = -.18; hand.visible = false; _place_cool = .5; _dig = 0; ziel = 0
 func dismount() -> void:
 	var r := riding; riding = null; hand.visible = true; Sfx.radio(false)
 	if is_instance_valid(r):
@@ -283,6 +286,7 @@ func dig_time(id: int) -> float:
 	if bl.hard < 0: return INF
 	var it: Dictionary = DB.items.get(held(), {}); var sp := 1.0; var lvl := 0
 	if it.get("tool") == "hammer": sp = it.speed; lvl = int(it.lvl)
+	if id == 57 and game.crew.hat("dieb"): return 2.6
 	if lvl < int(bl.lvl): return INF
 	return bl.hard * .55 / sp
 
@@ -315,6 +319,8 @@ func break_block(p: Vector3i, id: int) -> void:
 	match str(bl.key):
 		"kiste": game.loot(p)
 		"automat": game.fx.geld(c, randi_range(240, 420), 9); Bus.quest_event.emit("automat", 1); game.police.crime("Automat geknackt", 2)
+		"tresor" when game.coups.tresor(p, true): pass
+		"vitrine": game.fx.drop(c, DB.id("schmuck"), 1); game.police.crime("Einbruch", 1)
 		"tresor": game.fx.geld(c, randi_range(900, 1600), 12); Bus.quest_event.emit("tresor", 1); if randf() < .6: game.fx.drop(c, DB.id("schmuck"), 1)
 		"kamera": game.give(DB.id("elektronik"), 1); Bus.quest_event.emit("kamera", 1)
 		_:
@@ -324,7 +330,7 @@ func break_block(p: Vector3i, id: int) -> void:
 	if not eigen and not bl.key in ["automat", "tresor"]: game.police.sachschaden(p)
 
 # ---------- Benutzen ----------
-const USABLE: Array[String] = ["kiste", "werkbank", "aufzug", "dynamit", "fahnenmast", "kasse", "tresen", "dj", "drucker", "server", "roulette", "schild"]
+const USABLE: Array[String] = ["kiste", "werkbank", "aufzug", "dynamit", "fahnenmast", "kasse", "tresen", "dj", "drucker", "server", "roulette", "schild", "beutetresor", "waffenschrank", "planungstisch", "stahltuer", "stahltuer_auf", "geheimregal", "geheimregal_auf", "tunneltor", "lager", "fabrik"]
 ## Zielhilfe am Handy: was man benutzen kann, muss nur ungefähr vor einem stehen
 func seek() -> Array:
 	var o := [null, null, {}]; var id := held(); if not game.touch.on or riding or (id and DB.is_block(id)): return o
@@ -372,6 +378,10 @@ func _use(fresh: bool) -> void:
 		match bk:
 			"kiste": world.set_block(p, 0, true, true); game.loot(p); Sfx.at("kiste", Vector3(p)); return
 			"werkbank": game.open_phone("werkbank"); return
+			"planungstisch": game.open_phone("coups"); return
+			"beutetresor": game.versteck.abliefern(); return
+			"waffenschrank": game.versteck.schrank(); return
+			"stahltuer", "stahltuer_auf", "geheimregal", "geheimregal_auf": game.versteck.tuer(p); return
 			"dynamit": game.kampf.zuende(p); Bus.toast.emit("Weg hier!", "dynamit"); _place_cool = .6; return
 			"fahnenmast": game.gangs.am_mast(p); return
 			"aufzug": game.fahrstuhl(p, Vector3i(hit.normal)); _place_cool = .7; return

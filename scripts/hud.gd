@@ -160,7 +160,7 @@ static func slot(c: Control, r: Rect2, s: Array) -> void:
 ## Freier Platz oben in der Mitte (Handy): zwischen Auftrag und Sternen
 func _mid() -> Rect2:
 	var a := game.safe.position.x + 292; var b := game.safe.end.x - (206 if game.police.stars > 0 else 112); var w := minf(430, b - a)
-	return Rect2((a + b - w) * .5, game.safe.position.y + (74 if game.jobs.cur != "" else 44), w, 100)
+	return Rect2((a + b - w) * .5, game.safe.position.y + (74 if _zeile_da else 44), w, 100)
 
 func _clock(sz: Vector2) -> void:
 	if game.touch.on:
@@ -291,15 +291,18 @@ func _car(s: String) -> String:
 	var a := s.split("_"); return Vehicle.KINDS[a[1]].name + " in " + Vehicle.NAMEN.get(a[0], "bunt")
 
 ## Laufender Job als blaue Zeile unter dem Kompass
+var _zeile_da := false
 func _job(sz: Vector2) -> void:
-	if game.jobs.cur == "": return
-	var t: String = str(Jobs.LIST[game.jobs.cur].title) + ": " + game.jobs.line; var tc := game.touch.on; var mid := _mid(); var cx := mid.get_center().x if tc else sz.x * .5; var y := game.safe.position.y + 44 if tc else 66.0; var w := minf(UI.semi.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 28, mid.size.x + 20 if tc else 560.0)
+	_zeile_da = game.zeile() != ""
+	var t: String = game.zeile()
+	if t == "": return
+	var tc := game.touch.on; var mid := _mid(); var cx := mid.get_center().x if tc else sz.x * .5; var y := game.safe.position.y + 44 if tc else 66.0; var w := minf(UI.semi.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 28, mid.size.x + 20 if tc else 560.0)
 	draw_style_box(UI.sb(Color("155a94"), 7), Rect2(cx - w * .5, y, w, 30 if not tc else 26)); draw_string(UI.semi, Vector2(cx - w * .5 + 14, y + (19 if tc else 21)), t, HORIZONTAL_ALIGNMENT_LEFT, w - 28, 18, UI.PAPER)
 
 func _hint() -> String:
 	var pl := game.player; var h := pl.hit; _soft = {}
 	if pl.riding: return "" if pl.riding.speed > 2 or game.touch.on else "WASD fahren, Leertaste driften, X aussteigen" if not pl.riding.fliegt() else "WASD fliegen, Leertaste steigen, C sinken, X aussteigen"
-	if game.plan.aktiv(): return "F: %s bauen für %s $   R: drehen   X: abbrechen" % [Plan.LISTE[game.plan.wahl].name, tsd(Plan.LISTE[game.plan.wahl].preis)] if game.plan.ok else game.plan.warum
+	if game.plan.aktiv(): return "F: %s bauen für %s $   R: drehen   X: abbrechen" % [Plan.LISTE[game.plan.wahl].name, tsd(game.plan.preis(game.plan.wahl))] if game.plan.ok else game.plan.warum
 	var far: float = 4.4 if h.is_empty() else minf(4.4, h.t); var so := pl.seek(); var who := game.people.hit(pl.eye(), pl.look(), far); var car: Vehicle = game.traffic.hit(pl.eye(), pl.look(), far).get("car")
 	if not who and not car: who = so[0]; car = so[1]; if so[2].size(): h = so[2]
 	if who:
@@ -316,12 +319,17 @@ func _hint() -> String:
 	match str(DB.blocks[h.id].key):
 		"kiste": return "F: Kiste öffnen"
 		"werkbank": return "F: Werkbank"
+		"planungstisch": return "F: Coup planen"
+		"beutetresor": return "F: Beute einlagern" if game.player.inv.count(DB.id("beutesack")) + game.player.inv.count(DB.id("schmuck")) > 0 else "F: Beutetresor"
+		"waffenschrank": return "F: Munition und Weste auffüllen"
+		"stahltuer", "geheimregal": return "F: öffnen"
+		"stahltuer_auf", "geheimregal_auf": return "F: schließen"
 		"dynamit": return "F: zünden, dann weg!"
 		"aufzug": return "F: Aufzug"
 		"schild": return "F: Grundstück kaufen (3.500 $)" if not game.reich.nachbar and Karte.ch(Vector2i(h.pos.x >> 5, h.pos.z >> 5)) == "x" else ""
 		"fahnenmast": return "F: deine Fahne hissen" if game.gangs.frei.size() else ""
 		"geruest", "kran": return "Leertaste halten: hochklettern"
-		"automat", "tresor": return "Hart wie Stahl: Dynamit oder Bohrhammer" if pl.held_key() != "dynamit" else "F: Dynamit davorstellen"
+		"automat", "tresor": return "Halten: Selma knackt ihn mit dir" if h.id == 57 and game.crew.hat("dieb") else "Hart wie Stahl: Dynamit oder Bohrhammer" if pl.held_key() != "dynamit" else "F: Dynamit davorstellen"
 	if pl.held() and DB.is_block(pl.held()) and game.world.placed.size() < 6: return "Rechtsklick: %s setzen" % DB.item_name(pl.held())
 	return ""
 var _soft := {}

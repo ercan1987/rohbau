@@ -49,7 +49,7 @@ func _process(dt: float) -> void:
 		_wachsam(v, pp)
 	if _streife < 0: _streife = randf_range(35, 60); _patrouille(pp)
 	if angriff != "": _angriff_lauf()
-	elif game.reich.betriebe.size() and game.story.idx > 6 and game.reich.viertel.size() < 5:
+	elif game.reich.betriebe.size() and game.story.idx > game.story.schritt("aus_hafen") and game.reich.viertel.size() < 5:
 		rache -= .4
 		if rache < 0: _angriff_start()
 

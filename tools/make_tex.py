@@ -330,6 +330,58 @@ def _rampe(): t=T("#f0a818",.01,.01,.02); m=((U+V)*3)%1; t.mix(sm(m,.48,.5)*(1-s
 def _aufzug(): t=T("#aab1b8",.01,.01,.02); t.mul(1+.03*noise((30,.8))); t.draw(lambda c:(rc(c,16,40,224,216,"#3a3f47",1,4),rc(c,24,48,100,208,"#c3c9cf"),rc(c,132,48,100,208,"#c3c9cf"))); t.draw(lambda c:(c.set_source_rgba(1,.75,.2,1),c.move_to(112,30),c.line_to(128,10),c.line_to(144,30),c.fill()),alpha=1); return t
 @t
 def _schild(): t=T("#1a1c22",.01,.01,.01); return schirm(t,16,16,224,224,"#ffc533",lambda c:(tx(c,"!",128,128,150,"#1a1c22")))
+@t
+def _beutetresor(): t=X["tresor"](); t.draw(lambda c:(ci(c,128,128,30,"#ffc533"),tx(c,"LH",128,130,34,"#1a1c22"))); t.draw(lambda c:[ci(c,30+k*18,28,5,"#3dffb0") for k in range(3)],alpha=1); return t
+@t
+def _waffenschrank(): t=T("#2b3038",.01,.01,.02); t.draw(lambda c:(rc(c,14,14,228,228,"#171a1f",1,6),[(rc(c,40+k*44,40,12,150,"#5d6772",1,3),rc(c,34+k*44,130,24,58,"#8a5734",1,5),rc(c,36+k*44,92,20,34,"#3a4049",1,3)) for k in range(5)],rc(c,14,196,228,10,"#4a525c"))); t.draw(lambda c:rc(c,24,22,208,7,"#ffe9b8",1,3),alpha=1); return t
+@t
+def _bett(): t=T("#3a4049",.01,.01,.02); t.draw(lambda c:(rc(c,0,0,256,256,"#20242b"),[ (rc(c,10,40+k*116,236,34,"#e9e4d8",1,8),rc(c,10,56+k*116,236,30,["#c43f56","#2f6fb8"][k],1,6),rc(c,16,34+k*116,60,26,"#ffffff",1,8)) for k in range(2)],rc(c,0,0,14,256,"#7b858f"),rc(c,242,0,14,256,"#7b858f"),rc(c,0,86,256,10,"#7b858f"),rc(c,0,202,256,10,"#7b858f"))); return t
+@t
+def _bett_oben(): t=T("#c43f56",.02,.02,.03); t.draw(lambda c:(rc(c,16,16,224,70,"#ffffff",1,14),rc(c,0,0,256,8,"#7b858f"),rc(c,0,248,256,8,"#7b858f"),[ln(c,0,110+k*30,256,110+k*30,5,"#a8304a") for k in range(5)])); return t
+@t
+def _plan():
+    t=T("#17457a",.01,.01,.02); t.draw(lambda c:([ln(c,k*32,0,k*32,256,1.5,"#4f86bd") for k in range(9)],[ln(c,0,k*32,256,k*32,1.5,"#4f86bd") for k in range(9)],rc(c,54,60,110,90,"#ffffff",.2),ln(c,54,60,164,60,5,"#ffffff"),ln(c,164,60,164,150,5,"#ffffff"),ln(c,54,150,164,150,5,"#ffffff"),ln(c,54,60,54,150,5,"#ffffff"),rc(c,186,176,54,60,"#f3efe4",1,3)))
+    t.draw(lambda c:(ln(c,20,226,96,176,7,"#ff4d3d"),ln(c,96,176,110,112,7,"#ff4d3d"),ln(c,98,100,122,124,8,"#ff4d3d"),ln(c,122,100,98,124,8,"#ff4d3d")),alpha=1); return t
+@t
+def _geschuetz(): t=T("#4d5a45",.01,.01,.02); t.draw(lambda c:(rc(c,18,18,220,90,"#38432f",1,10),rc(c,100,34,56,56,"#15181c",1,28),rc(c,30,130,196,110,"#5d6b52",1,8),[rc(c,40+k*46,150,30,70,"#ffc533",1,3) for k in range(4)])); t.draw(lambda c:(ci(c,128,62,12,"#ff3b30"),ci(c,212,40,7,"#ff3b30")),alpha=1); return t
+@t
+def _geschuetz_oben(): t=T("#4d5a45",.01,.01,.02); t.draw(lambda c:(ci(c,128,128,86,"#38432f"),rc(c,112,0,32,150,"#15181c",1,6),ci(c,128,140,36,"#5d6b52"))); t.draw(lambda c:ci(c,128,140,9,"#ff3b30"),alpha=1); return t
+@t
+def _stahltuer(): t=T("#6d7883",.01,.02,.03); t.draw(lambda c:(rc(c,0,0,256,14,"#3a4049"),rc(c,0,242,256,14,"#3a4049"),rc(c,0,0,14,256,"#3a4049"),rc(c,242,0,14,256,"#3a4049"),rc(c,34,40,188,70,"#7d8893",1,6),rc(c,34,146,188,70,"#7d8893",1,6),rc(c,176,116,50,24,"#ffc533",1,5),[ci(c,x,y,6,"#9aa5b0") for x in(24,232) for y in(24,128,232)])); return t
+@t
+def _tuer_auf(): t=T("#59626c",.01,.01,.02); e=np.minimum(np.minimum(xx,S-xx),yy); t.a=sm(20-e,0,1.5); return t
+@t
+def _stachel():
+    t=T("#aab4be",.01,.01,.03); a=np.zeros((S,S),np.float32)
+    for k in range(5): x0=26+k*51; h=70+(k%2)*46; w=np.clip((yy-(S-h))/h,0,1)*17; a=np.maximum(a,sm(w-np.abs(xx-x0),0,1.5)*(yy>S-h))
+    t.a=a; t.mul(.65+.6*sm(yy,130,200)*0+.35*(1-V)); return t
+@t
+def _lager(): t=X["holz"](); t.draw(lambda c:(rc(c,0,0,256,256,"#5b3a22",.25),[(rc(c,18+x*78,22+y*78,66,60,["#e0b070","#c98f45","#d8a35a"][(x+y)%3],1,4),rc(c,44+x*78,22+y*78,14,60,"#8a5734"),tx(c,"KÄSE",51+x*78,66+y*78,18,"#3a2414",1,60)) for x in range(3) for y in range(3)])); return t
+@t
+def _fabrik(): t=T("#6f7a86",.01,.01,.03); t.draw(lambda c:(rc(c,16,130,224,110,"#4a535d",1,8),ci(c,72,186,36,"#ffcf4d"),ci(c,60,176,7,"#d99a20"),ci(c,84,196,9,"#d99a20"),ci(c,76,170,5,"#d99a20"),rc(c,140,150,80,70,"#2b3038",1,6),ln(c,156,170,204,170,6,"#9aa5b0"),ln(c,156,200,204,200,6,"#9aa5b0"))); return schirm(t,36,26,184,84,"#1d3a2a",lambda c:tx(c,"REIFT",128,68,46,"#8effb0",1,150))
+@t
+def _generator(): t=T("#ffc533",.01,.01,.03); t.draw(lambda c:(rc(c,18,18,220,220,"#2b3038",1,12),[rc(c,34,150+k*20,188,9,"#4a525c",1,3) for k in range(4)])); t.draw(lambda c:(ci(c,128,84,50,"#12c8ff"),ci(c,128,84,34,"#d8f8ff")),alpha=1); return t
+@t
+def _regal():
+    t=X["holz"](); r=np.random.default_rng(5)
+    def f(c):
+        rc(c,10,10,236,236,"#2a1a10",1,4)
+        for y in range(3):
+            x=16
+            while x<232: w=int(r.integers(10,22)); h=int(r.integers(44,64)); w=min(w,240-x); rc(c,x,18+y*76+66-h,w-2,h,["#b8433a","#2f6fb8","#e0b84a","#3a8a5a","#7a4fb0","#d9cfb8"][int(r.integers(6))],1,2); x+=w
+            rc(c,10,18+y*76+66,236,8,"#8a5734")
+    return t.draw(f) or t
+@t
+def _sandsack():
+    t=T("#b59a68",.03,.03,.04); r=np.floor(V*4); u=(U*2+(r%2)*.5)%1; f=V*4-r; d=np.minimum(np.minimum(u,1-u)*2,np.minimum(f,1-f)); h=np.sqrt(np.clip(sm(d,0,.42),0,1)); t.mul(.45+.62*h); t.mul(tint((r*7+np.floor(U*2+(r%2)*.5)).astype(int),.05)); t.h=h*6; return t
+@t
+def _ware(): t=X["kiste"](); t.draw(lambda c:(rc(c,60,88,136,80,"#f3efe4",1,6),tx(c,"ZOLL?",128,118,36,"#c4281c",1,120),tx(c,"Nie gehört",128,148,20,"#1b1b1f",1,120))); return t
+@t
+def _rezeption(): t=X["tresen"](); t.draw(lambda c:(rc(c,40,70,176,90,"#1a1c22",1,10),tx(c,"HOTEL",128,116,50,"#ffc533",1,160))); t.draw(lambda c:rc(c,40,60,176,5,"#ffe9b8",1,2),alpha=1); return t
+@t
+def _klingel(): t=T("#8d99a5",.01,.01,.02); t.draw(lambda c:(rc(c,36,20,184,216,"#5a646e",1,8),[(rc(c,50,34+k*33,110,22,"#f3efe4",1,3),ci(c,190,45+k*33,10,"#ffc533")) for k in range(6)])); t.draw(lambda c:ci(c,190,45,5,"#fff3c4"),alpha=1); return t
+@t
+def _vitrine(): t=T("#cfe6ee",.0,.0,.01); t.draw(lambda c:(rc(c,0,0,256,256,"#3a3f47"),rc(c,14,14,228,228,"#17212c"),rc(c,14,176,228,66,"#5a1f3a",1,4),ci(c,80,150,24,"#ffc533"),ci(c,80,150,15,"#17212c"),ln(c,150,176,176,120,5,"#e9f6ff"),ln(c,176,120,202,176,5,"#e9f6ff"),ci(c,176,128,17,"#7fe6ff"))); t.draw(lambda c:(ci(c,176,128,8,"#ffffff"),rc(c,24,22,208,6,"#ffffff",1,3)),alpha=1); return t
 # ---------- Reklame, eigene Marken ----------
 def reklame(bg,fn): 
     t=T(bg,.0,.0,.03); t.draw(fn); t.a[:]=.42; e,i=cells(1,1); m=sm(5-e,0,2); t.mix(m,"#1b1d22"); t.a*=1-m; return t

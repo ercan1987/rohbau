@@ -32,6 +32,7 @@ func aktiv() -> bool: return wahl != ""
 func waehle(k: String) -> void: wahl = k; _extra = 0; Bus.toast.emit(UI.t("F: bauen, R: drehen, X: abbrechen"), "werkbank")
 func abbrechen() -> void: wahl = ""; _netz.visible = false; _tor.visible = false
 func drehe() -> void: _extra = (_extra + 1) % 4; Sfx.play("klick")
+func preis(k: String) -> int: return int(LISTE[k].preis * (.8 if game.crew.hat("bau") else 1.0))
 func gr() -> Vector3i: var g: Vector3i = LISTE[wahl].g; return g if dreh % 2 == 0 else Vector3i(g.z, g.y, g.x)
 
 func _process(dt: float) -> void:
@@ -67,7 +68,7 @@ func _process(dt: float) -> void:
 	if AABB(Vector3(ort), Vector3(g)).grow(.3).has_point(pl.pos() + Vector3(0, .5, 0)) and wahl != "etage" and wahl != "krone": ok = false; warum = "Du stehst im Weg. Geh ein Stück zurück"
 	(_netz.mesh as BoxMesh).size = Vector3(g) + Vector3.ONE * .06; _netz.position = Vector3(ort) + Vector3(g) * .5; _netz.visible = true
 	var d := _dv(Vector3i(LISTE[wahl].g.x / 2, 1, -1)); (_tor.mesh as BoxMesh).size = Vector3(1.4, 2.2, 1.4); _tor.position = Vector3(d) + Vector3(.5, .6, .5); _tor.visible = wahl not in ["rampe", "etage", "krone"]
-	_mat.set_shader_parameter("rot", 0.0 if ok and game.money >= LISTE[wahl].preis else 1.0)
+	_mat.set_shader_parameter("rot", 0.0 if ok and game.money >= preis(wahl) else 1.0)
 
 ## Rutscht von selbst auf den nächsten freien Platz neben der Straße
 const PLATZ := {"imbiss": Vector3i(12, 24, 13), "bar": Vector3i(12, 24, 21)}
@@ -114,7 +115,7 @@ func setzen() -> void:
 	if not ok: Bus.toast.emit(warum, "werkbank"); return
 	if bau.size(): Bus.toast.emit("Der letzte Bau läuft noch", "werkbank"); return
 	var e: Dictionary = LISTE[wahl]
-	if not game.zahle(e.preis, e.name): return
+	if not game.zahle(preis(wahl), e.name): return
 	var t := vorlage(wahl); var g: Vector3i = e.g; var kern := Vector3i(0, -99, 0)
 	for y in g.y: for x in g.x: for z in g.z:
 		var v := Vector3i(x, y, z); var k: String = t.get(v, ""); var w := _dv(v)

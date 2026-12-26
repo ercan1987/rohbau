@@ -2323,6 +2323,509 @@
    "weak": false,
    "cat": "",
    "lux": 0
+  },
+  {
+   "id": 89,
+   "key": "beutetresor",
+   "name": "Beutetresor",
+   "tex": [
+    "tresor_seite",
+    "tresor_seite",
+    "beutetresor",
+    "tresor_seite"
+   ],
+   "kind": "cube",
+   "hard": 9.5,
+   "lvl": 2,
+   "price": 800,
+   "light": 5,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Hier landet die Beute. Gangs wissen das auch",
+   "climb": false,
+   "boxes": [],
+   "drop": "beutetresor",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 90,
+   "key": "waffenschrank",
+   "name": "Waffenschrank",
+   "tex": [
+    "dunkelblech",
+    "waffenschrank",
+    "waffenschrank",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 2,
+   "lvl": 0,
+   "price": 500,
+   "light": 4,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Füllt Munition und Weste auf",
+   "climb": false,
+   "boxes": [],
+   "drop": "waffenschrank",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 91,
+   "key": "bett",
+   "name": "Etagenbett",
+   "tex": [
+    "bett_oben",
+    "bett",
+    "bett",
+    "bett_oben"
+   ],
+   "kind": "cube",
+   "hard": 0.8,
+   "lvl": 0,
+   "price": 150,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Schlafplatz für ein Crewmitglied",
+   "climb": false,
+   "boxes": [],
+   "drop": "bett",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 1
+  },
+  {
+   "id": 92,
+   "key": "planungstisch",
+   "name": "Planungstisch",
+   "tex": [
+    "plan",
+    "werkbank",
+    "werkbank",
+    "plan"
+   ],
+   "kind": "cube",
+   "hard": 1,
+   "lvl": 0,
+   "price": 400,
+   "light": 6,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Hier planst du die großen Coups",
+   "climb": false,
+   "boxes": [],
+   "drop": "planungstisch",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 93,
+   "key": "geschuetz",
+   "name": "Geschützturm",
+   "tex": [
+    "geschuetz_oben",
+    "geschuetz",
+    "geschuetz",
+    "geschuetz_oben"
+   ],
+   "kind": "model",
+   "hard": 4,
+   "lvl": 0,
+   "price": 1200,
+   "light": 5,
+   "solid": true,
+   "opaque": false,
+   "snd": "metall",
+   "info": "Schießt von selbst auf Angreifer, 18 Meter weit",
+   "climb": false,
+   "boxes": [
+    [
+     2,
+     0,
+     2,
+     14,
+     13,
+     14
+    ]
+   ],
+   "drop": "geschuetz",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 94,
+   "key": "stahltuer",
+   "name": "Stahltür",
+   "tex": [
+    "stahltuer",
+    "stahltuer",
+    "stahltuer",
+    "stahltuer"
+   ],
+   "kind": "cube",
+   "hard": 5,
+   "lvl": 0,
+   "price": 200,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Geht für dich und deine Crew auf, hält andere auf",
+   "climb": false,
+   "boxes": [],
+   "drop": "stahltuer",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 95,
+   "key": "stahltuer_auf",
+   "name": "Offene Stahltür",
+   "tex": [
+    "tuer_auf",
+    "tuer_auf",
+    "tuer_auf",
+    "tuer_auf"
+   ],
+   "kind": "cut",
+   "hard": 5,
+   "lvl": 0,
+   "price": 0,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "metall",
+   "info": "",
+   "climb": false,
+   "boxes": [],
+   "drop": "stahltuer",
+   "weak": false,
+   "cat": "",
+   "lux": 0
+  },
+  {
+   "id": 96,
+   "key": "stachel",
+   "name": "Stachelfalle",
+   "tex": [
+    "stachel",
+    "stachel",
+    "stachel",
+    "stachel"
+   ],
+   "kind": "cross",
+   "hard": 0.4,
+   "lvl": 0,
+   "price": 60,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "metall",
+   "info": "Tut Angreifern weh und bremst sie",
+   "climb": false,
+   "boxes": [],
+   "drop": "stachel",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 97,
+   "key": "lager",
+   "name": "Warenlager",
+   "tex": [
+    "lager",
+    "lager",
+    "lager",
+    "lager"
+   ],
+   "kind": "cube",
+   "hard": 1.2,
+   "lvl": 0,
+   "price": 600,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Platz für 20 Kisten Schmuggelware",
+   "climb": false,
+   "boxes": [],
+   "drop": "lager",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 98,
+   "key": "fabrik",
+   "name": "Käseschmiede",
+   "tex": [
+    "dunkelblech",
+    "fabrik",
+    "fabrik",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 1.4,
+   "lvl": 0,
+   "price": 3000,
+   "light": 6,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Macht aus Schwarzkäse teuren Trüffelkäse",
+   "climb": false,
+   "boxes": [],
+   "drop": "fabrik",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 99,
+   "key": "tunneltor",
+   "name": "Tunneltor",
+   "tex": [
+    "dunkelblech",
+    "stahltuer",
+    "stahltuer",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 2,
+   "lvl": 0,
+   "price": 700,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Zwei Tore, durch einen Gang verbunden: Lieferungen kommen unterirdisch",
+   "climb": false,
+   "boxes": [],
+   "drop": "tunneltor",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 100,
+   "key": "generator",
+   "name": "Schutzgenerator",
+   "tex": [
+    "dunkelblech",
+    "generator",
+    "generator",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 1.6,
+   "lvl": 0,
+   "price": 0,
+   "light": 10,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Hält das Schutzfeld vom Doktor am Laufen",
+   "climb": false,
+   "boxes": [],
+   "drop": "elektronik",
+   "weak": false,
+   "cat": "",
+   "lux": 0
+  },
+  {
+   "id": 101,
+   "key": "geheimregal",
+   "name": "Geheimregal",
+   "tex": [
+    "regal",
+    "regal",
+    "regal",
+    "regal"
+   ],
+   "kind": "cube",
+   "hard": 2.5,
+   "lvl": 0,
+   "price": 350,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Sieht aus wie ein Regal, ist aber eine Tür. Angreifer finden sie nicht",
+   "climb": false,
+   "boxes": [],
+   "drop": "geheimregal",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 102,
+   "key": "geheimregal_auf",
+   "name": "Offenes Geheimregal",
+   "tex": [
+    "tuer_auf",
+    "tuer_auf",
+    "tuer_auf",
+    "tuer_auf"
+   ],
+   "kind": "cut",
+   "hard": 1,
+   "lvl": 0,
+   "price": 0,
+   "light": 0,
+   "solid": false,
+   "opaque": false,
+   "snd": "holz",
+   "info": "",
+   "climb": false,
+   "boxes": [],
+   "drop": "geheimregal",
+   "weak": false,
+   "cat": "",
+   "lux": 0
+  },
+  {
+   "id": 103,
+   "key": "sandsack",
+   "name": "Sandsäcke",
+   "tex": [
+    "sandsack",
+    "sandsack",
+    "sandsack",
+    "sandsack"
+   ],
+   "kind": "cube",
+   "hard": 5,
+   "lvl": 0,
+   "price": 8,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "erde",
+   "info": "Billig und zäh",
+   "climb": false,
+   "boxes": [],
+   "drop": "sandsack",
+   "weak": false,
+   "cat": "Versteck",
+   "lux": 0
+  },
+  {
+   "id": 104,
+   "key": "ware",
+   "name": "Schmuggelkiste",
+   "tex": [
+    "kiste_oben",
+    "ware",
+    "ware",
+    "kiste_oben"
+   ],
+   "kind": "cube",
+   "hard": 0.6,
+   "lvl": 0,
+   "price": 0,
+   "light": 0,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "",
+   "climb": false,
+   "boxes": [],
+   "drop": "",
+   "weak": false,
+   "cat": "",
+   "lux": 0
+  },
+  {
+   "id": 105,
+   "key": "rezeption",
+   "name": "Rezeption",
+   "tex": [
+    "tresen_oben",
+    "rezeption",
+    "rezeption",
+    "tresen_oben"
+   ],
+   "kind": "cube",
+   "hard": 1,
+   "lvl": 0,
+   "price": 1500,
+   "light": 4,
+   "solid": true,
+   "opaque": true,
+   "snd": "holz",
+   "info": "Macht aus einem Raum mit Dach ein Hotel",
+   "climb": false,
+   "boxes": [],
+   "drop": "rezeption",
+   "weak": false,
+   "cat": "Geschäft",
+   "lux": 4
+  },
+  {
+   "id": 106,
+   "key": "klingel",
+   "name": "Klingelbrett",
+   "tex": [
+    "dunkelblech",
+    "klingel",
+    "klingel",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 1,
+   "lvl": 0,
+   "price": 250,
+   "light": 3,
+   "solid": true,
+   "opaque": true,
+   "snd": "metall",
+   "info": "Macht aus einem Raum mit Dach ein Mietshaus",
+   "climb": false,
+   "boxes": [],
+   "drop": "klingel",
+   "weak": false,
+   "cat": "Geschäft",
+   "lux": 0
+  },
+  {
+   "id": 107,
+   "key": "vitrine",
+   "name": "Vitrine",
+   "tex": [
+    "vitrine",
+    "vitrine",
+    "vitrine",
+    "dunkelblech"
+   ],
+   "kind": "cube",
+   "hard": 0.4,
+   "lvl": 0,
+   "price": 200,
+   "light": 7,
+   "solid": true,
+   "opaque": true,
+   "snd": "glas",
+   "info": "Mit Schmuck gefüllt lohnt sie sich",
+   "climb": false,
+   "boxes": [],
+   "drop": "",
+   "weak": true,
+   "cat": "Luxus",
+   "lux": 5
   }
  ],
  "items": [
@@ -2742,6 +3245,58 @@
    "name": "Autoschlüssel",
    "info": "",
    "stack": 99,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "price": 0,
+   "gun": null,
+   "n": 1
+  },
+  {
+   "id": 283,
+   "key": "beutesack",
+   "name": "Beutesack",
+   "info": "Bring ihn in deinen Beutetresor",
+   "stack": 8,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "price": 0,
+   "gun": null,
+   "n": 1
+  },
+  {
+   "id": 284,
+   "key": "kaese",
+   "name": "Schwarzkäse",
+   "info": "Ohne Zollmarke. Gehört ins Warenlager",
+   "stack": 20,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "price": 0,
+   "gun": null,
+   "n": 1
+  },
+  {
+   "id": 285,
+   "key": "trueffel",
+   "name": "Trüffelkäse",
+   "info": "Edel gereift und sehr verboten",
+   "stack": 20,
+   "tool": null,
+   "speed": 1.0,
+   "lvl": 0,
+   "price": 0,
+   "gun": null,
+   "n": 1
+  },
+  {
+   "id": 286,
+   "key": "koffer",
+   "name": "Koffer",
+   "info": "Gehört jemandem",
+   "stack": 5,
    "tool": null,
    "speed": 1.0,
    "lvl": 0,
@@ -3170,7 +3725,26 @@
   "polster",
   "rampe",
   "dielen",
-  "kern"
+  "kern",
+  "beutetresor",
+  "waffenschrank",
+  "bett",
+  "bett_oben",
+  "plan",
+  "geschuetz",
+  "geschuetz_oben",
+  "stahltuer",
+  "tuer_auf",
+  "stachel",
+  "lager",
+  "fabrik",
+  "generator",
+  "regal",
+  "sandsack",
+  "ware",
+  "rezeption",
+  "klingel",
+  "vitrine"
  ],
  "texp": [
   [
@@ -3760,6 +4334,120 @@
    0.02,
    0,
    0.6
+  ],
+  [
+   1,
+   0.5,
+   1,
+   0.9
+  ],
+  [
+   1,
+   0.2,
+   1,
+   0.7
+  ],
+  [
+   1,
+   0.05,
+   0,
+   0.6
+  ],
+  [
+   1,
+   0.05,
+   0,
+   0.5
+  ],
+  [
+   1,
+   0.1,
+   1,
+   0.3
+  ],
+  [
+   1,
+   0.3,
+   1,
+   0.6
+  ],
+  [
+   1,
+   0.3,
+   1,
+   0.5
+  ],
+  [
+   1,
+   0.3,
+   0,
+   0.8
+  ],
+  [
+   1,
+   0.3,
+   0,
+   0
+  ],
+  [
+   1,
+   0.2,
+   0,
+   0
+  ],
+  [
+   1,
+   0.1,
+   0,
+   0.8
+  ],
+  [
+   1,
+   0.2,
+   1,
+   0.7
+  ],
+  [
+   1,
+   0.3,
+   1,
+   0.6
+  ],
+  [
+   1,
+   0.1,
+   0,
+   0.8
+  ],
+  [
+   1,
+   0,
+   0,
+   1.6
+  ],
+  [
+   1,
+   0.1,
+   0,
+   0.8
+  ],
+  [
+   1,
+   0.3,
+   1,
+   0.5
+  ],
+  [
+   1,
+   0.2,
+   1,
+   0.5
+  ],
+  [
+   1,
+   0.6,
+   1,
+   0.3
   ]
  ],
  "texc": [
@@ -4252,6 +4940,101 @@
    0.549,
    0.549,
    0.554
+  ],
+  [
+   0.361,
+   0.375,
+   0.376
+  ],
+  [
+   0.202,
+   0.194,
+   0.198
+  ],
+  [
+   0.365,
+   0.351,
+   0.405
+  ],
+  [
+   0.795,
+   0.437,
+   0.504
+  ],
+  [
+   0.221,
+   0.365,
+   0.543
+  ],
+  [
+   0.382,
+   0.387,
+   0.244
+  ],
+  [
+   0.274,
+   0.318,
+   0.242
+  ],
+  [
+   0.423,
+   0.457,
+   0.488
+  ],
+  [
+   0.351,
+   0.386,
+   0.425
+  ],
+  [
+   0.465,
+   0.492,
+   0.519
+  ],
+  [
+   0.653,
+   0.466,
+   0.269
+  ],
+  [
+   0.358,
+   0.411,
+   0.386
+  ],
+  [
+   0.427,
+   0.437,
+   0.322
+  ],
+  [
+   0.428,
+   0.344,
+   0.303
+  ],
+  [
+   0.57,
+   0.485,
+   0.328
+  ],
+  [
+   0.463,
+   0.387,
+   0.329
+  ],
+  [
+   0.387,
+   0.262,
+   0.167
+  ],
+  [
+   0.582,
+   0.605,
+   0.612
+  ],
+  [
+   0.223,
+   0.195,
+   0.239
   ]
  ]
 }

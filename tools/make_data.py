@@ -16,7 +16,9 @@ TEX = {
  "werkbank":(1,.1,0,.9),"werkbank_oben":(1,.1,0,.7),"kamera":(1,.2,1,.5),"bunker":(4,.05,0,1.0),"dynamit":(1,.1,1,.8),"dynamit_oben":(1,.1,0,.8),"tresen":(1,.15,0,.9),"tresen_oben":(2,.5,0,.1),
  "dj":(1,.3,1,.5),"dj_oben":(1,.3,1,.5),"kasse":(1,.2,1,.5),"drucker":(1,.2,1,.6),"server":(1,.2,1,.5),"roulette":(1,.3,0,.4),"zaun":(1,.2,0,0),"geruest":(1,.1,0,0),"kran":(1,.1,0,0),
  "blume":(1,0,0,0),"farn":(1,0,0,0),"fahne":(1,0,0,.3),"dachkies":(4,0,0,1.0),"dachziegel":(2,.05,0,1.4),"solar":(2,.7,0,.3),"reklame1":(4,.1,1,.1),"reklame2":(4,.1,1,.1),"reklame3":(4,.1,1,.1),"reklame4":(4,.1,1,.1),
- "aufzug":(1,.4,1,.5),"schild":(1,.1,1,.3),"polster":(1,.1,0,1.2),"rampe":(1,.1,0,.4),"dielen":(2,.05,0,1.0),"kern":(4,.02,0,.6)}
+ "aufzug":(1,.4,1,.5),"schild":(1,.1,1,.3),"polster":(1,.1,0,1.2),"rampe":(1,.1,0,.4),"dielen":(2,.05,0,1.0),"kern":(4,.02,0,.6),
+ "beutetresor":(1,.5,1,.9),"waffenschrank":(1,.2,1,.7),"bett":(1,.05,0,.6),"bett_oben":(1,.05,0,.5),"plan":(1,.1,1,.3),"geschuetz":(1,.3,1,.6),"geschuetz_oben":(1,.3,1,.5),"stahltuer":(1,.3,0,.8),"tuer_auf":(1,.3,0,0),"stachel":(1,.2,0,0),
+ "lager":(1,.1,0,.8),"fabrik":(1,.2,1,.7),"generator":(1,.3,1,.6),"regal":(1,.1,0,.8),"sandsack":(1,0,0,1.6),"ware":(1,.1,0,.8),"rezeption":(1,.3,1,.5),"klingel":(1,.2,1,.5),"vitrine":(1,.6,1,.3)}
 NAMES = list(TEX)
 B = []
 def b(id, key, name, tex, kind="cube", hard=1.0, lvl=0, price=0, light=0, solid=True, opaque=None, snd="stein", info="", climb=False, boxes=None, drop=None, weak=False, cat="", lux=0):
@@ -64,6 +66,17 @@ b(83,"aufzug","Aufzug",["dunkelblech","aufzug"],hard=2,snd="metall",light=6,pric
 b(84,"schild","Schild",["dunkelblech","schild"],hard=.8,snd="metall",light=5,drop=""); b(85,"polster","Loungepolster","polster",hard=.6,snd="erde",price=12,cat="Luxus",lux=3)
 b(86,"rampe","Sprungrampe","rampe",kind="keil",hard=.8,snd="holz",price=25,cat="Technik",info="Mit Vollgas drüber"); b(87,"dielen","Strandholz","dielen",hard=1,snd="holz",price=4,cat="Rohbau",lux=1); b(88,"kern","Leerstand","kern",hard=1.2,price=0,drop="beton")
 
+b(89,"beutetresor","Beutetresor",["tresor_seite","tresor_seite","beutetresor"],hard=9.5,lvl=2,snd="metall",light=5,price=800,cat="Versteck",info="Hier landet die Beute. Gangs wissen das auch"); b(90,"waffenschrank","Waffenschrank",["dunkelblech","waffenschrank"],hard=2,snd="metall",light=4,price=500,cat="Versteck",info="Füllt Munition und Weste auf")
+b(91,"bett","Etagenbett",["bett_oben","bett"],hard=.8,snd="holz",price=150,cat="Versteck",info="Schlafplatz für ein Crewmitglied",lux=1); b(92,"planungstisch","Planungstisch",["plan","werkbank"],hard=1,snd="holz",light=6,price=400,cat="Versteck",info="Hier planst du die großen Coups")
+b(93,"geschuetz","Geschützturm",["geschuetz_oben","geschuetz"],kind="model",opaque=False,hard=4,snd="metall",light=5,price=1200,cat="Versteck",info="Schießt von selbst auf Angreifer, 18 Meter weit",boxes=[[2,0,2,14,13,14]])
+b(94,"stahltuer","Stahltür","stahltuer",hard=5,snd="metall",price=200,cat="Versteck",info="Geht für dich und deine Crew auf, hält andere auf"); b(95,"stahltuer_auf","Offene Stahltür","tuer_auf",kind="cut",hard=5,solid=False,snd="metall",drop="stahltuer")
+b(96,"stachel","Stachelfalle","stachel",kind="cross",hard=.4,solid=False,snd="metall",price=60,cat="Versteck",info="Tut Angreifern weh und bremst sie"); b(97,"lager","Warenlager","lager",hard=1.2,snd="holz",price=600,cat="Versteck",info="Platz für 20 Kisten Schmuggelware")
+b(98,"fabrik","Käseschmiede",["dunkelblech","fabrik"],hard=1.4,snd="metall",light=6,price=3000,cat="Versteck",info="Macht aus Schwarzkäse teuren Trüffelkäse"); b(99,"tunneltor","Tunneltor",["dunkelblech","stahltuer"],hard=2,snd="metall",price=700,cat="Versteck",info="Zwei Tore, durch einen Gang verbunden: Lieferungen kommen unterirdisch")
+b(100,"generator","Schutzgenerator",["dunkelblech","generator"],hard=1.6,snd="metall",light=10,drop="elektronik",info="Hält das Schutzfeld vom Doktor am Laufen"); b(101,"geheimregal","Geheimregal","regal",hard=2.5,snd="holz",price=350,cat="Versteck",info="Sieht aus wie ein Regal, ist aber eine Tür. Angreifer finden sie nicht")
+b(102,"geheimregal_auf","Offenes Geheimregal","tuer_auf",kind="cut",hard=1,solid=False,snd="holz",drop="geheimregal"); b(103,"sandsack","Sandsäcke","sandsack",hard=5,snd="erde",price=8,cat="Versteck",info="Billig und zäh")
+b(104,"ware","Schmuggelkiste",["kiste_oben","ware"],hard=.6,snd="holz",drop=""); b(105,"rezeption","Rezeption",["tresen_oben","rezeption"],hard=1,snd="holz",light=4,price=1500,cat="Geschäft",lux=4,info="Macht aus einem Raum mit Dach ein Hotel"); b(106,"klingel","Klingelbrett",["dunkelblech","klingel"],hard=1,snd="metall",light=3,price=250,cat="Geschäft",info="Macht aus einem Raum mit Dach ein Mietshaus")
+b(107,"vitrine","Vitrine",["vitrine","vitrine","vitrine","dunkelblech"],hard=.4,snd="glas",light=7,weak=True,price=200,cat="Luxus",lux=5,drop="",info="Mit Schmuck gefüllt lohnt sie sich")
+
 I = []
 def it(key, name, info="", stack=99, tool=None, speed=1.0, lvl=0, price=0, gun=None, n=1):
     I.append(dict(id=256+len(I), key=key, name=name, info=info, stack=stack, tool=tool, speed=speed, lvl=lvl, price=price, gun=gun, n=n))
@@ -78,7 +91,7 @@ it("granate","Granate","Rechtsklick wirft sie",20,price=120,n=2); it("weste","Sc
 it("dietrich","Dietrich","Öffnet abgeschlossene Autos",20,price=20,n=3); it("spraydose","Spraydose","Rechtsklick auf eine Wand: dein Zeichen, neue Follower",20,price=25,n=5)
 it("schrott","Schrott","Aus zerlegten Autos und Maschinen"); it("elektronik","Elektronik","Aus Kameras und Automaten"); it("schwarzpulver","Schwarzpulver","Für Dynamit und Munition"); it("tuch","Stoff","Für Westen und Verbände")
 it("bargeld","Bargeld"); it("schmuck","Schmuck","Mannis Hehler zahlt gut"); it("goldbarren","Goldbarren","Vier Barren ergeben einen Goldblock"); it("fahne","Deine Fahne","Hiss sie am Mast eines eroberten Hauptquartiers",5)
-it("schluessel","Autoschlüssel")
+it("schluessel","Autoschlüssel"); it("beutesack","Beutesack","Bring ihn in deinen Beutetresor",8); it("kaese","Schwarzkäse","Ohne Zollmarke. Gehört ins Warenlager",20); it("trueffel","Trüffelkäse","Edel gereift und sehr verboten",20); it("koffer","Koffer","Gehört jemandem",5)
 
 R = []
 def r(out, n, inp, cat="Waffen", bench=True): R.append(dict(out=out, n=n, inp=inp, bench=bench, unlock="", cat=cat))

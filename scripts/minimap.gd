@@ -49,10 +49,8 @@ func punkte(k: CanvasItem, tf: Transform2D, g: float) -> void:
 func ziele(k: CanvasItem, tf: Transform2D, r: Rect2) -> void:
 	_edge(k, tf, r, Karte.WERKSTATT, Color("ff8a1f"), false); _edge(k, tf, r, Karte.HEIM, Color("49b56d"), true)
 	for v: String in Gangs.WER: if not game.reich.meins(v): _edge(k, tf, r, game.gangs.mitte(v), Color(Gangs.WER[v].farbe), false)
-	if game.reich.unter_angriff.y > 0: _edge(k, tf, r, Vector3(game.reich.unter_angriff), Color("ff3020"), true)
-	if game.wegpunkt != Vector3.INF: _edge(k, tf, r, game.wegpunkt, Color("d06bff"), true)
-	if game.story.mark != Vector3.INF: _edge(k, tf, r, game.story.mark, UI.YELLOW, true)
-	if game.jobs.mark != Vector3.INF: _edge(k, tf, r, game.jobs.mark, Color("4fb8ff"), true)
+	for e: Array in game.marken(): _edge(k, tf, r, e[0], e[1], true)
+	for c: String in Crew.LEUTE: if game.crew.frei(c): _dot(k, tf, game.crew.ort(c), 5, Color("ff8ac2"))
 func _dot(k: CanvasItem, tf: Transform2D, p: Vector3, r: float, col: Color) -> void: var q := tf * Vector2(p.x, p.z); k.draw_circle(q, r + 1.5, UI.INK); k.draw_circle(q, r, col)
 func _edge(k: CanvasItem, tf: Transform2D, r: Rect2, p: Vector3, col: Color, always: bool) -> void:
 	var q := tf * Vector2(p.x, p.z); if not r.has_point(q) and not always: return

@@ -11,6 +11,9 @@ var gangs := Gangs.new()
 var reich := Reich.new()
 var plan := Plan.new()
 var story := Story.new()
+var versteck := Versteck.new()
+var crew := Crew.new()
+var coups := Coups.new()
 var people := People.new()
 var traffic := Traffic.new()
 var police := Police.new()
@@ -62,9 +65,9 @@ func _ready() -> void:
 	for n: Variant in [touch, quality, blobs]: n.game = self
 	_inputs()
 	saved = _read()
-	for n: Variant in [player, fx, kampf, gangs, reich, plan, story, people, traffic, police, jobs, hud, phone, lock, minimap, marks]: n.game = self
+	for n: Variant in [player, fx, kampf, gangs, reich, plan, story, versteck, crew, coups, people, traffic, police, jobs, hud, phone, lock, minimap, marks]: n.game = self
 	player.world = world
-	for n: Node in [world, sky, fx, kampf, gangs, reich, plan, people, traffic, police, jobs, story, player, quality, blobs]: add_child(n)
+	for n: Node in [world, sky, fx, kampf, gangs, reich, plan, versteck, crew, coups, people, traffic, police, jobs, story, player, quality, blobs]: add_child(n)
 	_make_beam(); add_child(ui)
 	fade.color = Color(.05, .08, .12, 0); fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.transparent_bg = true; view.disable_3d = true; view.size_2d_override_stretch = true; view.render_target_update_mode = SubViewport.UPDATE_DISABLED; view.gui_disable_input = true; ui.add_child(view)
@@ -241,10 +244,11 @@ func schwarz(sek: float) -> void: fade.color.a = 1; create_tween().tween_propert
 var _stirbt := false
 func respawn() -> void:
 	if _stirbt: return
+	if crew.rettet(): player.hp = 70; player._hurt_t = 2; schwarz(.5); return
 	_stirbt = true
 	if player.riding: player.dismount()
 	Sfx.play("autsch"); Engine.time_scale = .35; await get_tree().create_timer(1.1, true, false, true).timeout; Engine.time_scale = 1
-	var k := int(minf(money * .08, 5000)); money -= k; police._reset(); jobs.cancel(); player.hp = 100; schwarz(1.6); player.versetzen(Karte.KLINIK, PI); player._hurt_t = 1; hud.kapitel("Erwischt!", "Behandlung in der Klinik: %s $" % Hud.tsd(k)); _stirbt = false
+	var k := int(minf(money * .08, 5000)); money -= k; police._reset(); jobs.cancel(); coups.verloren(); player.hp = 100; schwarz(1.6); player.versetzen(Karte.KLINIK, PI); player._hurt_t = 1; hud.kapitel("Erwischt!", "Behandlung in der Klinik: %s $" % Hud.tsd(k)); _stirbt = false
 	for m: Person in people.all(): if m.job == "gang": m.wut = 0
 
 ## Gleiche Säule, anderes Stockwerk
@@ -260,11 +264,25 @@ func fahrstuhl(p: Vector3i, n: Vector3i) -> void:
 		if not world.box_hits(q, Player.HW, Player.HEIGHT) and world.solid(floori(q.x), z - 1, floori(q.z)): schwarz(.7); Sfx.play("fertig"); player.versetzen(q, atan2(-float(d.x), -float(d.z))); return
 	Bus.toast.emit("Der Ausgang oben ist versperrt", "aufzug")
 
+## Was gerade läuft, für die blaue Zeile oben
+func zeile() -> String:
+	for t: String in [versteck.zeile(), coups.zeile()]: if t != "": return t
+	return "%s: %s" % [Jobs.LIST[jobs.cur].title, jobs.line] if jobs.cur != "" else ""
+## Alle Wegweiser: [Ort, Farbe]
+func marken() -> Array:
+	var o: Array = [[story.mark, UI.YELLOW], [jobs.mark, Color("4fb8ff")], [wegpunkt, Color("d06bff")]] + coups.marken()
+	if reich.unter_angriff.y > 0: o.append([Vector3(reich.unter_angriff) + Vector3(.5, 3, .5), Color("ff3020")])
+	if versteck.raub.size(): o.append([versteck.mitte() + Vector3(0, 1.5, 0) if player.pos().y < 23 else Vector3(28.5, 27.5, 22), Color("ff3020")])
+	return o.filter(func(e: Array) -> bool: return e[0] != Vector3.INF)
+func krieg_freund(_v: String) -> bool: return false
+func schmuggel_aktiv() -> bool: return false
+func krieg_neid() -> void: pass
+
 func zahle(n: int, _was: String) -> bool:
 	if money < n: Bus.toast.emit("Dafür fehlen dir %s $" % Hud.tsd(n - money), "bargeld"); Sfx.play("knack"); return false
 	money -= n; Sfx.play("kasse"); return true
 
-func leibwaechter() -> void:
+func leibwaechter(_frei := false) -> void:
 	for i in 12:
 		var a := randf() * TAU; var q := player.pos() + Vector3(cos(a) * 3, .05, sin(a) * 3)
 		if world.box_hits(q, Person.HW, Person.H): continue
@@ -371,17 +389,17 @@ func begin() -> void:
 
 func pause() -> void:
 	hud.visible = false; _locked = false; paused = true; pmenu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; save()
-	for n: Node in [player, people, traffic, police, jobs, kampf, gangs, reich, plan, story, fx]: n.process_mode = Node.PROCESS_MODE_DISABLED
+	for n: Node in [player, people, traffic, police, jobs, kampf, gangs, reich, plan, story, fx, versteck, crew, coups]: n.process_mode = Node.PROCESS_MODE_DISABLED
 
 func resume() -> void:
 	hud.visible = true; paused = false; pmenu.visible = false; grab()
-	for n: Node in [player, people, traffic, police, jobs, kampf, gangs, reich, plan, story, fx]: n.process_mode = Node.PROCESS_MODE_INHERIT
+	for n: Node in [player, people, traffic, police, jobs, kampf, gangs, reich, plan, story, fx, versteck, crew, coups]: n.process_mode = Node.PROCESS_MODE_INHERIT
 
 # ---------- Speichern ----------
 func save() -> void:
 	if not active or _stirbt: return
 	var d := {"v": 1, "money": money, "feed": feed, "outfit": player.outfit, "owned": player.owned, "spray": jobs.free_spray, "jobs": jobs.fertig, "third": player.third, "edits": world.edits, "placed": world.placed.keys(), "pos": player.pos(), "yaw": player.yaw, "hp": player.hp, "pz": player.panzer, "inv": player.inv.slots, "mag": player.mag,
-		"t": sky.t, "day": sky.day, "q": story.idx, "qn": story.n, "cars": traffic.save(), "reich": reich.save(), "frei": gangs.frei, "tote": gangs.tote, "tuerme": plan.tuerme, "bau": plan.bau, "fertig": plan._fertig, "hoch": player._hoch}
+		"t": sky.t, "day": sky.day, "q": story.idx, "qt": story.jetzt().get("t", "ENDE"), "vs": versteck.save(), "cr": crew.save(), "co": coups.save(), "qe": story.erledigt, "qn": story.n, "cars": traffic.save(), "reich": reich.save(), "frei": gangs.frei, "tote": gangs.tote, "tuerme": plan.tuerme, "bau": plan.bau, "fertig": plan._fertig, "hoch": player._hoch}
 	var f := FileAccess.open_compressed(SAVE, FileAccess.WRITE, FileAccess.COMPRESSION_DEFLATE)
 	if f: f.store_var(d); f.close()
 
@@ -399,5 +417,6 @@ func _apply_save() -> void:
 	for k: Vector2i in s.edits: world._um[k] = true
 	player.body.pos = s.pos + Vector3(0, .1, 0); player.yaw = s.yaw; player.hp = s.hp; player.panzer = s.pz; player.inv.slots = s.inv; player.mag = s.mag; player._fall_from = s.pos.y; player._hoch = s.hoch
 	sky.t = s.t; sky.day = s.day; sky.is_night = sky.t > SkyCycle.NIGHT_START and sky.t < SkyCycle.NIGHT_END; sky.apply()
-	story.idx = s.q; story.n = s.qn; if not s.cars.has("heiss"): traffic.recs.erase("heiss")
+	story.laden(s); if s.has("vs"): versteck.laden(s.vs); crew.laden(s.cr); coups.laden(s.co)
+	if not s.cars.has("heiss"): traffic.recs.erase("heiss")
 	traffic.recs.merge(s.cars, true); reich.laden(s.reich); gangs.frei = s.frei; gangs.tote = s.tote; plan.tuerme = s.tuerme; plan.bau = s.bau; plan._fertig = s.fertig; money = s.money; feed = s.feed; player.outfit = s.outfit; player.owned = s.owned; player.third = s.third; jobs.free_spray = s.spray; jobs.fertig = s.jobs

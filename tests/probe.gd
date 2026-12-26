@@ -9,7 +9,10 @@ func _ready() -> void:
 	get_tree().quit()
 func laden() -> void:
 	g.world.update_center(g.player.pos()); for i in 900: g.world.work(60000); await get_tree().process_frame; if g.world.pending() == 0: break
-func shot(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("/tmp/p_%s.png" % n)
+func shot(n: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 4: await get_tree().process_frame
+	await RenderingServer.frame_post_draw; RenderingServer.render_loop_enabled = false; get_viewport().get_texture().get_image().save_png("/tmp/p_%s.png" % n)
 func warte(s: float) -> void: var t := 0.0; while t < s: await get_tree().process_frame; t += get_process_delta_time()
 func hin(p: Vector3, y := 0.0) -> void: g.player.versetzen(p, y); await laden(); await warte(.3)
 func info() -> void: var r := RenderingServer; print("  Aufrufe ", r.get_rendering_info(r.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " Dreiecke ", r.get_rendering_info(r.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Leute ", g.people.all().size(), " Autos ", g.traffic.cars().size())
@@ -186,3 +189,49 @@ func sz_last() -> void:
 			if k in ["people", "traffic"]: for c in n.get_children(): c.set_process(true)
 		for m: Person in g.people.all(): if m.stuck > .3: print("   fest ", m.body.pos, " Ziel ", m.goal, " ", m.job, " Block davor ", DB.blocks[g.world.gv(Vector3i((m.body.pos + Vector3(-sin(m.yaw), 0.3, -cos(m.yaw)) * .6).floor()))].key if g.world.gv(Vector3i((m.body.pos + Vector3(-sin(m.yaw), 0.3, -cos(m.yaw)) * .6).floor())) else "Luft")
 	RenderingServer.render_loop_enabled = true
+
+func bauzu() -> void: for i in 900: if g.plan.bau.size(): await get_tree().process_frame
+func raeume(l: Array = Versteck.RAEUME.keys()) -> void: g.money = maxi(g.money, 60000); for k: String in l: g.versteck.raum_bauen(k); await bauzu(); await laden()
+func sz_versteck() -> void:
+	g.reich.follower = 6000; await raeume(); print("  Teile ", g.versteck.teile.keys().map(func(k: String) -> String: return "%s %d" % [k, g.versteck.teile[k].size()]), " Stärke ", g.versteck.staerke()); g.player.third = false
+	for e: Array in [["v_oben", Vector3(23, 25.02, 17), PI + .7, -.1], ["v_halle", Vector3(28, 16.02, 14), PI * .5 + .2, -.12], ["v_halle2", Vector3(14, 16.02, 15), -PI * .5, -.1], ["v_schlaf", Vector3(18.5, 16.02, 22), PI - .4, -.15], ["v_waffen", Vector3(23.5, 16.02, 22), PI, -.1], ["v_tunnel", Vector3(24.5, 16.02, 28.5), PI, 0], ["v_tiefe", Vector3(28, 9.02, 18), .9, -.1], ["v_panzer", Vector3(17.5, 9.02, 22.5), PI, -.1]]: g.player.versetzen(e[1], e[2]); g.player.pitch = e[3]; await warte(.5); await shot(e[0])
+	print("  Tuer ", g.world.gv(Vector3i(28, 16, 20))); g.versteck.tuer(Vector3i(28, 16, 20)); print("  offen ", g.world.gv(Vector3i(28, 17, 20))); await warte(6); print("  zu ", g.world.gv(Vector3i(28, 17, 20)))
+func sz_crew() -> void:
+	g.reich.follower = 6000; await raeume(["halle", "schlaf", "waffen"]); g.money = 60000
+	for k: String in ["bau", "fahrer", "dieb", "wand"]: print("  ", k, " ", g.crew.anheuern(k), " Ort ", g.crew.ort(k))
+	g.crew.wechsel("wand"); g.crew.wechsel("fahrer"); g.player.versetzen(Vector3(26, 16.02, 13.6), PI * .6); await warte(2.5); g.player.third = false; g.player.pitch = -.1; await shot("crew1"); print("  da ", g.crew.knoten.keys(), g.crew.knoten.values().map(func(n: Variant) -> Vector3: return n.body.pos)); g.player.third = true
+	await hin(Vector3(9.5, 25.02, 9), PI); await warte(2.5); await shot("crew2"); print("  mit ", g.crew.knoten.keys()); g.open_phone("crew"); await warte(.3); await shot("handy_crew"); g.phone.tab = "coups"; g.phone.refresh(); await warte(.3); await shot("handy_coups"); g.phone.tab = "bauen"; g.phone.refresh(); await warte(.3); await shot("handy_bauen"); g.close_phone()
+	for i in 6: g.crew._minute()
+	print("  Laune ", g.crew.da)
+	for k: String in Crew.LEUTE: var o := g.crew.ort(k); await hin(o + Vector3(0, 0, 3)); print("  Treffpunkt ", k, " ", o, " frei ", not g.world.box_hits(o, Person.HW, Person.H), " Boden ", g.world.solid(floori(o.x), 24, floori(o.z)))
+func sz_raid() -> void:
+	g.reich.follower = 6000; await raeume(["halle", "schlaf", "waffen"]); g.versteck.beute = 20000; g.player.versetzen(Vector3(19, 16.02, 17), -PI * .5); await warte(.5); g.give(DB.id("mp"), 1); g.versteck.ueberfall("hafen", 3); var t0 := Time.get_ticks_msec(); var z := 0.0
+	while g.versteck.raub.size() and z < 200:
+		await warte(4); z += 4; var r: Dictionary = g.versteck.raub
+		g.player.hp = 100
+		if r.size(): print("  t", int(z), " ", g.zeile(), " Feld ", g.versteck.feld and g.versteck.feld.fertig, " ", r.leute.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.tot < 0).map(func(m: Variant) -> Vector3i: return Vector3i(m.body.pos.floor())))
+		if int(z) in [12, 24]: await shot("raid%d" % int(z))
+	print("  Beute ", g.versteck.beute, " gewonnen ", g.versteck.gewonnen, " Schaden ", g.versteck._schaden.size())
+
+func sz_coup() -> void:
+	g.reich.follower = 6000; await raeume(["halle"]); g.give(DB.id("dynamit"), 12); g.give(DB.id("mp"), 1); g.money = 90000
+	for z: String in (OS.get_environment("Z").split(",") if OS.has_environment("Z") else PackedStringArray(["juwelier", "casino", "bank", "frachter"])): for w: String in Coups.WEGE:
+		if g.coups.phase: g.coups.abbrechen()
+		g.versteck.beute = 0; g.world.frisch(Coups.ZIELE[z].k); g.coups.ruhe.clear(); g.player.outfit = 0; g.player.select(1); g.player._waffe_t = 0; g.police._reset(); g.player.hp = 100; g.coups.starten(z); if g.coups.ziel == "": print(z, " geht nicht: ", g.coups.bereit(z)); continue
+		if g.coups.gesehen.size() < 3:
+			for i in 3: var p := g.coups.ort(z, Coups.ZIELE[z].punkte[i][0]); await hin(p); await warte(.6); print("  ", z, " Punkt ", i, " frei ", not g.world.box_hits(p, Person.HW, 1.7), " Boden ", g.world.gb(floori(p.x), 24, floori(p.z)), " gesehen ", g.coups.gesehen.size()); g.player.yaw = atan2(p.x - g.coups.mitte(z).x, p.z - g.coups.mitte(z).z); await warte(.3); await shot("%s_%d" % [z, i])
+		if not g.coups.geht(w): continue
+		g.coups.gesehen = {0: 1, 1: 1, 2: 1}; g.coups.plane(w); await laden(); await hin(g.coups.ort(z, Coups.ZIELE[z].punkte[0][0])); await warte(1); print("  ", z, "/", w, " Phase ", g.coups.phase, " Wachen ", g.coups.wachen.size(), " Zeile ", g.coups.zeile())
+		var o := Vector3i(Coups.ZIELE[z].k.x * 32, 0, Coups.ZIELE[z].k.y * 32); var ts: Array = []
+		for x in 32: for q in 32: for y in range(8, 60): if g.world.gb(o.x + x, y, o.z + q) == 57: ts.append(o + Vector3i(x, y, q))
+		print("   Tresore ", ts.size(), " ", ts)
+		if ts.is_empty(): print('   KEINE TRESORE'); continue
+		var f := Wegfeld.new(g.world, ts[0]); while not f.rechne(50000): pass
+		var c := Vector3i(g.coups.ort(z, Coups.ZIELE[z].punkte[2 if w == "tunnel" and z != "frachter" else 0][0]).floor()); var be := 1 << 28; for x in range(-4, 5): for q in range(-4, 5): be = mini(be, f.wert(c + Vector3i(x, 0, q)))
+		print("   ", z, "/", w, " Weg von draußen: ", be if be < 9999 else "ZU"); if ts.is_empty(): continue
+		if w == "tunnel" or z == "juwelier":
+			var fr := Vector3(ts[0]) + Vector3(.5, 0, .5); for d: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(2, 0, 0), Vector3(0, 0, -2)]: if not g.world.box_hits(fr + d + Vector3(0, .02, 0), .3, 1.75): g.player.versetzen(fr + d, atan2(d.x, d.z)); break
+			g.player.pitch = -.3; g.player.third = false; await warte(.4); await shot("%s_%s" % [z, w]); g.player.third = true
+		for t: Vector3i in ts.slice(0, Coups.ZIELE[z].saecke): g.kampf.explosion(Vector3(t) + Vector3(.5, .5, .5), 1.6, 5, g.player)
+		await warte(.6); print("   danach ", g.coups.zeile(), " Säcke ", g.coups.saecke, " Alarm ", g.coups.alarm, " Phase ", g.coups.phase, " Tasche ", g.player.inv.count(DB.id("beutesack")))
+		if g.coups.phase == 3: g.give(DB.id("beutesack"), g.coups.saecke); var b0 := g.versteck.beute; g.versteck.abliefern(); print("   Beute +", g.versteck.beute - b0, " Phase ", g.coups.phase); g.coups._frisch(z); await laden()
