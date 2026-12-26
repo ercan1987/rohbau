@@ -85,7 +85,7 @@ func repaint(c: String) -> void:
 func _setz_fahrer() -> void:
 	if fahrer: fahrer.queue_free()
 	_fm = Toon.mat(); var l: Dictionary = game.player.style() if not ai else {"skin": Person.SKIN.pick_random(), "shirt": Person.SHIRT.pick_random(), "pants": Person.PANTS.pick_random(), "hair": "17171c", "hat": Person.SHIRT.pick_random(), "extra": "muetze", "schuh": "15171c"}
-	fahrer = Toon.node(Person.teile(l), _fm, self, Vector3(0, -.12, .28)); _fm.set_shader_parameter("glied", Vector4(1.25, 1.25, 1.1, 1.1)); fahrer.rotation.x = -.22
+	fahrer = Toon.node(Person.teile(l), _fm, self, Vector3(0, .12, .3)); Figur.new().takt(9.0, {"sitzt": true}, _fm)
 
 static func _rad(x: float, z: float, r: float, w: float, vorn: bool) -> Array:
 	var p := Vector3(x, r, z)

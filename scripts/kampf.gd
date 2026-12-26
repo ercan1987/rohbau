@@ -23,7 +23,7 @@ func strahl(from: Vector3, dir: Vector3, reach: float, who: Node) -> Dictionary:
 		if m == who or m.tot >= 0 or (fr and m.job == "freund") or (who is Person and not fr and m.job == who.job): continue
 		if (m.body.pos - from).dot(dir) < -.5: continue
 		var a: Variant = AABB(m.body.pos - Vector3(.32, 0, .32), Vector3(.64, 1.8, .64)).intersects_segment(from, from + dir * o.t)
-		if a != null: o = {"t": from.distance_to(a), "node": m, "kopf": a.y - m.body.pos.y > 1.38}
+		if a != null: o = {"t": from.distance_to(a), "node": m, "kopf": a.y - m.body.pos.y > 1.18}
 	var ausser: Node = who.riding if who is Player else null
 	var c := game.traffic.hit(from, dir, o.t, ausser)
 	if c.size(): o = {"t": c.t, "node": c.car}

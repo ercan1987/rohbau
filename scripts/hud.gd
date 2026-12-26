@@ -205,15 +205,23 @@ func _quest(_sz: Vector2) -> void:
 
 ## Kopf mit Frisur oder Helm
 func face(at: Vector2, l: Dictionary, k: float) -> void:
-	var hel: bool = l.get("hat", "") != ""
-	draw_style_box(UI.sb(Color(l.shirt), int(8 * k)), Rect2(at + Vector2(-26, 24) * k, Vector2(52, 20) * k))
-	draw_style_box(UI.sb(Color(l.hair), int(12 * k)), Rect2(at + Vector2(-21, -22) * k, Vector2(42, 44) * k))
-	draw_style_box(UI.sb(Color(l.skin), int(9 * k)), Rect2(at + Vector2(-17, -16) * k, Vector2(34, 40) * k))
-	var blink := 1.0 if fmod(Time.get_ticks_msec() * .001, 3.4) > .14 else .15
-	for x: float in [-7.0, 7.0]: draw_rect(Rect2(at + Vector2(x - 2.5, 1 - 4 * blink) * k, Vector2(5, 8 * blink) * k), UI.INK)
-	var open := absf(sin(Time.get_ticks_msec() * .014)) * 5 if _say_n < _say.length() else 0.0
-	draw_style_box(UI.sb(Color("8a3b30"), int(2 * k)), Rect2(at + Vector2(-6, 13) * k, Vector2(12, 3 + open) * k))
-	if hel: draw_style_box(UI.sb(Color(l.hat), int(12 * k)), Rect2(at + Vector2(-21, -28) * k, Vector2(42, 22) * k)); draw_rect(Rect2(at + Vector2(-24, -10) * k, Vector2(48, 5) * k), Color(l.hat).darkened(.15))
+	l = Figur.voll(l); var hu: String = l.get("hat", ""); var ex: String = l.get("extra", ""); var ha := Color(l.hair); var sk := Color(l.skin); var ka := func(x: float, y: float, w: float, h: float, c: Color, r := 3) -> void: draw_style_box(UI.sb(c, int(r * k)), Rect2(at + Vector2(x, y) * k, Vector2(w, h) * k))
+	var zu := fmod(Time.get_ticks_msec() * .001, 3.4) < .14; var auf := absf(sin(Time.get_ticks_msec() * .014)) * 5 if _say_n < _say.length() else 0.0; var lang: bool = int(l.get("frisur", 0)) == 1 and hu == ""
+	if lang: ka.call(-24, -24, 48, 52, ha, 4)
+	if int(l.get("frisur", 0)) == 3 and hu == "": ka.call(-26, -32, 52, 36, ha, 8)
+	ka.call(-27, 26, 54, 18, Color(l.shirt), 4); if l.muster in [2, 5]: ka.call(-5, 26, 10, 18, Color(l.zier), 1)
+	ka.call(-23, -4, 46, 10, sk.darkened(.1), 2); ka.call(-20, -22, 40, 40, sk, 4); ka.call(-22, 8, 44, 17, sk.lightened(.05), 4)
+	if ex == "bart": ka.call(-22, 14, 44, 14, ha, 4); ka.call(-9, 9, 18, 4, ha.lightened(.1), 1)
+	if ex == "maske": ka.call(-23, 6, 46, 20, Color("1a1e25"), 4)
+	else: ka.call(-7, 15, 14, 3 + auf, Color("7a2f28"), 1)
+	for x: float in [-1.0, 1.0]:
+		if not zu: ka.call(x * 9.5 - 5.5, -9, 11, 10, Color.WHITE, 1); ka.call(x * 8.5 - 2.5, -8, 5, 8, UI.INK, 1)
+		ka.call(x * 9.5 - 7, -14.5, 14, 4, ha.darkened(.1), 1)
+	ka.call(-4, -3, 8, 11, sk.darkened(.12), 2)
+	if ex in ["brille", "boss"]: ka.call(-19, -11, 16, 11, Color("1a1e25"), 2); ka.call(3, -11, 16, 11, Color("1a1e25"), 2); ka.call(-20, -10, 40, 2.5, Color("1a1e25"), 0)
+	if hu != "": ka.call(-22, -33, 44, 16, Color(hu), 4); ka.call(-22 if ex == "muetze" else -25, -20, 44 if ex == "muetze" else 50, 5, Color(hu).darkened(.22), 1)
+	elif int(l.get("frisur", 0)) == 2: ka.call(-6, -36, 12, 18, ha, 2)
+	else: ka.call(-22, -29, 44, 11, ha, 3); ka.call(-10, -33, 28, 8, ha.lightened(.12), 3)
 
 var _who := ""
 var _say := ""

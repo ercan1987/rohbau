@@ -195,6 +195,13 @@ func raeuber(m: Person, dt: float) -> Vector3:
 			if fmod(m.hacken, .6) < dt: Sfx.at("hieb_" + str(DB.blocks[id].snd), Vector3(c), .8); game.fx.chips(Vector3(c) + Vector3.ONE * .5, id, 3)
 			if m.hacken > 1.0 + DB.hard[id] * .9: m.hacken = 0; game.world.set_block(c, 0, false); game.fx.chips(Vector3(c) + Vector3.ONE * .5, id, 12); Sfx.at("weg_" + str(DB.blocks[id].snd), Vector3(c), 1)
 			return Vector3.ZERO
+	# Hängt jemand an einer Ecke: erst zur Mitte der eigenen Zelle, notfalls einen Schritt weiterhelfen
+	if p.distance_to(m.fest_ort) > .25: m.fest_ort = p; m.fest_t = 0.0
+	else: m.fest_t += dt
+	if m.fest_t > 3.0:
+		m.fest_t = 0.0; var q := z + Vector3(0, .05, 0)
+		if not game.world.box_hits(q, Person.HW, Person.H): m.body.pos = q; m.body.vel = Vector3.ZERO; return Vector3.ZERO
+	elif m.fest_t > .7: var mi := Vector3(floorf(p.x) + .5, p.y, floorf(p.z) + .5) - p; if mi.length() > .06: return mi.normalized() * 1.6
 	if n.x == floori(p.x) and n.z == floori(p.z): m.steig = 3.2 if n.y > p.y else -3.4; return to.limit_length(1) * 3
 	if n.y > p.y + .4 and feld.leiter(Vector3i(p.floor())): m.steig = 3.2
 	m._dreh(z, dt); return to.normalized() * 4.0

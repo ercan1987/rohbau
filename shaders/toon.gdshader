@@ -10,6 +10,9 @@ uniform float flash = 0.0;
 uniform bool near_view = false;
 uniform vec4 glied = vec4(0.0);     // Beine, Arme um x
 uniform vec4 glied2 = vec4(0.0);    // Arme seitlich, Kopf nicken, Kopf drehen
+uniform vec4 glied3 = vec4(0.0);    // Knie links rechts, Ellbogen links rechts
+uniform vec4 koerper = vec4(0.0);   // auf und ab, vorlehnen, Oberkörper drehen, Beine drehen
+uniform vec2 gesicht = vec2(1.0);   // Augen offen, Mund offen
 uniform float rad = 0.0;
 uniform float lenk = 0.0;
 uniform vec3 lack : source_color = vec3(1.0);
@@ -24,7 +27,24 @@ void vertex() {
 	else if (id == 3) { m = rx(glied.z) * rz(glied2.x); } else if (id == 4) { m = rx(glied.w) * rz(glied2.y); }
 	else if (id == 5) { m = rx(rad); } else if (id == 6) { m = ry(lenk) * rx(rad); } else if (id == 7) { m = ry(rad); }
 	else if (id == 8) { m = ry(glied2.w) * rx(glied2.z); }
-	VERTEX = m * (VERTEX - p) + p; NORMAL = m * NORMAL;
+	vec3 q = VERTEX, nn = NORMAL;
+	if (id == 13) { q.y = p.y + (q.y - p.y) * gesicht.x; p = vec3(0.0, 1.17, 0.0); m = ry(glied2.w) * rx(glied2.z); }
+	if (id == 14) { q.y = p.y + (q.y - p.y) * gesicht.y; p = vec3(0.0, 1.17, 0.0); m = ry(glied2.w) * rx(glied2.z); }
+	if (id == 9 || id == 10) {
+		mat3 k = rx(id == 9 ? -glied3.x : -glied3.y); q = k * (q - p) + p; nn = k * nn;
+		p = vec3(p.x, 0.60, 0.0); m = rx(id == 9 ? glied.x : glied.y);
+	}
+	if (id == 11 || id == 12) {
+		mat3 k = rx(id == 11 ? glied3.z : glied3.w); if (id == 12) { k = k * rz(-glied2.y); }
+		q = k * (q - p) + p; nn = k * nn; p = vec3(p.x, 1.06, 0.0); m = id == 11 ? rx(glied.z) * rz(glied2.x) : rx(glied.w) * rz(glied2.y);
+	}
+	q = m * (q - p) + p; nn = m * nn;
+	if (id == 1 || id == 2 || id == 9 || id == 10) { mat3 b = ry(koerper.w); q = b * q; nn = b * nn; }
+	else if (id == 16) { mat3 b = ry(koerper.w * 0.5); q = b * q; nn = b * nn; q.y += koerper.x; }
+	else if (id == 3 || id == 4 || id == 8 || id > 10) {
+		vec3 w = vec3(0.0, 0.66, 0.0); mat3 b = ry(koerper.z) * rx(-koerper.y); q = b * (q - w) + w; nn = b * nn; q.y += koerper.x;
+	}
+	VERTEX = q; NORMAL = nn;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); vc = COLOR;
 	if (vc.r > 0.98 && vc.g < 0.02 && vc.b > 0.98) { vc.rgb = lack; }
 }

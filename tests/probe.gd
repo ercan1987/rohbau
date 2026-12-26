@@ -25,7 +25,7 @@ func sz_autos() -> void:
 	g.player.yaw = 0; g.player.pitch = -.2; await warte(1.5); await shot("autos"); info()
 func sz_leute() -> void:
 	await hin(Vector3(9.5, 25.02, 24), 0); var l := [People.VEGA, People.MANNI, People.COP_LOOK, People.SWAT_LOOK, Gangs.WER.hafen.look, Gangs.WER.neon.look, Gangs.WER.villen.look, Gangs.WER.bank.look, Gangs.WER.hafen.bosslook, Gangs.WER.neon.bosslook, Gangs.WER.villen.bosslook, Gangs.WER.bank.bosslook]; var w := ["", "", "pistole", "sturmgewehr", "schlaeger", "mp", "sturmgewehr", "schrotflinte", "schrotflinte", "mp", "sturmgewehr", "raketenwerfer"]
-	for i in 12: var p := Person.make(g, Vector3(6.2 + (i % 6) * 1.15, 25.02, 19 - (i / 6) * 2.4), "Test", l[i]); p.job = "freund"; p.gun = w[i]; p.yaw = PI; g.people.add_child(p); p.set_process(false); p._zeige(false); if i % 2: p._zielt = 1; p.pose(0)
+	for i in 12: var p := Person.make(g, Vector3(6.2 + (i % 6) * 1.15, 25.02, 19 - (i / 6) * 2.4), "Test", l[i]); p.job = "freund"; p.gun = w[i]; p.yaw = PI; g.people.add_child(p); p.set_process(false); p._zeige(false); if i % 2: p._zielt = 1; p.pose(0, .4)
 	g.player.yaw = 0; g.player.pitch = -.12; g.player.third = false; await warte(.5); await shot("leute"); g.player.third = true
 func drueck(a: String, s: float) -> void: Input.action_press(a); await warte(s); Input.action_release(a)
 func st() -> void: print("  Schritt ", g.story.idx, " ", g.story.jetzt().get("t", "-"), " Geld ", g.money, " Follower ", g.reich.follower, " Sterne ", g.police.stars, " Leben ", int(g.player.hp))
@@ -375,3 +375,53 @@ func sz_handyseiten() -> void:
 	g.reich.follower = 6000; await raeume(["halle", "schlaf", "tiefe"]); g.money = 50000; for k: String in ["bau", "fahrer"]: g.crew.anheuern(k)
 	g.story.idx = 20; for t: String in ["bauen", "crew", "coups", "handel", "reich", "autos", "tasche", "karte"]: g.open_phone(t); await warte(.3); await shot("h_" + t); g.close_phone()
 	g.coups.starten("juwelier"); g.coups.gesehen = {0: 1, 1: 1, 2: 1}; g.open_phone("coups"); await warte(.3); await shot("h_plan"); g.close_phone(); await warte(.5); await shot("h_spiel"); info()
+## Figuren aus der Nähe, in allen Haltungen
+func sz_figur() -> void:
+	g.story.idx = 9; g.player.third = true; g.player.pitch = -.12
+	for e: Array in [["zaun", Vector3(9.6, 25.02, 24), 0.0], ["wand", Vector3(-22, 25.02, 9.6), PI * .5], ["wand2", Vector3(-22, 25.02, 9.65), -PI * .5], ["ecke", Vector3(-22, 25.02, 9.65), 0.0], ["gasse", Vector3(5, 25.02, 40), 2.4]]: await hin(e[1], e[2]); await warte(.8); await shot("f_" + e[0]); print("  ", e[0], " Abstand ", g.player._foot_d, " Schulter ", g.player._schulter, " sichtbar ", g.player.figure.visible)
+	await hin(Vector3(5, 25.02, 40), 0); for c: Vehicle in g.traffic.cars(): c.queue_free()
+	Input.action_press("fwd"); await warte(.7); await shot("f_geh"); Input.action_press("run"); await warte(.6); await shot("f_renn"); Input.action_press("jump"); await warte(.22); await shot("f_sprung"); Input.action_release("jump"); Input.action_release("run"); Input.action_release("fwd"); await hin(Vector3(5, 25.02, 40), 0); await warte(.4); g.player._swing = .8; await get_tree().process_frame; await shot("f_schlag")
+	for w: String in ["pistole", "sturmgewehr"]: _waffe(w); g.player._waffe_t = 2; await warte(.6); g.player._waffe_t = 2; await shot("f_" + w)
+	Input.action_press("right"); g.player._waffe_t = 3; await warte(.6); await shot("f_seit"); Input.action_release("right"); g.give(DB.id("ziegel"), 5); for i in 9: if g.player.inv.slots[i][0] == DB.id("ziegel"): g.player.select(i)
+	await warte(2.6); await shot("f_block"); g.player.third = false; await warte(.4); await shot("f_ich"); g.player.select(7); await warte(.3); await shot("f_ich2"); g.player.third = true
+	var v := Vehicle.neu(g, "motorrad", "d8332a", Vector3(5, 25.05, 32), .6); v.rec = {"mine": true}; g.traffic.add_child(v); await warte(.3); g.traffic.enter(v); await warte(.8); await shot("f_moto")
+	# Wie stark springen die Beinwinkel von Bild zu Bild beim Beschleunigen?
+	g.player.dismount(); await hin(Vector3(5, 25.02, 60), 0); var mx := 0.0; var alt := 0.0; Input.action_press("fwd")
+	for i in 90: await get_tree().process_frame; var w: float = g.player.figure.fig.v[0]; mx = maxf(mx, absf(w - alt)); alt = w; if i == 30: Input.action_press("run"); if i == 60: Input.action_release("run")
+	Input.action_release("fwd"); print("  größter Beinsprung je Bild ", mx)
+var kam: Camera3D
+func blick(p: Vector3, z: Vector3, f := 40.0) -> void:
+	if not kam: kam = Camera3D.new(); add_child(kam)
+	kam.fov = f; kam.position = p; kam.look_at(z); kam.make_current()
+func sz_studio() -> void:
+	await hin(Vector3(5, 25.02, 176), 0); g.hud.visible = false; g.player.third = true; g.sky.t = .3; g.sky.apply(); for c: Vehicle in g.traffic.cars(): c.queue_free()
+	for m: Person in g.people.all(): m.queue_free()
+	g.people.set_process(false); g.traffic.set_process(false); var o := Vector3(-24, 25.02, 165); g.player.versetzen(o + Vector3(0, 0, 14), 0); await laden()
+	var l: Array = [g.player.style(), People.VEGA, People.MANNI, Crew.LEUTE.wand.look, Crew.LEUTE.hack.look, Crew.LEUTE.bumm.look, Crew.LEUTE.schuss.look, Gangs.WER.neon.bosslook, Gangs.WER.bank.bosslook, People.COP_LOOK, Gangs.WER.hafen.look, {}, {}, {}, {}, {}]; var ps: Array = []
+	for i in l.size(): var p := Person.make(g, o + Vector3((i % 8) * .98 - 3.4, 0, -(i / 8) * 1.6), "x", l[i]); p.job = "stehen"; p.yaw = PI; g.people.add_child(p); p.set_process(false); ps.append(p); p.rotation.y = PI; for k in 30: p.pose(0, .033); p.position = p.body.pos
+	blick(o + Vector3(0, 1.5, 5.4), o + Vector3(0, .85, 0), 60); await shot("s_reihe"); blick(o + Vector3(-1.9, 1.5, 2.6), o + Vector3(-1.9, 1.0, 0), 44); await shot("s_nah"); blick(o + Vector3(-3.4, 1.1, -5.6), o + Vector3(-1.0, .85, -1), 48); await shot("s_hinten")
+	for p: Person in ps: p.queue_free()
+	var h: Array = [["steh", {}, "", 0.0], ["geh", {}, "", 1.7], ["renn", {}, "", 6.2], ["spring", {"boden": false, "vy": 4.0}, "", 3.0], ["pistole", {"zielt": true}, "pistole", 0.0], ["gewehr", {"zielt": true}, "sturmgewehr", 0.0], ["traegt", {}, "sturmgewehr", 1.7], ["schlag", {"s": .6}, "schlaeger", 0.0], ["ruf", {"ruf": true}, "", 0.0], ["tanz", {"tanz": true}, "", 0.0], ["haende", {"haende": true}, "", 0.0], ["redet", {"redet": true}, "", 0.0], ["seit", {"zielt": true, "winkel": 1.2}, "mp", 3.0], ["faellt", {"faellt": true}, "", 0.0], ["sitzt", {"sitzt": true}, "", 0.0], ["nass", {"nass": true}, "", 1.5]]
+	ps = []
+	for i in h.size():
+		var p := Person.make(g, o + Vector3((i % 8) * 1.15 - 4, 0, -(i / 8) * 2.4), "x", l[(i * 3) % 11]); p.job = "stehen"; p.gun = h[i][2]; g.people.add_child(p); p.set_process(false); ps.append(p); p.position = p.body.pos; p.rotation.y = PI * .75
+		if h[i][1].has("s"): p.fig.schlag = h[i][1].s
+		for k in 44: p.pose(h[i][3], .033, h[i][1])
+	blick(o + Vector3(0, 2.3, 6.2), o + Vector3(0, .8, -.8), 62); await shot("s_posen"); for p: Person in ps: p.rotation.y = PI * .5
+	await shot("s_posen2"); for p: Person in ps: p.queue_free()
+	var bi: Array = []; var p := Person.make(g, o, "x", g.player.style()); p.job = "stehen"; g.people.add_child(p); p.set_process(false); p.position = p.body.pos; p.rotation.y = PI * .5; blick(o + Vector3(0, 1.0, 3.2), o + Vector3(0, .9, 0), 46)
+	for i in 6:
+		for k in 3: p.pose(6.2, .033)
+		await shot("s_lauf%d" % i)
+	blick(o + Vector3(1.6, 1.5, -2.6), o + Vector3(0, .95, 0), 40); p.rotation.y = PI; for k in 30: p.pose(0, .033)
+	await shot("s_ruecken"); p.queue_free(); var v := Vehicle.neu(g, "motorrad", "d8332a", o, PI * .6); v.ai = true; g.traffic.add_child(v); v.set_process(false); v._view(.1); blick(o + Vector3(0, 1.3, 3.4), o + Vector3(0, .85, 0), 44); await shot("s_moto")
+	v.queue_free(); for i in 8: var q := Person.make(g, o + Vector3(i * .98 - 3.4, 0, 0), "x"); q.job = "stehen"; g.people.add_child(q); q.set_process(false); q.position = q.body.pos; q.rotation.y = PI; q.pose(0, .4)
+	blick(o + Vector3(0, 1.5, 5.4), o + Vector3(0, .85, 0), 60); await shot("s_leute"); g.hud.visible = true
+	g.player.cam.make_current()
+
+func sz_echt() -> void:
+	g.story.idx = 9; g.player.third = true; g.player.pitch = -.12; await hin(Vector3(5, 25.02, 40), 0); RenderingServer.render_loop_enabled = true; Input.action_press("fwd")
+	for i in 9:
+		for k in 3: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("/tmp/p_e%d.png" % i); print("  ab ", (g.player.figure.position - g.player.body.pos as Vector3).length())
+	Input.action_release("fwd")

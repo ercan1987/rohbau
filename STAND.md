@@ -30,6 +30,14 @@ Sein Eindruck von Version 1: gefällt, viel Potenzial, aber eintönig. Leitgedan
 6. [x] **Viertel umbauen** (`stadt.gd`, `plan.gd`): Abriss, Mietshaus, Park, Mauer, Wachturm, Villa, Hotel, eigene Baupläne merken. Glanz, Nachtleben, Wohnen und Chaos ändern Leute, Autos und Einnahmen
 7. [x] **Abwechslung** (`leben.gd`): fünf Wetterlagen, Abwürfe, vier Zufallsereignisse, 20 goldene Tauben, vier kleine Geschichten, Tuning mit Nitro
 
+## Figuren: die Kantköpfe (`figur.gd`, seit 26.12.2026)
+- Wunsch von Ercan: etwas mehr wie Minecraft, aber anders und eigenständig, und nichts Verbuggtes
+- Eigene Merkmale: gefaste Kanten, breites Kinn, Blocknase, Balkenbrauen, Keiloberkörper, große Hände und Schuhe mit heller Sohle, Stufenhaare, fünf Kleidungsmuster. Ein Netz je Figur, Knie, Ellbogen, Blinzeln und Mund bewegt `toon.gdshader`
+- Der Schritt zählt nach Weg, alle Winkel laufen weich nach. Neue Haltungen in `Figur.takt` ergänzen
+- **Behobener Fehler:** Godot schaltet `_process` beim Einhängen in den Baum wieder ein. Die Spielfigur wurde dadurch jedes dritte Bild an den Startpunkt gesetzt. `set_process(false)` deshalb immer NACH `add_child`
+- Kamera: erst zur Schulter, dann nach hinten (`Player._platz`), Zäune und Glas zählen nicht
+- Ansehen: Testszenen `studio`, `figur`, `echt`
+
 ## Entscheidungen
 - Coup-Grundstücke werden danach von selbst repariert (`World.frisch`)
 - Alte Spielstände: Schritte werden über den Titel gemerkt (`story.erledigt`), neue kommen dazwischen

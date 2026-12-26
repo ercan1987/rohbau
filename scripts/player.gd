@@ -25,6 +25,8 @@ var target := MeshInstance3D.new()
 var tmat := ShaderMaterial.new()
 var hit: Dictionary = {}
 var third := true
+var _arm: MeshInstance3D          # Unterarm in der Ich-Perspektive
+var _nah := false
 var figure: Person
 var mag: Dictionary = {}          # Waffe -> Schuss im Magazin
 var laedt := 0.0
@@ -52,14 +54,14 @@ var _waffe_t := 0.0                # so lange nach dem letzten Schuss noch im An
 var _seit := 0.0
 var _hoch := 0
 const OUTFITS: Array[Dictionary] = [
-	{"name": "Straßenkluft", "shirt": "24272e", "pants": "2f3e55", "hat": "d8332a", "hair": "2c2320", "schuh": "f4f4f0", "price": 0},
-	{"name": "Freizeit", "shirt": "17b6b0", "pants": "c9b48c", "hat": "", "hair": "2c2320", "frisur": 0, "schuh": "f4f4f0", "price": 0},
+	{"name": "Straßenkluft", "muster": 2, "zier": "d8332a", "kette": true, "shirt": "24272e", "pants": "2f3e55", "hat": "d8332a", "hair": "2c2320", "schuh": "f4f4f0", "price": 0},
+	{"name": "Freizeit", "muster": 1, "zier": "f7f5ee", "shirt": "17b6b0", "pants": "c9b48c", "hat": "", "hair": "2c2320", "frisur": 0, "schuh": "f4f4f0", "price": 0},
 	{"name": "Maßanzug", "shirt": "1d2026", "pants": "1d2026", "hat": "", "hair": "2c2320", "frisur": 0, "extra": "boss", "schuh": "15171c", "price": 1200},
-	{"name": "Strandhemd", "shirt": "ff6b8a", "pants": "f7f5ee", "hat": "", "hair": "2c2320", "frisur": 0, "extra": "brille", "schuh": "c9b48c", "price": 250},
-	{"name": "Bauarbeiter", "shirt": "ff8a1f", "pants": "2f3e55", "hat": "ffc533", "hair": "2c2320", "weste": "ffc533", "schuh": "6b4326", "price": 180},
-	{"name": "Einbrecher", "shirt": "17191f", "pants": "17191f", "hat": "17191f", "extra": "maske", "hair": "2c2320", "schuh": "17191f", "price": 400},
-	{"name": "Goldener Boss", "shirt": "e8b62a", "pants": "f7f5ee", "hat": "e8b62a", "extra": "brille", "hair": "2c2320", "schuh": "e8b62a", "price": 25000},
-	{"name": "Wachdienst", "shirt": "2f3e55", "pants": "1f2329", "hat": "1b2740", "weste": "3a4a63", "hair": "2c2320", "schuh": "15171c", "price": 0}]
+	{"name": "Strandhemd", "muster": 1, "zier": "ffd35a", "shirt": "ff6b8a", "pants": "f7f5ee", "hat": "", "hair": "2c2320", "frisur": 0, "extra": "brille", "schuh": "c9b48c", "price": 250},
+	{"name": "Bauarbeiter", "muster": 0, "zier": "f7f5ee", "shirt": "ff8a1f", "pants": "2f3e55", "hat": "ffc533", "hair": "2c2320", "weste": "ffc533", "schuh": "6b4326", "price": 180},
+	{"name": "Einbrecher", "muster": 3, "zier": "2f3e55", "shirt": "17191f", "pants": "17191f", "hat": "17191f", "extra": "maske", "hair": "2c2320", "schuh": "17191f", "price": 400},
+	{"name": "Goldener Boss", "muster": 2, "zier": "f7f5ee", "kette": true, "shirt": "e8b62a", "pants": "f7f5ee", "hat": "e8b62a", "extra": "brille", "hair": "2c2320", "schuh": "e8b62a", "price": 25000},
+	{"name": "Wachdienst", "muster": 4, "zier": "ffc533", "shirt": "2f3e55", "pants": "1f2329", "hat": "1b2740", "weste": "3a4a63", "hair": "2c2320", "schuh": "15171c", "price": 0}]
 var outfit := 0
 var vorher := 0                    # Kleidung vor der Verkleidung
 var owned: Array = [0, 1]
@@ -67,7 +69,7 @@ var owned: Array = [0, 1]
 func _ready() -> void:
 	cam.fov = 74; cam.near = .05; cam.far = 1300; add_child(cam); cam.add_child(hand); hand.add_child(hand_mesh)
 	hand_mat = Toon.held_mat(); hand_tool_mat = Toon.mat(); hand_tool_mat.set_shader_parameter("near_view", true); hand_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var arm := Toon.node([["r", Vector3(.02, -.34, .22), Vector3(.13, .13, .5), "24272e", Vector3(-24, 0, 0), false, .05], ["r", Vector3(.02, -.27, .02), Vector3(.13, .12, .15), "e0a878", Vector3(-24, 0, 0), false, .05]], hand_tool_mat, hand); arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arm = Toon.node([["b", Vector3.ZERO, Vector3.ONE * .01, "24272e"]], hand_tool_mat, hand); _arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var bm := BoxMesh.new(); bm.size = Vector3.ONE * 1.004; target.mesh = bm; tmat.shader = load("res://shaders/target.gdshader"); target.material_override = tmat; target.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; target.top_level = true; target.visible = false; add_child(target)
 
 func style() -> Dictionary:
@@ -77,7 +79,9 @@ func style() -> Dictionary:
 func dress(i: int) -> void:
 	outfit = i
 	if is_instance_valid(figure): figure.queue_free()
-	figure = Person.make(game, body.pos, "", style()); figure.job = "spieler"; figure.set_process(false); figure.top_level = true; add_child(figure); _carried = -1
+	figure = Person.make(game, body.pos, "", style()); figure.job = "spieler"; figure.top_level = true; add_child(figure); figure.set_process(false); _carried = -1
+	var l := Figur.voll(figure.look); var haut: bool = l.muster in [0, 1] and l.get("extra", "") != "boss" and l.get("weste", "") == ""; var h := Vector3(-24, 0, 0)
+	if _arm: _arm.mesh = Toon.mesh([["k", Vector3(.02, -.345, .22), Vector3(.14, .15, .46), l.skin if haut else l.shirt, h, false, [.022, 1.0, 1.0]], ["b", Vector3(.02, -.275, .05), Vector3(.152, .162, .04), Color(l.shirt).darkened(.2).to_html(false), h], ["k", Vector3(.02, -.262, -.035), Vector3(.155, .15, .16), l.skin, h, false, [.03, 1.0, 1.0]], ["k", Vector3(-.055, -.235, -.05), Vector3(.05, .06, .09), l.skin, h, false, [.014, 1.0, 1.0]]])
 func umziehen(i: int) -> void:
 	dress(i); Sfx.play("setz_erde"); Bus.quest_event.emit("umgezogen", 1); var pol := game.police
 	Bus.toast.emit("Umgezogen: %s" % OUTFITS[i].name + (". So erkennt dich keiner" if pol.stars > 0 and pol.known_outfit != i and not pol.seen else ""), "tuch")
@@ -154,7 +158,7 @@ func _feuer(g: Dictionary, _dt: float) -> void:
 	var from := eye(); var d := look()
 	if game.touch.on: d = _zielhilfe(from, d, g)
 	var bew := clampf(Vector2(body.vel.x, body.vel.z).length() * .003, 0, .02); var streu: float = float(g.spread) * (1.0 - ziel * .6) + (bew if ziel < .5 else 0.0)
-	var mu := pos() + Vector3(0, 1.36, 0) + d * .8 + cam.global_transform.basis.x * .28 if third or riding else cam.global_position + d * .7 + cam.global_transform.basis.x * .2 - cam.global_transform.basis.y * .14
+	var mu := pos() + Vector3(0, 1.22, 0) + d * .8 + cam.global_transform.basis.x * .2 if third or riding else cam.global_position + d * .7 + cam.global_transform.basis.x * .2 - cam.global_transform.basis.y * .14
 	if riding: mu = riding.body.pos + Vector3(0, 1.5, 0) + d * 1.4; from = cam.global_position + look() * _cam_d
 	# Erst sehen, was das Fadenkreuz trifft, dann von der Mündung dorthin
 	if k == "raketenwerfer": var z := game.kampf.strahl(from, d, 120, self); game.kampf.schuss(mu, (from + d * z.t - mu).normalized(), g, self, streu)
@@ -255,15 +259,21 @@ func _view(dt: float) -> void:
 		var h := world.ray(riding.position + up, back, want + .4); if not h.is_empty(): want = maxf(1.4, h.t - .4)
 		_cam_d = lerpf(_cam_d, want, 1 - exp(-(20.0 if want < _cam_d else 4.0) * dt)); cam.position = riding.position - body.pos + up + back * _cam_d
 	elif third:
-		var b := cam.global_transform.basis; var piv := Vector3(0, 1.62 - _step_smooth, 0); var L := lerpf(3.3, 1.7, ziel); var off := b.x * lerpf(.58, .46, ziel) + b.z * L; var o: Vector3 = body.pos + piv; var hh := world.ray(o, off.normalized(), off.length() + .3); var k: float = 1.0 if hh.is_empty() else clampf((hh.t - .3) / off.length(), .02, 1.0)
-		_foot_d = lerpf(_foot_d, L * k, 1 - exp(-(25.0 if L * k < _foot_d else 8.0) * dt)); cam.position = piv + off * (_foot_d / L)
+		# Erst zur Schulter, dann nach hinten: Eine Wand neben dir schiebt die Kamera nur zur Seite, nicht in den Kopf
+		var b := cam.global_transform.basis; var piv := Vector3(0, 1.62 - _step_smooth, 0); var o: Vector3 = body.pos + piv; var seite := lerpf(.62, .5, ziel); seite = minf(seite, maxf(0, _platz(o, b.x, seite + .3) - .3)); _schulter = lerpf(_schulter, seite, 1 - exp(-10 * dt))
+		var L := lerpf(3.4, 1.7, ziel); var von := o + b.x * _schulter; var d := L
+		for q: Vector3 in [Vector3.ZERO, b.x * .16, -b.x * .16, b.y * .14, -b.y * .14]: d = minf(d, _platz(von + q, b.z, L + .25) - .25)
+		_foot_d = lerpf(_foot_d, maxf(.05, d), 1 - exp(-(25.0 if d < _foot_d else 6.0) * dt)); cam.position = piv + b.x * _schulter + b.z * _foot_d
 	if _shake > .01: cam.rotation += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * .018
-	var close: bool = not third or _foot_d < 1.0
+	_nah = _foot_d < (.95 if _nah else .7); var close: bool = not third or _nah
 	if is_instance_valid(figure):
-		figure.visible = riding == null and not close; hand.visible = riding == null and close; figure.position = body.pos - Vector3(0, _step_smooth, 0); figure._t += dt; figure._zielt = _waffe_t if waffe().size() and _waffe_t > 0 or ziel > .1 and waffe().size() else 0.0; if ziel > .1 and waffe().size(): figure._zielt = 1
-		var bv := Vector2(body.vel.x, body.vel.z); var fy := yaw if figure._zielt > 0 or _swing > 0 or bv.length() < .6 else atan2(-bv.x, -bv.y); figure.rotation = Vector3(0, lerp_angle(figure.rotation.y, fy, 1 - exp(-14 * dt)), 0); figure.pose(bv.length())
-		if _swing > 0 and waffe().is_empty(): var a: Vector4 = figure.mat.get_shader_parameter("glied"); a.w = 1.3 + sin(_swing * PI) * 1.1; figure.mat.set_shader_parameter("glied", a)
-		_trage(); var fl := world.light_at(body.pos + Vector3(0, 1, 0)); figure.mat.set_shader_parameter("lsky", fl.x); figure.mat.set_shader_parameter("lblk", fl.y); figure.mat.set_shader_parameter("flash", 1.0 if _hurt_t > .04 else 0.0)
+		figure.visible = riding == null and not close; hand.visible = riding == null and close; figure.position = body.pos - Vector3(0, _step_smooth, 0); figure._zielt = _waffe_t if waffe().size() and _waffe_t > 0 or ziel > .1 and waffe().size() else 0.0; if ziel > .1 and waffe().size(): figure._zielt = 1
+		var bv := Vector2(body.vel.x, body.vel.z); var fy := yaw if figure._zielt > 0 or _swing > 0 or bv.length() < .6 else atan2(-bv.x, -bv.y); figure.rotation = Vector3(0, lerp_angle(figure.rotation.y, fy, 1 - exp(-14 * dt)), 0); figure.fig.schlag = _swing if waffe().is_empty() else 0.0
+		var nass := world.gb(floori(body.pos.x), floori(body.pos.y + .9), floori(body.pos.z)) == 50; var dreh := wrapf(yaw - figure.rotation.y, -PI, PI); _am_boden = .12 if body.on_floor or climbing() else _am_boden - dt
+		figure.pose(bv.length(), dt, {"boden": _am_boden > 0 or nass, "vy": body.vel.y, "winkel": atan2(-bv.x, -bv.y) - figure.rotation.y, "nick": pitch * .8, "dreh": dreh if absf(dreh) < 1.7 else 0.0, "nass": nass})
+		_trage()
+		if is_instance_valid(_carry): _carry.transform = figure.fig.hand() * Transform3D(Basis().scaled(Vector3.ONE * .26), Vector3(0, -.18, -.02))
+		var fl := world.light_at(body.pos + Vector3(0, 1, 0)); figure.mat.set_shader_parameter("lsky", fl.x); figure.mat.set_shader_parameter("lblk", fl.y); figure.mat.set_shader_parameter("flash", 1.0 if _hurt_t > .04 else 0.0)
 	var l := world.light_at(cam.global_position); var hell := maxf(l.x * (.55 if game.sky.is_night else 1.0), l.y); RenderingServer.global_shader_parameter_set("g_head", clampf((.42 - hell) * 2.2, 0, .8) if riding == null else (.55 if game.sky.is_night else 0.0))
 	for m: ShaderMaterial in [hand_mat, hand_tool_mat]: m.set_shader_parameter("lsky", l.x); m.set_shader_parameter("lblk", l.y)
 	if held() != _hand_id: _set_hand(held())
@@ -271,12 +281,25 @@ func _view(dt: float) -> void:
 	hand.position = Vector3(lerpf(.44, .0, ziel) - s * .12 + cos(_bob * 1.3) * .012 * (1 - ziel), lerpf(-.3, -.2, ziel) + s * .06 + absf(sin(_bob * 1.3)) * .016 * (1 - ziel) - (.25 if laedt > 0 else 0.0), -.74 - s * .14 + _kick * .09); if held() == 0: hand.position += Vector3(.02, .15, -.04)
 	hand.rotation = Vector3(-s * .9 + _kick * .09, s * .25, 0)
 
+var _schulter := .6
+var _am_boden := 0.0
+## Freie Strecke für die Kamera. Zäune, Glas, Laub, Masten und Gerüste stören nicht
+func _platz(o: Vector3, d: Vector3, l: float) -> float:
+	var weg := 0.0
+	for i in 5:
+		var h := world.ray(o + d * weg, d, l - weg)
+		if h.is_empty(): return l
+		if DB.opaque[h.id] == 1 and h.id != 47: return weg + h.t
+		weg += maxf(h.t, 0) + .55
+		if weg >= l: return l
+	return weg
+
 ## Waffe oder Werkzeug steckt im Netz der Figur, Blöcke hängen als kleines Teil daran
 func _trage() -> void:
 	if _carried == held(): return
 	_carried = held(); var k := held_key(); var tool := k if held() and not DB.is_block(held()) and Toon.tool_parts(k).size() else ""; figure.ruesten(tool)
 	if is_instance_valid(_carry): _carry.queue_free(); _carry = null
-	if held() and DB.is_block(held()): _carry = MeshInstance3D.new(); _carry.mesh = Toon.block_mesh(held()); _carry.material_override = hand_mat; _carry.scale = Vector3.ONE * .24; _carry.position = Vector3(.27, .66, -.1); figure.add_child(_carry)
+	if held() and DB.is_block(held()): _carry = MeshInstance3D.new(); _carry.mesh = Toon.block_mesh(held()); _carry.material_override = hand_mat; _carry.scale = Vector3.ONE * .24; figure.add_child(_carry)
 
 func _set_hand(id: int) -> void:
 	_hand_id = id; hand_mesh.mesh = null; hand_mesh.transform = Transform3D.IDENTITY

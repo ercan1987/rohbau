@@ -1,7 +1,7 @@
 class_name Person
 extends Node3D
 ## Ein Mensch: Passant, Polizist, Gangster, Freund oder Boss. Ein einziges Netz, Arme und Beine bewegt der Shader.
-const HW := .28
+const HW := .32
 const H := 1.74
 const SKIN: Array[String] = ["f2c9a0", "e0a878", "b97a4e", "8a5534", "f5d7b8", "6b4128"]
 const HAIR: Array[String] = ["2c2320", "6b4326", "c98f45", "8c8f94", "a8402a", "17171c"]
@@ -52,48 +52,28 @@ var raub := false              # will an deinen Tresor
 var flieht := false
 var steig := 0.0
 var hacken := 0.0
+var fest_ort := Vector3.INF
+var fest_t := 0.0
 var _zielt := 0.0
 var mg: MeshInstance3D = null
 
 static func make(g: Main, p: Vector3, n: String, style := {}) -> Person:
 	var m := Person.new(); m.game = g; m.body.pos = p; m.who = n; m.home = p; m.corner = Karte.bei(p)
 	m.look = {"skin": SKIN.pick_random(), "hair": HAIR.pick_random(), "shirt": SHIRT.pick_random(), "pants": PANTS.pick_random(), "hat": "", "frisur": randi() % 4, "extra": ""}
+	if style.is_empty():
+		# Passanten: Mützen, Kappen, Brillen und Bärte bunt gemischt
+		var r := randf()
+		if r < .16: m.look.hat = SHIRT.pick_random(); m.look.extra = "muetze" if randf() < .5 else ""
+		elif r < .3: m.look.extra = "brille"
+		elif r < .42: m.look.extra = "bart"
 	m.look.merge(style, true); return m
 
 ## Körperteile einer Figur. Glied 1/2 Beine, 3/4 Arme, 8 Kopf
-static func teile(l: Dictionary, weapon := "") -> Array:
-	var sh: String = l.shirt; var pa: String = l.pants; var sk: String = l.skin; var ha: String = l.hair; var D := "1c1f26"; var dk := Color(sh).darkened(.22).to_html(false)
-	var kopf := [["r", Vector3(0, 1.53, 0), Vector3(.27, .31, .28), sk, Vector3.ZERO, false, .11], ["b", Vector3(-.065, 1.55, -.138), Vector3(.045, .055, .012), "ffffff"], ["b", Vector3(.065, 1.55, -.138), Vector3(.045, .055, .012), "ffffff"], ["b", Vector3(-.06, 1.548, -.146), Vector3(.024, .036, .01), D], ["b", Vector3(.06, 1.548, -.146), Vector3(.024, .036, .01), D], ["r", Vector3(0, 1.505, -.15), Vector3(.05, .06, .05), Color(sk).darkened(.06).to_html(false), Vector3.ZERO, false, .02], ["b", Vector3(0, 1.435, -.138), Vector3(.08, .018, .012), "8a3b30"]]
-	if l.get("hat", "") != "":
-		kopf.append(["r", Vector3(0, 1.66, .01), Vector3(.3, .13, .31), l.hat, Vector3.ZERO, false, .06])
-		if l.get("extra", "") != "muetze": kopf.append(["r", Vector3(0, 1.62, -.17), Vector3(.26, .03, .16), Color(l.hat).darkened(.25).to_html(false), Vector3.ZERO, false, .014])
-	else:
-		match int(l.get("frisur", 0)):
-			0: kopf.append_array([["r", Vector3(0, 1.67, .015), Vector3(.3, .11, .31), ha, Vector3.ZERO, false, .05], ["r", Vector3(0, 1.58, .11), Vector3(.3, .22, .11), ha, Vector3.ZERO, false, .05]])
-			1: kopf.append_array([["r", Vector3(0, 1.67, .02), Vector3(.31, .12, .32), ha, Vector3.ZERO, false, .055], ["r", Vector3(0, 1.47, .12), Vector3(.33, .42, .12), ha, Vector3.ZERO, false, .055], ["r", Vector3(-.145, 1.5, .03), Vector3(.05, .3, .16), ha, Vector3.ZERO, false, .024], ["r", Vector3(.145, 1.5, .03), Vector3(.05, .3, .16), ha, Vector3.ZERO, false, .024]])
-			2: kopf.append(["r", Vector3(0, 1.71, 0), Vector3(.12, .16, .34), ha, Vector3.ZERO, false, .05])
-			3: kopf.append_array([["e", Vector3(0, 1.67, .03), Vector3(.4, .3, .4), ha]])
-	if l.get("extra", "") in ["brille", "boss"]: kopf.append_array([["b", Vector3(-.068, 1.55, -.152), Vector3(.1, .07, .02), D, Vector3.ZERO, .85], ["b", Vector3(.068, 1.55, -.152), Vector3(.1, .07, .02), D, Vector3.ZERO, .85], ["b", Vector3(0, 1.565, -.15), Vector3(.26, .014, .016), D]])
-	if l.get("extra", "") == "bart": kopf.append(["r", Vector3(0, 1.43, -.09), Vector3(.24, .13, .13), ha, Vector3.ZERO, false, .05])
-	if l.get("extra", "") == "maske": kopf.append(["r", Vector3(0, 1.46, -.03), Vector3(.285, .15, .25), D, Vector3.ZERO, false, .06])
-	var b := [["r", Vector3(0, 1.08, 0), Vector3(.42, .5, .25), sh, Vector3.ZERO, false, .09], ["r", Vector3(0, .83, 0), Vector3(.36, .16, .235), pa, Vector3.ZERO, false, .06], ["c", Vector3(0, 1.36, 0), Vector3(.12, .1, .14), sk], ["b", Vector3(0, .895, 0), Vector3(.365, .035, .24), D], ["g", 8, Vector3(0, 1.38, 0), kopf]]
-	if l.get("weste", "") != "": b.append_array([["r", Vector3(0, 1.1, 0), Vector3(.46, .38, .3), l.weste, Vector3.ZERO, false, .06], ["b", Vector3(0, 1.16, .152), Vector3(.28, .07, .01), "f7f5ee"]])
-	if l.get("extra", "") == "boss": b.append_array([["t", Vector3(0, 1.17, -.128), Vector3(.13, .28, .012), "f7f5ee", Vector3.ZERO, false, [1.7, 1.0, 0.0]], ["b", Vector3(0, 1.13, -.137), Vector3(.045, .22, .01), "d8a12a"]])
-	for s: int in [0, 1]:
-		var x := -.1 if s == 0 else .1
-		b.append(["g", 1 + s, Vector3(x, .8, 0), [["r", Vector3(x, .46, 0), Vector3(.165, .7, .185), pa, Vector3.ZERO, false, .055], ["r", Vector3(x, .06, -.04), Vector3(.15, .12, .29), l.get("schuh", "f1f1f1"), Vector3.ZERO, false, .045]]])
-		var ax := -.265 if s == 0 else .265; var arm := [["r", Vector3(ax, 1.14, 0), Vector3(.135, .36, .15), sh, Vector3.ZERO, false, .055], ["r", Vector3(ax, .9, 0), Vector3(.1, .3, .11), sk if l.get("extra", "") != "boss" else dk, Vector3.ZERO, false, .04], ["r", Vector3(ax, .74, 0), Vector3(.095, .11, .11), sk, Vector3.ZERO, false, .04]]
-		if s == 1 and weapon != "":
-			for t: Array in Toon.tool_parts(weapon):
-				# Waffe zeigt nach unten, wenn der Arm hängt
-				var q := t.duplicate(); var r := Basis(Vector3.RIGHT, -PI / 2); q[1] = r * t[1] + Vector3(ax, .72, -.03); var e: Vector3 = (r * Basis.from_euler((t[4] if t.size() > 4 else Vector3.ZERO) * PI / 180.0)).get_euler() * 180.0 / PI
-				if q.size() > 4: q[4] = e
-				else: q.append(e)
-				arm.append(q)
-		b.append(["g", 3 + s, Vector3(ax, 1.28, 0), arm])
-	return b
+static func teile(l: Dictionary, weapon := "") -> Array: return Figur.teile(l, weapon)
+var fig := Figur.new()
 
 func _ready() -> void:
+	if job == "gang" or job == "cop": look["brau"] = 1
 	position = body.pos; netz = Toon.node(teile(look, gun), mat, self)
 	if boss: scale = Vector3.ONE * 1.12
 func ruesten(k: String) -> void:
@@ -103,20 +83,17 @@ func ruesten(k: String) -> void:
 func sagt(t: String, sec := 2.6, col := UI.PAPER) -> void:
 	if tot >= 0: return
 	if not bubble:
-		bubble = Label3D.new(); bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED; bubble.font = UI.semi; bubble.font_size = 44; bubble.outline_size = 14; bubble.pixel_size = .0052; bubble.position.y = 2.1; bubble.outline_modulate = UI.INK; bubble.width = 620; bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; bubble.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; bubble.offset = Vector2(0, 30); add_child(bubble)
+		bubble = Label3D.new(); bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED; bubble.font = UI.semi; bubble.font_size = 44; bubble.outline_size = 14; bubble.pixel_size = .0052; bubble.position.y = 2.15; bubble.outline_modulate = UI.INK; bubble.width = 620; bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; bubble.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; bubble.offset = Vector2(0, 30); add_child(bubble)
 	bubble.visible = true; bubble.text = t; bubble.modulate = col; _bubble_t = sec
 
 func call_police(what: String, sev: int, sec := 7.0) -> void: calling = sec; _tip = [what, sev]; goal = Vector3.INF
 
-func pose(sp: float) -> void:
-	var sw := sin(_t * (4.0 + sp * 2.2)) * clampf(sp * .4, 0, .95); var a := Vector4(sw, -sw, -sw * .8, sw * .8); var b := Vector4.ZERO
-	if _zielt > 0 and gun != "" and gun != "schlaeger": a.w = 1.5; a.z = 1.32; b.x = -.5
-	elif _zielt > 0: a.w = 1.2 + sin(_t * 14) * .9
-	elif calling > 0: a.w = 2.5
-	elif job == "tanz": a = Vector4(sin(_t * 7) * .3, -sin(_t * 7) * .3, 2.4 + sin(_t * 7) * .6, 2.4 - sin(_t * 7) * .6); b.w = sin(_t * 3.5) * .4
-	elif angst > 0 and sp < .3: a.z = 2.9; a.w = 2.9
-	elif _bubble_t > 0 and sp < .2: a.w = 1.1 + sin(_t * 7) * .3
-	mat.set_shader_parameter("glied", a); mat.set_shader_parameter("glied2", b)
+func pose(sp: float, dt: float, mehr := {}) -> void:
+	var e := {"tempo": sp, "boden": body.on_floor or tot >= 0, "vy": body.vel.y, "waffe": gun, "zielt": _zielt > 0, "ruf": calling > 0, "tanz": job == "tanz", "haende": angst > 0 and sp < .3 and gun == "", "redet": _bubble_t > 0, "faellt": tot >= 0, "nick": _nick, "dreh": _kopf_dreh}
+	if sp > .3: e["winkel"] = atan2(-body.vel.x, -body.vel.z) - yaw
+	e.merge(mehr, true); fig.takt(dt, e, mat)
+var _nick := 0.0
+var _kopf_dreh := 0.0
 
 func feindlich() -> bool: return tot < 0 and (job == "gang" and wut > 0 or job == "cop" and game.police.stars > 1)
 
@@ -156,18 +133,28 @@ func _aus(von: Vector3, taeter: Node) -> void:
 var _acc := 0.0
 var _slot := randi() % 3
 func _process(dt: float) -> void:
+	# Die Spielfigur steuert allein player.gd. Godot schaltet _process beim Einhängen wieder ein, deshalb hier doppelt gesichert
+	if job == "spieler": set_process(false); return
 	if not game.laeuft(): return
 	_acc += dt; var fern := (body.pos as Vector3).distance_squared_to(game.player.pos()) > 26.0 * 26.0
 	if fern and (Engine.get_process_frames() + _slot) % 3 != 0: return
 	var n := clampi(ceili(_acc / .034), 1, 4); var d := minf(_acc / n, .04); _acc = 0
 	for i in n: if not is_queued_for_deletion(): _tick(d)
-	_zeige(fern)
+	_zeige(fern, d * n)
 
-func _zeige(_fern: bool) -> void:
+func _zeige(_fern: bool, dt := .016) -> void:
 	position = body.pos - Vector3(0, _smooth, 0)
 	if tot >= 0: var k := minf(1, tot * 3.2); rotation = Vector3(_fall * k * k * PI / 2, yaw, 0); position.y += .12 * k
-	else: rotation = Vector3(0, yaw, 0); pose(Vector2(body.vel.x, body.vel.z).length())
+	else: rotation = Vector3(0, yaw, 0)
+	if not _fern or tot < 0: _blick(); pose(Vector2(body.vel.x, body.vel.z).length() if tot < 0 else 0.0, dt)
 	var l := game.world.light_at(position + Vector3(0, 1, 0)); mat.set_shader_parameter("lsky", l.x); mat.set_shader_parameter("lblk", l.y); mat.set_shader_parameter("flash", 1.0 if _flash > 0 else 0.0)
+
+## Kopf folgt dem Spieler, wenn er nah ist, beim Zielen dem Gegner
+func _blick() -> void:
+	var o := game.player.pos() + Vector3(0, 1.4, 0) - body.pos - Vector3(0, 1.4, 0) as Vector3; var d := o.length(); _nick = 0; _kopf_dreh = 0
+	if tot >= 0 or d > 9 or d < .3 or job == "tanz" or _zielt > 0 and feind != null: return
+	var w := wrapf(atan2(-o.x, -o.z) - yaw, -PI, PI)
+	if absf(w) < 1.5: _kopf_dreh = w; _nick = clampf(atan2(o.y, Vector2(o.x, o.z).length()), -.5, .5)
 
 func _dreh(p: Vector3, dt: float, k := 8.0) -> void: yaw = lerp_angle(yaw, atan2(-(p.x - body.pos.x), -(p.z - body.pos.z)), 1 - exp(-k * dt))
 
@@ -280,7 +267,7 @@ func kampf(z: Node3D, dt: float) -> Vector3:
 			else: z.treffer(16, p, self)
 		else:
 			var salve: bool = g.auto and randf() < .75; _schuss = g.rate * (1.6 if salve else 1.0) if salve else randf_range(.7, 1.5) * (.7 if boss else 1.0)
-			var m := p + Vector3(0, 1.32, 0) + Vector3(-sin(yaw), 0, -cos(yaw)) * .7; var q := zp + Vector3(0, .95, 0); var streu := .05 + d * .0012 + (.03 if z is Player and Vector2(z.body.vel.x, z.body.vel.z).length() > 5 else 0.0)
+			var m := p + Vector3(0, 1.2, 0) + Vector3(-sin(yaw), 0, -cos(yaw)) * .7; var q := zp + Vector3(0, .95, 0); var streu := .05 + d * .0012 + (.03 if z is Player and Vector2(z.body.vel.x, z.body.vel.z).length() > 5 else 0.0)
 			game.kampf.schuss(m, (q - m).normalized(), g, self, streu, .42 if not boss else .6)
 	if g.is_empty() or has_meta("turm"): return Vector3.ZERO
 	var s := Vector3(cos(yaw), 0, -sin(yaw)) * _seite * 2.4

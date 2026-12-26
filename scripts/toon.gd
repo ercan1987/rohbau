@@ -26,6 +26,7 @@ static func _add(o: Dictionary, parts: Array, id: int, pv: Vector3) -> void:
 		match p[0]:
 			"b": f = _kasten(s, Vector2.ONE, 0)
 			"t": f = _kasten(s, Vector2(ex[0], ex[1]), ex[2])
+			"k": f = _kant(s, ex[0], Vector2(ex[1], ex[2]))
 			"r": f = _rund(s, ex if ex != null else minf(minf(s.x, s.y), s.z) * .3)
 			"e": var m := SphereMesh.new(); m.radius = .5; m.height = 1; m.radial_segments = 12; m.rings = 6; var a := m.get_mesh_arrays(); var vv: PackedVector3Array = a[0]; var nn: PackedVector3Array = a[1]; for i in vv.size(): vv[i] *= s; nn[i] = (nn[i] / s).normalized()
 			"c":
@@ -46,6 +47,35 @@ static func _kasten(s: Vector3, top: Vector2, dz: float) -> Array:
 		for c: Vector3 in p: v.append(c); n.append(nn)
 		ix.append_array(PackedInt32Array([e, e + 1, e + 2, e, e + 2, e + 3]))
 	return [v, n, ix]
+
+## Kasten mit gefasten Kanten, oben auf Wunsch breiter oder schmaler
+static func _kant(s: Vector3, r: float, top: Vector2) -> Array:
+	var k := [s, r, top]
+	if _box.has(k): return _box[k]
+	var h := s * .5; r = minf(r, minf(h.x, minf(h.y, h.z)) * .9); var v := PackedVector3Array(); var n := PackedVector3Array(); var ix := PackedInt32Array()
+	# Je Ecke drei Punkte: e.x, e.y, e.z Vorzeichen, a = Achse, auf deren Fläche der Punkt liegt
+	var pt := func(e: Vector3, a: int) -> Vector3:
+		var p := Vector3.ZERO
+		for j in 3: p[j] = e[j] * (h[j] if j == a else h[j] - r)
+		var f := (p.y / h.y + 1.0) * .5; p.x *= lerpf(1.0, top.x, f); p.z *= lerpf(1.0, top.y, f); return p
+	var fl := func(l: Array) -> void:
+		var q := ((l[2] - l[0]) as Vector3).cross(l[1] - l[0]).normalized(); var m := Vector3.ZERO
+		for p: Vector3 in l: m += p
+		if q.dot(m) < 0: l.reverse(); q = -q
+		var b := v.size()
+		for p: Vector3 in l: v.append(p); n.append(q)
+		ix.append_array(PackedInt32Array([b, b + 1, b + 2]))
+		if l.size() == 4: ix.append_array(PackedInt32Array([b, b + 2, b + 3]))
+	for a in 3:
+		var u := (a + 1) % 3; var w := (a + 2) % 3
+		for s1: float in [-1.0, 1.0]:
+			var l: Array = []
+			for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]: var e := Vector3.ZERO; e[a] = s1; e[u] = c.x; e[w] = c.y; l.append(pt.call(e, a))
+			fl.call(l)
+			# Fasen entlang der Achse a, zwischen den Flächen u und w
+			for s2: float in [-1.0, 1.0]: var e0 := Vector3.ZERO; e0[a] = -1; e0[u] = s1; e0[w] = s2; var e1 := e0; e1[a] = 1; fl.call([pt.call(e0, u), pt.call(e1, u), pt.call(e1, w), pt.call(e0, w)])
+	for x: float in [-1.0, 1.0]: for y: float in [-1.0, 1.0]: for zz: float in [-1.0, 1.0]: var e := Vector3(x, y, zz); fl.call([pt.call(e, 0), pt.call(e, 1), pt.call(e, 2)])
+	_box[k] = [v, n, ix]; return _box[k]
 
 static func _rund(s: Vector3, r: float) -> Array:
 	var k := [s, r]
