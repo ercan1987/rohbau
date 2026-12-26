@@ -49,7 +49,6 @@ Zuletzt: 26.12.2026. **Loothattan** ist der Nachfolger der alten Blockwelt „Ro
 
 ## Was sonst noch hier liegt
 - `docs/insel/`: Weiterleitung zu **Dollopelago** (`ercan1987/dollopelago`). **Nicht löschen**, sonst gehen alte Links und geteilte Inseln ins Leere
-- `docs/bruchbude/`: gehört zu `ercan1987/bruchbude`
 - `hochhaus/`, spielbar unter https://ercan1987.github.io/rohbau/hochhaus/
 - Die alte Blockwelt mit Beton, Strom und Nachtbetrieb: Commit `3323524`
 
