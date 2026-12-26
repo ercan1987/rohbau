@@ -61,21 +61,28 @@ func _win(t: String, fame := 40) -> void:
 	game.post(LIST[cur].by, {"wagen": "Feiner Wagen. Der hat hier nie gestanden, klar?", "kurier": "Paket da, Kunde glücklich, Kurier verschwitzt.", "taxi": "Fünf Sterne. Der Fahrer hat nur zweimal den Bordstein geküsst.", "rennen": "Was für ein Rennen! Revanche?", "jagd": "Sauber. Die Straße atmet auf."}[cur]); _end()
 
 func _race() -> void:
-	var k := Karte.bei(game.player.pos()); var prev := -1; k = k.clamp(Vector2i(-5, -5), Vector2i(5, 5)); points = []; var lanes: Array[Vector3] = []; var d := 0
-	for i in 8:
+	# Los geht es in Fahrtrichtung zur nächsten Kreuzung
+	var pv: Vehicle = game.player.riding; var h := pv.heading(); var pp := pv.body.pos as Vector3; var d := (0 if h.x > 0 else 1) if absf(h.x) > absf(h.z) else (2 if h.z > 0 else 3); var fx := (pp.x - 5) / 32; var fz := (pp.z - 5) / 32
+	var k := Vector2i(roundi(fx), roundi(fz))
+	match d:
+		0: k.x = floori(fx + .25) + 1
+		1: k.x = ceili(fx - .25) - 1
+		2: k.y = floori(fz + .25) + 1
+		3: k.y = ceili(fz - .25) - 1
+	k = k.clamp(Vector2i(-6, -6), Vector2i(5, 4)); points = [Vector3(k.x * 32 + 5, 25, k.y * 32 + 5)]; var lanes: Array[Vector3] = []; var prev := d
+	for i in 7:
 		var opt: Array[int] = []
-		for e in 4: if (prev < 0 or e != (prev ^ 1)) and Karte.fahrbar(k + Vehicle.DV[e]): opt.append(e)
+		for e in 4: if e != (prev ^ 1) and Karte.fahrbar(k + Vehicle.DV[e]): opt.append(e)
 		d = prev if prev in opt and randf() < .55 else opt.pick_random()
-		if prev >= 0: lanes.append(Vehicle.lane(k, prev, d))
-		k += Vehicle.DV[d]; prev = d; points.append(Vector3(k.x * 32 + 5, 25, k.y * 32 + 5))
-	lanes.append(points[-1]); pay = 2500; left = 3.0; var pv: Vehicle = game.player.riding
+		lanes.append(Vehicle.lane(k, prev, d)); k += Vehicle.DV[d]; prev = d; points.append(Vector3(k.x * 32 + 5, 25, k.y * 32 + 5))
+	lanes.append(points[-1]); pay = 2500; left = 3.0
 	for i in 3:
 		var o := Vector3.INF
 		for f: float in [6.0, -6.0, 12.0, -12.0, 18.0]:
 			var q: Vector3 = pv.body.pos + pv.heading() * f + pv.heading().cross(Vector3.UP) * (0.0 if i != 1 else 2.6)
 			if not game.world.box_hits(q, .9, 1.4) and not game.traffic.cars().any(func(c: Vehicle) -> bool: return c.body.pos.distance_to(q) < 4.8): o = q; break
 		if o == Vector3.INF: continue
-		var v := Vehicle.neu(game, ["sportwagen", "flitzer", "motorrad"][i], ["f4b41a", "2f9e5b", "7c4dd6"][i], o, pv.yaw); v.ai = true; v.race = true; v.hold = true; v.way = [points[0]] as Array[Vector3]; v.way.append_array(lanes); v.dir = prev; v.corner = k; game.traffic.add_child(v); rivals.append(v)
+		var v := Vehicle.neu(game, ["sportwagen", "flitzer", "motorrad"][i], ["f4b41a", "2f9e5b", "7c4dd6"][i], o, pv.yaw); v.ai = true; v.race = true; v.hold = true; v.way = lanes.duplicate(); v.dir = prev; v.corner = k; game.traffic.add_child(v); rivals.append(v)
 
 func _process(dt: float) -> void:
 	if not game.laeuft(): return

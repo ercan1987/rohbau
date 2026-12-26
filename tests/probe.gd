@@ -140,3 +140,49 @@ func sz_touch() -> void:
 	g.plan.waehle("imbiss"); await warte(.4); await shot("t4"); g.plan.abbrechen()
 	for k: String in ["karte", "bauen", "markt", "tasche"]: g.open_phone(k); await warte(.3); await shot("t_" + k)
 	g.close_phone(); g.pause(); await warte(.3); await shot("t_pause"); g.resume()
+func _mess(s: float) -> float:
+	var t := 0.0; var us := 0; var n := 0
+	g.quality._script = 0
+	while t < s: await get_tree().process_frame; t += get_process_delta_time(); n += 1
+	return g.quality._script / 1000.0 / n
+func sz_verkehr() -> void:
+	RenderingServer.render_loop_enabled = false; g.story.idx = 30
+	for o: Vector3 in [Vector3(9.5, 25.02, 9.5), Vector3(-86, 25.02, -86), Vector3(-22, 25.02, 105), Vector3(140, 25.02, -22)]:
+		await hin(o); await warte(20); var sp := 0.0; var steht := 0; var ki := g.traffic.cars().filter(func(c: Vehicle) -> bool: return c.ai)
+		for c: Vehicle in ki: sp += absf(c.speed); steht += 1 if absf(c.speed) < .3 else 0
+		var ms := await _mess(5); print("  ", o, " fahren ", ki.size(), " Tempo ", snappedf(sp / maxi(1, ki.size()), .1), " stehen ", steht, " geparkt ", g.traffic.cars().size() - ki.size(), " Leute ", g.people.all().size(), " Skript ms ", snappedf(ms, .01), " y min ", 0, " Leute fest ", g.people.all().filter(func(p: Person) -> bool: return p.job == "gehen" and p.stuck > .3).size())
+	RenderingServer.render_loop_enabled = true; await hin(Vector3(-86, 25.02, -86), .8); await warte(1); await shot("verkehr"); info()
+func sz_jagd() -> void:
+	RenderingServer.render_loop_enabled = false; g.story.idx = 30; await hin(Vector3(5, 25.02, 5)); var c := Vehicle.neu(g, "sportwagen", "d8332a", Vehicle.lane(Vector2i(0, 0), 0, 0) + Vector3(8, 0, 0), -PI / 2); g.traffic.add_child(c); g.traffic.besitz(c); g.traffic.einsteigen(c); g.police.report("Test", 3); c.dir = 0; c.corner = Vector2i(1, 0); c.speed = 10
+	# Der Wagen fährt wie der Verkehr, nur schneller, die Polizei soll dranbleiben
+	var nah := 0.0; var n := 0; var t := 0.0; c.set_process(false); c.race = true; var weg: Array[Vector3] = []; var k := Vector2i(1, 0); var d := 0
+	for i in 40:
+		weg.append(Vehicle.lane(k, d, d)); var o := [0, 1, 2, 3].filter(func(e: int) -> bool: return e != (d ^ 1) and Karte.fahrbar(k + Vehicle.DV[e]))
+		if randf() < .5 or not d in o: d = o.pick_random()
+		k += Vehicle.DV[d]
+	c.way = weg; g.player.process_mode = Node.PROCESS_MODE_DISABLED
+	while t < 45 and is_instance_valid(c) and c.way.size() > 1:
+		await get_tree().process_frame; var dt := get_process_delta_time(); t += dt; c._drive_ai(dt); if not is_instance_valid(c) or c.is_queued_for_deletion(): print("  Auto weg"); break
+		c._view(dt); g.player.body.pos = c.body.pos; g.player.position = c.body.pos; g.world.update_center(c.body.pos)
+		var p := g.police.patrol(); if p.size(): nah += p.map(func(q: Vehicle) -> float: return q.body.pos.distance_to(c.body.pos)).min(); n += 1
+	print("  Zeit ", snappedf(t, .1), " mittlerer Abstand der nächsten Streife ", nah / maxi(1, n), " Sterne ", g.police.stars, " Schaden ", c.hp if is_instance_valid(c) else -1.0, " Streifen ", g.police.patrol().size())
+	g.player.process_mode = Node.PROCESS_MODE_INHERIT; RenderingServer.render_loop_enabled = true
+func sz_jobs() -> void:
+	RenderingServer.render_loop_enabled = false; g.story.idx = 30; await hin(Vector3(9.5, 25.02, 20)); g.money = 0
+	g.jobs.start("kurier"); print("  kurier ", g.jobs.a, g.jobs.b, g.jobs.pay); await hin(g.jobs.a); await warte(1); print("  ", g.jobs.line, " Hinterhalt ", g.jobs._ziele.size()); await hin(g.jobs.b); await warte(1); print("  Geld ", g.money, " cur '", g.jobs.cur, "'")
+	g.jobs.start("jagd"); await hin(g.jobs.a + Vector3(6, 0, 6)); await warte(1.5); print("  jagd ", g.jobs.line); _waffe("sturmgewehr"); for i in 10: if g.jobs.cur != "": await _kampf(3)
+	print("  Geld ", g.money, " cur '", g.jobs.cur, "' ", g.jobs.line); g.jobs.cancel(); g.police._reset(); await hin(Vector3(9.5, 25.02, 20)); var c := Vehicle.neu(g, "sportwagen", "d8332a", Vehicle.lane(Vector2i(0, 1), 2, 2) + Vector3(0, 0, 10), PI); g.traffic.add_child(c); g.traffic.besitz(c); g.traffic.einsteigen(c)
+	g.jobs.start("rennen"); print("  rennen ", g.jobs.points.size(), " Gegner ", g.jobs.rivals.size()); await warte(25); print("  ", g.jobs.line, " ", g.jobs.rivals.map(func(r: Variant) -> String: return "%d übrig, Tempo %.0f" % [r.way.size(), r.speed] if is_instance_valid(r) else "weg")); g.jobs.cancel()
+	g.reich.follower = 200; g.player.dismount(); g.money = 3000; g.leibwaechter(); g.leibwaechter(); await warte(2); g.gangs.neu("neon", g.player.pos() + Vector3(9, 0, 0)).wut = 60; await warte(8); print("  Leibwächter ", g.people.all().filter(func(p: Person) -> bool: return p.job == "freund").size(), " Gegner übrig ", g.people.all().filter(func(p: Person) -> bool: return p.job == "gang" and p.tot < 0).size()); RenderingServer.render_loop_enabled = true
+
+func sz_last() -> void:
+	RenderingServer.render_loop_enabled = false; g.story.idx = 30
+	for o: Vector3 in [Vector3(-22, 25.02, 105), Vector3(9.5, 25.02, 9.5)]:
+		await hin(o); await warte(12); print(" ", o, " alles ", snappedf(await _mess(3), .01)); var alle := {"people": g.people, "traffic": g.traffic, "gangs": g.gangs, "police": g.police, "reich": g.reich, "fx": g.fx, "world": g.world, "minimap": g.minimap, "hud": g.hud, "marks": g.marks, "player": g.player, "blobs": g.blobs, "touch": g.touch, "kampf": g.kampf, "main": g}
+		for k: String in alle:
+			var n: Node = alle[k]; n.set_process(false)
+			if k in ["people", "traffic"]: for c in n.get_children(): c.set_process(false)
+			print("   ohne ", k, " ", snappedf(await _mess(1.5), .01)); n.set_process(true)
+			if k in ["people", "traffic"]: for c in n.get_children(): c.set_process(true)
+		for m: Person in g.people.all(): if m.stuck > .3: print("   fest ", m.body.pos, " Ziel ", m.goal, " ", m.job, " Block davor ", DB.blocks[g.world.gv(Vector3i((m.body.pos + Vector3(-sin(m.yaw), 0.3, -cos(m.yaw)) * .6).floor()))].key if g.world.gv(Vector3i((m.body.pos + Vector3(-sin(m.yaw), 0.3, -cos(m.yaw)) * .6).floor())) else "Luft")
+	RenderingServer.render_loop_enabled = true

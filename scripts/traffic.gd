@@ -60,7 +60,7 @@ func _process(dt: float) -> void:
 			if c.cop and c.ai and game.police.stars == 0 and c.body.pos.distance_to(pp) > 50 and not c.fliegt(): c.queue_free()
 			elif c.cop and c.ai and c.body.pos.distance_to(pp) > 130: c.queue_free()
 			continue
-		if c.body.pos.distance_to(pp) > 96 or c.body.pos.y < 22: c.queue_free()
+		if not c.race and c.body.pos.distance_to(pp) > 96 or c.body.pos.y < 22: c.queue_free()
 		else: n += 1
 	if n < roundi((5 if game.sky.is_night else 10) * game.quality.folk) and pp.y < 70: _spawn(pp)
 

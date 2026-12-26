@@ -99,10 +99,18 @@ func _exit_tree() -> void: m_leer.free()
 
 func _pt(k: Vector2i) -> Vector3: return Vector3(k.x * 32 + 9.5, Karte.Y, k.y * 32 + 9.5)
 func next_goal(p: Person) -> Vector3:
-	if p.dir >= 0 and Vector2(p.body.pos.x - _pt(p.corner).x, p.body.pos.z - _pt(p.corner).z).length() > 3: return _pt(p.corner)
+	var q: Vector3 = p.body.pos; var k := Karte.bei(q); var lx := fposmod(q.x, 32.0) - 9.5; var lz := fposmod(q.z, 32.0) - 9.5; var ax := absf(lx) <= .9; var az := absf(lz) <= .9
+	# Abseits vom Gehweg: erst auf kürzestem Weg zurück
+	if not ax and not az: p.dir = -1; return q - (Vector3(lx, 0, 0) if absf(lx) < absf(lz) else Vector3(0, 0, lz))
+	if not (ax and az):
+		if p.dir < 0:
+			var plus := randf() < .5; var e := Vector2i(1, 0) if az else Vector2i(0, 1); var l := lx if az else lz; p.dir = (0 if az else 2) + (0 if plus else 1); p.corner = k + (e if plus and l > 0 else -e if not plus and l < 0 else Vector2i.ZERO)
+			if not Karte.stadt(p.corner): p.corner = k
+		return _pt(p.corner)
+	if p.dir < 0: p.corner = k
 	var opt: Array[int] = []
-	for d in 4: if Karte.stadt(p.corner + Karte.DV[d]) and d != (p.dir ^ 1 if p.dir >= 0 else -9): opt.append(d)
-	p.dir = opt.pick_random() if opt.size() else p.dir ^ 1; p.corner += Karte.DV[p.dir]; return _pt(p.corner)
+	for d in 4: if Karte.stadt(p.corner + Karte.DV[d]) and (p.dir < 0 or d != (p.dir ^ 1)): opt.append(d)
+	p.dir = opt.pick_random() if opt.size() else maxi(p.dir, 0) ^ 1; p.corner += Karte.DV[p.dir]; return _pt(p.corner)
 
 func hit(from: Vector3, dir: Vector3, reach: float) -> Person:
 	var best: Person = null

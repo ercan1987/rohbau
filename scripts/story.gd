@@ -52,7 +52,9 @@ func beginne(neu := true) -> void:
 	_wart = 1.4 if neu else .6; _gesagt = -1
 
 func _los() -> void:
-	var s := jetzt(); _gesagt = idx; Bus.say.emit("Vega", UI.t(s.sag), People.VEGA)
+	var s := jetzt(); _gesagt = idx
+	if s.is_empty(): return
+	Bus.say.emit("Vega", UI.t(s.sag), People.VEGA)
 	match str(s.e):
 		"lackiert":
 			if game.player.riding: game.police.report("Heiße Ware auf vier Rädern", 1); game.police._spawn_t = 4

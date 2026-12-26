@@ -368,7 +368,8 @@ func _drive_ai(dt: float) -> void:
 		var f := o.dot(h)
 		if f > .5 and f < vorn + (.8 if e[0] is Vehicle else 0.0) and absf(o.dot(h.cross(Vector3.UP))) < 1.45: block = true
 	if game.world.box_hits(p + h * 2.8 + Vector3(0, .05, 0), .6, 1.2) or not game.world.solid(floori(p.x + h.x * 3.2), 24, floori(p.z + h.z * 3.2)): block = true
-	if block and _panik <= 0: want = 0; _stuck += dt
+	if race: if block: want = minf(want, 7); _stuck = minf(_stuck + dt, 3) if absf(speed) < 1 else 0.0; if _stuck > 1.2: speed = -5; yaw += dt * 1.5; if _stuck >= 3: _stuck = 0
+	elif block and _panik <= 0: want = 0; _stuck += dt
 	elif block: _stuck += dt; want *= .5
 	else: _stuck = maxf(0, _stuck - dt * 2)
 	if block and _stuck > 2.5 and p.distance_to(game.player.pos()) < 11: honk()

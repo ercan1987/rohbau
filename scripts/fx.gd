@@ -41,9 +41,9 @@ func rauch(at: Vector3, s: float, c: Color) -> void: teil(at + Vector3(randf_ran
 func muendung(p: Vector3, _eigen: bool) -> void: for i in 2: teil(p, Vector3(randf_range(-.4, .4), randf_range(-.4, .4), randf_range(-.4, .4)), randf_range(.08, .16), Color("ffe08a"), .05, 0)
 func confetti(at: Vector3) -> void: for i in 90: teil(at + Vector3(randf_range(-2, 2), 1, randf_range(-2, 2)), Vector3(randf_range(-5, 5), randf_range(6, 14), randf_range(-5, 5)), .11, [Color("e3402d"), Color("f7c21f"), Color("2f7fd0"), Color("f7f5ee"), Color("ff2f92")].pick_random(), randf_range(1.6, 3.2), 7)
 func feuerball(c: Vector3, r: float) -> void:
-	for i in roundi(22 * maxf(.5, game.quality.folk)):
-		var d := Vector3(randfn(0, 1), randfn(.4, 1), randfn(0, 1)).normalized(); teil(c + d * r * .2, d * randf_range(2, 7) * r * .5, randf_range(.5, 1.1), [Color("ffe9a0"), Color("ffb02e"), Color("ff6a1f"), Color("e23a14")].pick_random(), randf_range(.18, .42), 0, 1.6)
-	for i in roundi(14 * maxf(.5, game.quality.folk)): var d := Vector3(randfn(0, 1), absf(randfn(.6, 1)), randfn(0, 1)).normalized(); teil(c + d * r * .4, d * randf_range(1, 3), randf_range(.5, .9), Color(.2, .19, .19) * randf_range(.7, 1.3), randf_range(.9, 1.7), -.8, 1.2)
+	for i in roundi(40 * maxf(.5, game.quality.folk)):
+		var d := Vector3(randfn(0, 1), randfn(.4, 1), randfn(0, 1)).normalized(); teil(c + d * r * .2, d * randf_range(2, 8) * r * .5, randf_range(.26, .7), [Color("ffe9a0"), Color("ffb02e"), Color("ff6a1f"), Color("e23a14")].pick_random(), randf_range(.18, .42), 0, 1.6)
+	for i in roundi(24 * maxf(.5, game.quality.folk)): var d := Vector3(randfn(0, 1), absf(randfn(.6, 1)), randfn(0, 1)).normalized(); teil(c + d * r * .4, d * randf_range(1, 3.4), randf_range(.3, .6), Color(.2, .19, .19) * randf_range(.7, 1.3), randf_range(.9, 1.7), -.8, 1.2)
 func truemmer(t: Array, c: Vector3) -> void:
 	for e: Array in t:
 		if _dq.size() >= DN: _dq.pop_front()

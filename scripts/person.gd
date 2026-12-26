@@ -47,6 +47,7 @@ var _sicht := false
 var _sicht_t := 0.0
 var _flash := 0.0
 var _fall := 0.0
+var _fest := 0
 var _zielt := 0.0
 var mg: MeshInstance3D = null
 
@@ -200,14 +201,17 @@ func _tick(dt: float) -> void:
 			if goal == Vector3.INF: goal = game.people.next_goal(self)
 			geh = _geh(goal, speed, dt, .4)
 			if geh == Vector3.ZERO: goal = Vector3.INF
-			if stuck > 3: stuck = 0; dir = dir ^ 1 if dir >= 0 else -1; goal = Vector3.INF
+			if stuck > 3:
+				stuck = 0; goal = Vector3.INF; _fest += 1
+				if _fest > 2 and (not game.people._seen(p) or d > 40): queue_free(); return
+				if dir >= 0: corner -= Karte.DV[dir]; dir = dir ^ 1
 	elif job != "tanz" and d < 6: _dreh(pp, dt, 5); _gruss(dt)
 	# Autos ausweichen
 	if _hop < 0 and job != "cop":
 		for c: Vehicle in game.traffic.cars():
 			if absf(c.speed) < 3 or c.kind == "heli": continue
 			var to := p - c.body.pos as Vector3; to.y = 0
-			if to.length() < 5.5 and to.normalized().dot(c.fahrt()) > .7 and randf() < .75: _hop = .8; var s := c.heading().cross(Vector3.UP); goal = p + s * (4.0 if s.dot(to) >= 0 else -4.0); v.y = 4.5; if c.rider: sagt(["Hey!", "Augen auf!", "Führerschein gewonnen?"].pick_random(), 1.5)
+			if to.length() < 5.5 and to.normalized().dot(c.fahrt()) > .7 and absf(to.dot(c.fahrt().cross(Vector3.UP))) < 1.6 and randf() < .75: _hop = .8; var s := c.heading().cross(Vector3.UP); goal = p + s * (4.0 if s.dot(to) >= 0 else -4.0); v.y = 4.5; if c.rider: sagt(["Hey!", "Augen auf!", "Führerschein gewonnen?"].pick_random(), 1.5)
 	if _hop > 0 and goal != Vector3.INF: var g := goal - p; g.y = 0; geh = g.normalized() * 5
 	v.x = lerpf(v.x, geh.x, 1 - exp(-12 * dt)); v.z = lerpf(v.z, geh.z, 1 - exp(-12 * dt))
 	if w.gb(floori(p.x), floori(p.y + .5), floori(p.z)) == 50: v.y = lerpf(v.y, 1.2, .2)

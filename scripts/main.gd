@@ -364,7 +364,10 @@ func begin() -> void:
 		player.body.pos = Karte.HEIM; player.yaw = 0; player.pitch = -.12; for e: Array in [["schlaeger", 1], ["vorschlag", 1], ["dietrich", 3], ["doener", 2]]: player.inv.add(DB.id(e[0]), e[1])
 		if skip_intro: story.beginne()
 		else: intro = 1; _intro_t = 0; player.hand.visible = false
-	else: world.center = Vector2i(99999, 0); story.beginne(false)
+	else:
+		world.center = Vector2i(99999, 0); story.beginne(false)
+		# Umgebautes auch aus der Ferne zeigen
+		for k: Vector2i in world.edits: if world.edits[k].size() > 20: var p := Plot.new(); p.key = k; world._fill_plot(p); world._fern_auf.append(p)
 
 func pause() -> void:
 	hud.visible = false; _locked = false; paused = true; pmenu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; save()
