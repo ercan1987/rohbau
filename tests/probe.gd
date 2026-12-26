@@ -320,3 +320,12 @@ func sz_bosse() -> void:
 			await warte(2); print("    da ", s.has("da"), " warte ", s.get("warte")); if s.has("warte"): await hin(s.warte + Vector3(3, 0, 3)); await warte(1.5)
 			if s.has("da"): s.da.treffer(999, g.player.pos(), g.player); await warte(.3)
 			print("    frei ", g.gangs.frei)
+func sz_viertel() -> void:
+	g.story.idx = g.story.schritt("strasse"); g.reich.erobern("kiez"); g.reich.follower = 9000; g.money = 400000; g.reich.nachbar = true; var k := Vector2i(-1, 1); print("  darf ", g.stadt.darf(k), " ", Karte.ch(k)); await hin(g.krieg.mitte(k)); g.player.yaw = -PI * .75; await shot("ab1"); var t0 := Time.get_ticks_msec(); g.stadt.abreissen(k); await warte(2.6); await shot("ab2"); await warte(3); await laden(); await shot("ab3"); print("  leer ", g.world.leer, " Block ", g.world.gb(k.x * 32 + 20, 25, k.y * 32 + 20), " Boden ", g.world.gb(k.x * 32 + 20, 24, k.y * 32 + 20), " ", g.stadt.darf(k))
+	var o := Vector3i(k.x * 32, 24, k.y * 32); var i := 0
+	for p: String in ["miet", "park", "villa", "hotel", "turm", "mauer"]:
+		for v: Vector3i in g.world.placed.keys(): if Vector2i(v.x >> 5, v.z >> 5) == k and v.y >= 24: g.world.set_block(v, 0, false)
+		g.world.raeumen(k); g.reich.betriebe.clear(); g.plan.wahl = p; g.plan.dreh = 2; g.plan.ort = o + Vector3i(14, 0, 14); g.plan.ok = true; g.plan.setzen(); await bauzu(); await laden(); g.player.third = false; g.player.versetzen(Vector3(o) + Vector3(9.0, 1.02 + 1, 6.0), -PI * .75 + .15); g.player.body.pos.y = 25.02; g.player.pitch = .12; await warte(.7); await shot("b_" + p); print("  ", p, " ", g.reich.betriebe.values(), " bau ", g.stadt.bau.size())
+	g.stadt.merken(); print("  eigen ", g.stadt.eigen.map(func(e: Dictionary) -> Array: return [e.name, e.g, e.preis, e.n])); g.plan.waehle("0"); await warte(.3); print("  Plan eigen ok ", g.plan.ok, " ", g.plan.warum); g.plan.abbrechen()
+	for j in 40: g.stadt._t = 0; await get_tree().process_frame
+	print("  Laune ", g.stadt.laune.kiez, " ", g.stadt.satz("kiez")); g.player.third = true; g.open_phone("reich"); await warte(.2); await shot("handy_reich2"); g.close_phone()

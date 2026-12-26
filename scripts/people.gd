@@ -20,7 +20,8 @@ func all() -> Array:
 	if _list_f != Engine.get_process_frames() or _list_n != get_child_count(): _list_f = Engine.get_process_frames(); _list_n = get_child_count(); _list = get_children().filter(func(m: Node) -> bool: return not m.is_queued_for_deletion())
 	return _list
 
-func target_count() -> int: return roundi((7 if game.sky.is_night else 15) * game.quality.folk)
+func target_count() -> int:
+	var v := Karte.viertel_bei(game.player.pos()); var na := game.stadt.w(v, "nacht"); return roundi(((7 + na * .1) if game.sky.is_night else 15 + game.stadt.w(v, "wohnen") * .05) * (1.0 - game.stadt.w(v, "chaos") * .006) * game.quality.folk)
 
 func _process(dt: float) -> void:
 	if not game.laeuft(): return
@@ -57,7 +58,10 @@ func _spawn(pp: Vector3) -> void:
 			"bank": if randf() < .7: st = {"shirt": ["24272e", "3a414b", "2b3c55"].pick_random(), "pants": "24272e", "extra": ["", "brille", "boss"].pick_random(), "schuh": "15171c"}
 			"hafen": if randf() < .6: st = {"shirt": "ff8a1f", "hat": ["ffc533", "f7f5ee"].pick_random(), "weste": "ff8a1f"}
 			"neon": st = {"shirt": ["ff6b9d", "12c8ff", "ffc533", "3dffb0", "f7f5ee"].pick_random(), "pants": ["f7f5ee", "49b0b0", "c9b48c"].pick_random(), "extra": "brille" if randf() < .5 else ""}
-		var m := Person.make(game, p, NAMES.pick_random(), st); m.corner = k
+		var gl := game.stadt.w(v, "glanz"); var na := game.stadt.w(v, "nacht")
+		if randf() * 130 < na and (game.sky.is_night or randf() < .3): st = {"shirt": ["ff4f9a", "12c8ff", "7c4dd6", "3dffb0", "f4b41a"].pick_random(), "pants": ["17171c", "f7f5ee"].pick_random(), "extra": "brille", "schuh": "ff2f92"}
+		elif randf() * 130 < gl: st = {"shirt": ["f7f5ee", "17171c", "7a1f14", "2b3c55"].pick_random(), "pants": ["17171c", "c9b48c"].pick_random(), "extra": ["boss", "brille"].pick_random(), "schuh": "15171c"}
+		var m := Person.make(game, p, NAMES.pick_random(), st); m.corner = k; m.set_meta("reich", gl > 45 and st.get("extra", "") == "boss")
 		if randf() < .16 and not game.sky.is_night: m.favour = GEFALLEN.pick_random()
 		add_child(m); return
 

@@ -114,6 +114,10 @@ func _bauen() -> void:
 	for k: String in Plan.LISTE:
 		var e: Dictionary = Plan.LISTE[k]; var zu := "" if game.reich.follower >= e.ruhm else "ab %s Followern" % Hud.tsd(e.ruhm)
 		_zeile(g, DB.id(e.k), e.name, e.text, _d(game.plan.preis(k)), zu == "" and game.money >= game.plan.preis(k), func() -> void: game.plan.waehle(k); game.close_phone(), zu)
+	_titel("Deine Gegend umbauen"); g = _paare(); var hier := Karte.bei(game.player.pos()); var gr := game.stadt.darf(hier)
+	_zeile(g, DB.id("dynamit"), "Dieses Grundstück abreißen", gr if gr != "" else "Alles weg, frischer Rasen, Platz für Neues", _d(Stadt.ABRISS), gr == "" and game.money >= Stadt.ABRISS, func() -> void: game.close_phone(); game.stadt.abreissen(hier), "" if gr == "" else "geht nicht")
+	_zeile(g, DB.id("werkbank"), "Als Bauplan merken", "Alles, was du auf diesem Grundstück gebaut hast", "gratis", true, func() -> void: game.stadt.merken(); refresh())
+	for i in game.stadt.eigen.size(): var e: Dictionary = game.stadt.eigen[i]; _zeile(g, DB.id("kiste"), e.name, "%d Blöcke, %d × %d Meter" % [e.n, e.g.x, e.g.z], _d(game.plan.preis(str(i))), game.money >= game.plan.preis(str(i)), func() -> void: game.plan.waehle(str(i)); game.close_phone())
 	_titel("Einzelne Blöcke im 32er-Pack"); _reiter(KAT, kat, func(x: String) -> void: kat = x; refresh()); g = _paare()
 	for i in range(1, 108):
 		var b: Variant = DB.blocks[i]
@@ -166,6 +170,8 @@ func _reich() -> void:
 	for k: String in Karte.VIERTEL:
 		var c := _card(Color("2d3b26") if r.meins(k) else Color("1d2732")); var chef := "" if k == "kiez" else str(Gangs.WER[k].boss)
 		c.add_child(UI.label(Karte.VIERTEL[k], 19, UI.YELLOW if r.meins(k) else UI.PAPER, UI.bold)); c.add_child(_para("Gehört dir: %d $ pro Minute" % (60 if k == "kiez" else Gangs.WER[k].miete) if r.meins(k) else "Beschütze deinen ersten Laden, dann gehört es dir" if k == "kiez" else "%s ist weg. Hiss deine Fahne auf dem Dach!" % chef if game.gangs.frei.has(k) else "Hier regiert %s. Räum das Hauptquartier und hiss deine Fahne" % chef, 14, Color("cfd9e2")))
+		var sd := game.stadt; c.add_child(_para(sd.satz(k), 14, Color("8fe0a4")))
+		var l: Dictionary = sd.laune[k]; for q: String in Stadt.WERTE: if l[q] > 4: _balken(c, Stadt.WERTE[q], l[q] / 100.0, Stadt.FARBEN[q])
 		if k == "kiez" or r.meins(k): continue
 		var w := game.krieg; var b: float = w.bezug[k]; _balken(c, "Verhältnis: %s" % ("Verbündet" if w.verbuendet(k) else "Freundlich" if b > 40 else "Gereizt" if b < -40 else "Misstrauisch" if b < 0 else "Neutral"), (b + 100) / 200, Color("3f8f56") if b > 20 else Color("b03a2a") if b < -20 else Color("8b949c"))
 		var bu := HBoxContainer.new(); c.add_child(bu); _knopf(bu, "Geschenk %s" % _d(Krieg.GABE), Color("2a3642"), func() -> void: w.schenken(k); refresh(), game.money < Krieg.GABE)

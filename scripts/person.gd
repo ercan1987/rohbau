@@ -138,6 +138,7 @@ func _aus(von: Vector3, taeter: Node) -> void:
 	var d := body.pos - von as Vector3; d.y = 0; body.vel = d.normalized() * 3.5 + Vector3(0, 3, 0); _fall = 1.0 if d.dot(Vector3(-sin(yaw), 0, -cos(yaw))) < 0 else -1.0
 	Sfx.at("autsch", body.pos, .8, randf_range(.7, 1.1))
 	var geld: int = 1200 if boss else {"gang": randi_range(35, 90), "cop": randi_range(20, 50), "laden": randi_range(40, 80)}.get(job, randi_range(5, 45))
+	if get_meta("reich", false): geld *= 6
 	if job != "freund": game.fx.geld(body.pos + Vector3(0, .6, 0), geld)
 	if gun != "" and gun != "schlaeger" and randf() < .5: game.fx.drop(body.pos + Vector3(0, .8, 0), DB.id("munition" if gun != "schrotflinte" else "schrot"), randi_range(8, 20) if gun != "schrotflinte" else 5)
 	if boss: game.fx.drop(body.pos + Vector3(0, .8, 0), DB.id(gun), 1)

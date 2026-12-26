@@ -78,6 +78,8 @@ func _spawn(pp: Vector3) -> void:
 		if weite < 30 or weite > 84 or (weite < 52 and game.people._seen(p)) or not game.world.is_loaded(floori(p.x), floori(p.z)) or game.world.box_hits(p, .9, 1.4): continue
 		if cars().any(func(c: Vehicle) -> bool: return c.body.pos.distance_to(p) < 9): continue
 		var a: Array = {"bank": ["taxi", "limousine", "limousine", "sportwagen", "gelaende"], "hafen": ["transporter", "pickup", "transporter", "gelaende"], "neon": ["sportwagen", "taxi", "motorrad", "flitzer", "limousine"], "villen": ["gelaende", "limousine", "sportwagen"]}.get(Karte.viertel(k), ["flitzer", "flitzer", "taxi", "transporter", "pickup", "motorrad"])
+		if randf() * 130 < game.stadt.w(Karte.viertel(k), "glanz"): a = ["sportwagen", "sportwagen", "limousine", "gelaende"]
+		elif randf() * 130 < game.stadt.w(Karte.viertel(k), "nacht"): a = ["sportwagen", "taxi", "motorrad", "taxi"]
 		var v := Vehicle.neu(game, a.pick_random(), Vehicle.LACK.pick_random(), p, atan2(-Vehicle.DV[d].x, -Vehicle.DV[d].y)); v.ai = true; v.dir = d; v.corner = nx; v.speed = 6; add_child(v); return
 
 ## Trefferprüfung am gedrehten Kasten: {t, car}

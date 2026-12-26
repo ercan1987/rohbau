@@ -16,6 +16,7 @@ var crew := Crew.new()
 var coups := Coups.new()
 var schmuggel := Schmuggel.new()
 var krieg := Krieg.new()
+var stadt := Stadt.new()
 var people := People.new()
 var traffic := Traffic.new()
 var police := Police.new()
@@ -67,9 +68,9 @@ func _ready() -> void:
 	for n: Variant in [touch, quality, blobs]: n.game = self
 	_inputs()
 	saved = _read()
-	for n: Variant in [player, fx, kampf, gangs, reich, plan, story, versteck, crew, coups, schmuggel, krieg, people, traffic, police, jobs, hud, phone, lock, minimap, marks]: n.game = self
+	for n: Variant in [player, fx, kampf, gangs, reich, plan, story, versteck, crew, coups, schmuggel, krieg, stadt, people, traffic, police, jobs, hud, phone, lock, minimap, marks]: n.game = self
 	player.world = world
-	for n: Node in [world, sky, fx, kampf, gangs, reich, plan, versteck, crew, coups, schmuggel, krieg, people, traffic, police, jobs, story, player, quality, blobs]: add_child(n)
+	for n: Node in [world, sky, fx, kampf, gangs, reich, plan, versteck, crew, coups, schmuggel, krieg, stadt, people, traffic, police, jobs, story, player, quality, blobs]: add_child(n)
 	_make_beam(); add_child(ui)
 	fade.color = Color(.05, .08, .12, 0); fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.transparent_bg = true; view.disable_3d = true; view.size_2d_override_stretch = true; view.render_target_update_mode = SubViewport.UPDATE_DISABLED; view.gui_disable_input = true; ui.add_child(view)
@@ -388,21 +389,21 @@ func begin() -> void:
 	else:
 		world.center = Vector2i(99999, 0); story.beginne(false)
 		# Umgebautes auch aus der Ferne zeigen
-		for k: Vector2i in world.edits: if world.edits[k].size() > 20: var p := Plot.new(); p.key = k; world._fill_plot(p); world._fern_auf.append(p)
+		for k: Vector2i in world.edits: if world.edits[k].size() > 20 or world.leer.has(k): var p := Plot.new(); p.key = k; world._fill_plot(p); world._fern_auf.append(p)
 
 func pause() -> void:
 	hud.visible = false; _locked = false; paused = true; pmenu.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; save()
-	for n: Node in [player, people, traffic, police, jobs, kampf, gangs, reich, plan, story, fx, versteck, crew, coups, schmuggel, krieg]: n.process_mode = Node.PROCESS_MODE_DISABLED
+	for n: Node in [player, people, traffic, police, jobs, kampf, gangs, reich, plan, story, fx, versteck, crew, coups, schmuggel, krieg, stadt]: n.process_mode = Node.PROCESS_MODE_DISABLED
 
 func resume() -> void:
 	hud.visible = true; paused = false; pmenu.visible = false; grab()
-	for n: Node in [player, people, traffic, police, jobs, kampf, gangs, reich, plan, story, fx, versteck, crew, coups, schmuggel, krieg]: n.process_mode = Node.PROCESS_MODE_INHERIT
+	for n: Node in [player, people, traffic, police, jobs, kampf, gangs, reich, plan, story, fx, versteck, crew, coups, schmuggel, krieg, stadt]: n.process_mode = Node.PROCESS_MODE_INHERIT
 
 # ---------- Speichern ----------
 func save() -> void:
 	if not active or _stirbt: return
 	var d := {"v": 1, "money": money, "feed": feed, "outfit": player.outfit, "owned": player.owned, "spray": jobs.free_spray, "jobs": jobs.fertig, "third": player.third, "edits": world.edits, "placed": world.placed.keys(), "pos": player.pos(), "yaw": player.yaw, "hp": player.hp, "pz": player.panzer, "inv": player.inv.slots, "mag": player.mag,
-		"t": sky.t, "day": sky.day, "q": story.idx, "qt": story.jetzt().get("t", "ENDE"), "vs": versteck.save(), "cr": crew.save(), "co": coups.save(), "sm": schmuggel.save(), "kr": krieg.save(), "qe": story.erledigt, "qn": story.n, "cars": traffic.save(), "reich": reich.save(), "frei": gangs.frei, "tote": gangs.tote, "tuerme": plan.tuerme, "bau": plan.bau, "fertig": plan._fertig, "hoch": player._hoch}
+		"t": sky.t, "day": sky.day, "q": story.idx, "qt": story.jetzt().get("t", "ENDE"), "vs": versteck.save(), "cr": crew.save(), "co": coups.save(), "sm": schmuggel.save(), "kr": krieg.save(), "st": stadt.save(), "qe": story.erledigt, "qn": story.n, "cars": traffic.save(), "reich": reich.save(), "frei": gangs.frei, "tote": gangs.tote, "tuerme": plan.tuerme, "bau": plan.bau, "fertig": plan._fertig, "hoch": player._hoch}
 	var f := FileAccess.open_compressed(SAVE, FileAccess.WRITE, FileAccess.COMPRESSION_DEFLATE)
 	if f: f.store_var(d); f.close()
 
@@ -423,5 +424,6 @@ func _apply_save() -> void:
 	story.laden(s); if s.has("vs"): versteck.laden(s.vs); crew.laden(s.cr); coups.laden(s.co)
 	if s.has("sm"): schmuggel.laden(s.sm)
 	if s.has("kr"): krieg.laden(s.kr)
+	if s.has("st"): stadt.laden(s.st)
 	if not s.cars.has("heiss"): traffic.recs.erase("heiss")
 	traffic.recs.merge(s.cars, true); reich.laden(s.reich); gangs.frei = s.frei; gangs.tote = s.tote; plan.tuerme = s.tuerme; plan.bau = s.bau; plan._fertig = s.fertig; money = s.money; feed = s.feed; player.outfit = s.outfit; player.owned = s.owned; player.third = s.third; jobs.free_spray = s.spray; jobs.fertig = s.jobs

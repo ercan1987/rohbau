@@ -337,7 +337,7 @@ func break_block(p: Vector3i, id: int) -> void:
 	if not eigen and not bl.key in ["automat", "tresor"]: game.police.sachschaden(p)
 
 # ---------- Benutzen ----------
-const USABLE: Array[String] = ["kiste", "werkbank", "aufzug", "dynamit", "fahnenmast", "kasse", "tresen", "dj", "drucker", "server", "roulette", "schild", "beutetresor", "waffenschrank", "planungstisch", "stahltuer", "stahltuer_auf", "geheimregal", "geheimregal_auf", "tunneltor", "lager", "fabrik"]
+const USABLE: Array[String] = ["kiste", "werkbank", "aufzug", "dynamit", "fahnenmast", "kasse", "tresen", "dj", "drucker", "server", "roulette", "schild", "beutetresor", "waffenschrank", "planungstisch", "stahltuer", "stahltuer_auf", "geheimregal", "geheimregal_auf", "tunneltor", "lager", "fabrik", "klingel", "rezeption"]
 ## Zielhilfe am Handy: was man benutzen kann, muss nur ungefähr vor einem stehen
 func seek() -> Array:
 	var o := [null, null, {}]; var id := held(); if not game.touch.on or riding or (id and DB.is_block(id)): return o
@@ -395,7 +395,7 @@ func _use(fresh: bool) -> void:
 			"fahnenmast": game.gangs.am_mast(p); return
 			"aufzug": game.fahrstuhl(p, Vector3i(hit.normal)); _place_cool = .7; return
 			"schild": game.reich.schild(p); return
-			"kasse", "tresen", "dj", "drucker", "server", "roulette": if game.reich.betriebe.has(p): game.open_phone("reich"); return
+			"kasse", "tresen", "dj", "drucker", "server", "roulette", "klingel", "rezeption": if game.reich.betriebe.has(p): game.open_phone("reich"); return
 		if key == "spraydose" and DB.solid[id] == 1 and hit.normal.y == 0: _place_cool = .5; inv.take_slot(sel); game.reich.spruehen(p, Vector3i(hit.normal)); return
 	if not DB.is_block(held()): return
 	var at: Vector3i = p if DB.kind[id] == DB.K_CROSS else p + Vector3i(hit.normal); var cur := world.gv(at)

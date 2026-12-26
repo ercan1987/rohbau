@@ -5,7 +5,8 @@ const STUFEN: Array[Array] = [[0, "Niemand"], [100, "Straßenname"], [500, "Vier
 const ARTEN := {
 	"kasse": {"art": "Laden", "basis": 50, "namen": ["Schnelle Schnitte", "Kiosk Größenwahn", "Alles Muss Raus"]}, "tresen": {"art": "Bar", "basis": 130, "namen": ["Zur lockeren Schraube", "Letzte Runde", "Durst und Drang"]},
 	"dj": {"art": "Club", "basis": 200, "namen": ["Herzrasen", "Kellerbeben", "Bassverbot"]}, "roulette": {"art": "Casino", "basis": 450, "namen": ["Doppel oder Nix", "Goldene Nase", "Alles auf Rot"]},
-	"drucker": {"art": "Gelddruckerei", "basis": 320, "namen": ["Druckerei Blütenstaub"]}, "server": {"art": "Kryptokeller", "basis": 220, "namen": ["Rechenzentrum Tiefkühltruhe"]}}
+	"drucker": {"art": "Gelddruckerei", "basis": 320, "namen": ["Druckerei Blütenstaub"]}, "klingel": {"art": "Mietshaus", "basis": 110, "namen": ["Zur dünnen Wand", "Haus Hellhörig", "Residenz Zugluft"]}, "rezeption": {"art": "Hotel", "basis": 190, "namen": ["Hotel Zum Letzten Handtuch", "Grand Hotel Geht So", "Pension Panorama"]},
+	"server": {"art": "Kryptokeller", "basis": 220, "namen": ["Rechenzentrum Tiefkühltruhe"]}}
 var game: Main
 var follower := 0
 var viertel: Dictionary = {}
@@ -91,7 +92,7 @@ func raum(z: Vector3i) -> Dictionary:
 	return {"f": f, "wert": wert, "andere": andere}
 
 func _werte(k: Vector3i) -> void:
-	var b: Dictionary = betriebe[k]; var r := raum(k); b.flaeche = r.f; b.luxus = int(r.wert); b.ertrag = int(float(ARTEN[b.k].basis) * clampf(.35 + r.f / 70.0, .35, 3.0) * (1.0 + clampf(r.wert / 2500.0, 0, 1.5)) * (1.0 + stufe() * .12)) if r.f > 0 else 0
+	var b: Dictionary = betriebe[k]; var r := raum(k); b.flaeche = r.f; b.luxus = int(r.wert); b.ertrag = int(float(ARTEN[b.k].basis) * clampf(.35 + r.f / 70.0, .35, 3.0) * (1.0 + clampf(r.wert / 2500.0, 0, 1.5)) * (1.0 + stufe() * .12) * game.stadt.faktor(b.k, Karte.viertel_bei(Vector3(k)))) if r.f > 0 else 0
 
 func gesetzt(at: Vector3i, id: int) -> void:
 	var k := str(DB.blocks[id].key)
@@ -102,7 +103,7 @@ func gesetzt(at: Vector3i, id: int) -> void:
 	betriebe[at] = _neu(k, at); _werte(at); eroeffnet(at)
 func _neu(k: String, _at: Vector3i) -> Dictionary: return {"k": k, "art": ARTEN[k].art, "name": ARTEN[k].namen[betriebe.values().filter(func(b: Dictionary) -> bool: return b.k == k).size() % ARTEN[k].namen.size()], "flaeche": 0, "luxus": 0, "ertrag": 0}
 func eroeffnet(at: Vector3i) -> void:
-	var b: Dictionary = betriebe[at]; Sfx.play("fanfare", .6); game.fx.confetti(Vector3(at) + Vector3(.5, 1, .5)); Bus.toast.emit("%s „%s“ eröffnet: %d $ pro Minute" % [b.art, b.name, b.ertrag], b.k); Bus.quest_event.emit("betrieb_" + str(b.k), 1); Bus.quest_event.emit("betrieb", 1); ruhm({"kasse": 40, "tresen": 90, "dj": 300, "roulette": 900}.get(b.k, 50), "")
+	var b: Dictionary = betriebe[at]; Sfx.play("fanfare", .6); game.fx.confetti(Vector3(at) + Vector3(.5, 1, .5)); Bus.toast.emit("%s „%s“ eröffnet: %d $ pro Minute" % [b.art, b.name, b.ertrag], b.k); Bus.quest_event.emit("betrieb_" + str(b.k), 1); Bus.quest_event.emit("betrieb", 1); ruhm({"kasse": 40, "tresen": 90, "dj": 300, "klingel": 120, "rezeption": 500, "roulette": 900}.get(b.k, 50), "")
 	game.post(People.NAMES.pick_random(), "Schon gesehen? „%s“ hat aufgemacht!" % b.name)
 
 func schild(p: Vector3i) -> void:

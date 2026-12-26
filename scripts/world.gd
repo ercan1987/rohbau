@@ -12,6 +12,7 @@ var _kopf: Array = []
 var _start := 0
 var fern_mat: ShaderMaterial
 var fern: Array[MeshInstance3D] = []
+var leer: Dictionary = {}         # abgerissene Grundstücke
 var fern_neu: Dictionary = {}     # Nummer -> eigenes Fernmodell umgebauter Grundstücke
 var _nah := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _fj: Fern = null
@@ -266,6 +267,13 @@ func _fill_plot(p: Plot) -> void:
 	else:
 		var e: Array = _kopf[Karte.nr(k)]; _bin.seek(_start + int(e[0])); var r := _bin.get_buffer(e[1]).decompress(n * 3 + 2048, FileAccess.COMPRESSION_ZSTD)
 		p.blocks = r.slice(0, n); p.sky = r.slice(n, n * 2); p.blk = r.slice(n * 2, n * 3); p.ht = r.slice(n * 3, n * 3 + 1024); p.top = r.slice(n * 3 + 1024); p.low = e[2]
+	if leer.has(k):
+		var weg := PackedByteArray(); weg.resize(96 - Karte.G - 1)
+		for x in range(10, 32): for z in range(10, 32):
+			var c := (x * 32 + z) * 96
+			for y in range(Karte.G + 1, 96): p.blocks[c + y] = 0
+			for y in range(Karte.G - 6, Karte.G): if DB.solid[p.blocks[c + y]] == 0: p.blocks[c + y] = 3
+			p.blocks[c + Karte.G] = 13 if x < 12 or z < 12 else 4; p.ht[x * 32 + z] = Karte.G; p.low = mini(p.low, Karte.G)
 	if edits.has(k):
 		var e: Dictionary = edits[k]
 		for i: int in e:
@@ -273,6 +281,7 @@ func _fill_plot(p: Plot) -> void:
 			var y := i % 96; var c := i / 96
 			if e[i] == 0 or DB.opaque[e[i]] == 0: p.low = mini(p.low, y)
 			if e[i] != 0: p.ht[c] = maxi(p.ht[c], y)
+	if edits.has(k) or leer.has(k):
 		p.lamps = PackedInt32Array()
 		for l in DB.lampen:
 			var i := p.blocks.find(l)
@@ -288,8 +297,9 @@ func load_plot(k: Vector2i) -> void:
 	if _pj and _pj.key == k: _pj = null
 	var p := Plot.new(); p.key = k
 	_fill_plot(p)
-	if edits.has(k): Lighting.init_plot(p)
-	_add_plot(p, edits.has(k))
+	var neu := edits.has(k) or leer.has(k)
+	if neu: Lighting.init_plot(p)
+	_add_plot(p, neu)
 
 # ---------- Ändern ----------
 func set_block(v: Vector3i, id: int, by_player := true, now := false) -> void:
@@ -314,6 +324,15 @@ func set_block(v: Vector3i, id: int, by_player := true, now := false) -> void:
 		Lighting.changed(self, v, old, id)
 		if now: remesh_now(Vector3i(v.x >> 4, v.y / 32, v.z >> 4))
 	Bus.block_changed.emit(v, old, id)
+
+## Alles über der Straße weg, Rasen drauf
+func raeumen(k: Vector2i) -> void:
+	leer[k] = true
+	for v: Vector3i in placed.keys(): if Vector2i(v.x >> 5, v.z >> 5) == k and v.y > Karte.G: placed.erase(v)
+	if edits.has(k): for i: int in edits[k].keys(): if i % 96 >= Karte.G and (i / 3072) >= 10 and ((i / 96) & 31) >= 10: edits[k].erase(i)
+	if not edits.has(k): edits[k] = {}
+	plots.erase(k); load_plot(k); _um.erase(k); _fern_auf.append(plots[k])
+	for x in range(-1, 3): for z in range(-1, 3): for y in 3: var q := Vector3i(k.x * 2 + x, y, k.y * 2 + z); if sections.has(q): dirty[q] = true
 
 ## Grundstück auf den Urzustand zurücksetzen, außer du hast dort etwas Eigenes gebaut
 func frisch(k: Vector2i) -> void:

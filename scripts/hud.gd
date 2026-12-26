@@ -302,7 +302,7 @@ func _job(sz: Vector2) -> void:
 func _hint() -> String:
 	var pl := game.player; var h := pl.hit; _soft = {}
 	if pl.riding: return "" if pl.riding.speed > 2 or game.touch.on else "WASD fahren, Leertaste bremsen, X aussteigen" if pl.riding.schwimmt() else "WASD fahren, Leertaste driften, X aussteigen" if not pl.riding.fliegt() else "WASD fliegen, Leertaste steigen, C sinken, X aussteigen"
-	if game.plan.aktiv(): return "F: %s bauen für %s $   R: drehen   X: abbrechen" % [Plan.LISTE[game.plan.wahl].name, tsd(game.plan.preis(game.plan.wahl))] if game.plan.ok else game.plan.warum
+	if game.plan.aktiv(): return "F: %s bauen für %s $   R: drehen   X: abbrechen" % [game.plan.eintrag(game.plan.wahl).name, tsd(game.plan.preis(game.plan.wahl))] if game.plan.ok else game.plan.warum
 	var far: float = 4.4 if h.is_empty() else minf(4.4, h.t); var so := pl.seek(); var who := game.people.hit(pl.eye(), pl.look(), far); var car: Vehicle = game.traffic.hit(pl.eye(), pl.look(), far).get("car")
 	if not who and not car: who = so[0]; car = so[1]; if so[2].size(): h = so[2]
 	if who:
