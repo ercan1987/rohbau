@@ -53,7 +53,7 @@ const start=()=>{
   const missing=Engine.getMissingFeatures({threads:false}).filter(f=>!/Secure|Cross/.test(f));
   if(missing.length) return fail('Es fehlt '+missing.join(', '));
   const eng=new Engine(cfg);
-  eng.startGame({onProgress:(a,t)=>{const p=t>0?a/t:Math.min(.95,a/48e6);bar.style.width=(p*100).toFixed(1)+'%';msg.textContent=p<.999?'Die Stadt wird geliefert: '+(a/1e6).toFixed(0)+' MB':'Gleich geht es los'}})
+  eng.startGame({onProgress:(a,t)=>{const p=t>0?a/t:Math.min(.95,a/25.4e6);bar.style.width=(p*100).toFixed(1)+'%';msg.textContent=p<.999?'Die Stadt wird geliefert: '+(a/1e6).toFixed(0)+' MB':'Gleich geht es los'}})
     .then(()=>{box.remove();document.getElementById('canvas').focus()},fail);
 };
 start();

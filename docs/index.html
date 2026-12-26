@@ -46,14 +46,14 @@ for(const e of ['gesturestart','dblclick']) document.addEventListener(e,x=>x.pre
 <script src="index.js"></script>
 <script>
 {
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3319648,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3321072,"index.wasm":21742251},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, bar=document.querySelector('#b i'), msg=document.getElementById('m'), box=document.getElementById('l');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e&&e.message||e)};
 const start=()=>{
   const missing=Engine.getMissingFeatures({threads:false}).filter(f=>!/Secure|Cross/.test(f));
   if(missing.length) return fail('Es fehlt '+missing.join(', '));
   const eng=new Engine(cfg);
-  eng.startGame({onProgress:(a,t)=>{const p=t>0?a/t:Math.min(.95,a/48e6);bar.style.width=(p*100).toFixed(1)+'%';msg.textContent=p<.999?'Die Stadt wird geliefert: '+(a/1e6).toFixed(0)+' MB':'Gleich geht es los'}})
+  eng.startGame({onProgress:(a,t)=>{const p=t>0?a/t:Math.min(.95,a/25.4e6);bar.style.width=(p*100).toFixed(1)+'%';msg.textContent=p<.999?'Die Stadt wird geliefert: '+(a/1e6).toFixed(0)+' MB':'Gleich geht es los'}})
     .then(()=>{box.remove();document.getElementById('canvas').focus()},fail);
 };
 start();

@@ -44,7 +44,7 @@ Zuletzt: 26.12.2026. **Loothattan** ist der Nachfolger der alten Blockwelt „Ro
 - Nach Änderungen an `plot_gen.gd`, `karte.gd` oder Blöcken Stadt neu backen: `godot --headless --path . res://tools/backen.tscn` (30 s)
 - Tests: `xvfb-run godot --path . --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 30 res://tests/probe.tscn -- --test geschichte` (auch `anfang laden knall polizei hafen handy bauten speichern verkehr jagd jobs last touch`), Bilder in `/tmp/p_*.png`
 - Veröffentlichen: `godot --headless --path . --export-release Web docs/index.html`, nach `main` pushen
-- Schlanke Engine: Zweig `engine` baut per GitHub Actions eine kleine Web-Vorlage (Ergebnis in `engine-fertig-*`). Neue Godot-Klasse im Spiel: `profil.py` neu laufen lassen
+- Schlanke Engine: Zweig `engine` baut per GitHub Actions eine kleine Web-Vorlage (Ergebnis in `engine-fertig-*`). Benutzt wird `tempo`: Zip aus dem Zweig holen und beim Export als `custom_template/release` in `export_presets.cfg` eintragen (danach wieder leeren). Neue Godot-Klasse im Spiel: `profil.py` neu laufen lassen und Zweig pushen, der Bau dauert etwa 15 Minuten
 
 ## Was sonst noch hier liegt
 - `docs/insel/`: Weiterleitung zu **Dollopelago** (`ercan1987/dollopelago`). **Nicht löschen**, sonst gehen alte Links und geteilte Inseln ins Leere
