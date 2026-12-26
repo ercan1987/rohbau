@@ -47,6 +47,7 @@ func bereit(k: String) -> String:
 	return "" if not game.versteck.teile.planungstisch.is_empty() else "braucht einen Planungstisch"
 func starten(k: String) -> void:
 	if phase > 0 or bereit(k) != "": return
+	if k != "bote" and game.player.pos().distance_to(mitte(k)) > 24: _frisch(k)
 	ziel = k; phase = 1; gesehen = {}; weg = ""; saecke = 0; laut = false; Sfx.play("auftrag"); Bus.quest_event.emit("coup_start", 1)
 	if k == "bote": _bote_los(); return
 	if gelaufen.get(k, 0) > 0: gesehen = {0: true, 1: true, 2: true}; Bus.toast.emit("Den Laden kennst du schon. Wähl gleich deinen Weg", "planungstisch")
@@ -59,7 +60,7 @@ func _ende() -> void:
 	wachen.clear(); phase = 0; ziel = ""; weg = ""; alarm = -1; if is_instance_valid(bote): bote.set_meta("frei", true)
 	bote = null
 
-func wegpreis(w: String) -> int: return int(WEGE[w].preis * (.7 if (w == "tunnel" and game.crew.hat("bau")) or (w == "tuer" and game.crew.hat("hack")) or (w == "krach" and game.crew.hat("wand")) else 1.0))
+func wegpreis(w: String) -> int: return 0 if ziel == "juwelier" and gelaufen.is_empty() else int(WEGE[w].preis * (.7 if (w == "tunnel" and game.crew.hat("bau")) or (w == "tuer" and game.crew.hat("hack")) or (w == "krach" and game.crew.hat("wand")) else 1.0))
 func geht(w: String) -> bool: return not (w == "tuer" and ziel == "frachter")
 func plane(w: String) -> void:
 	if phase != 1 or gesehen.size() < 3 or not game.zahle(wegpreis(w), WEGE[w].name): return
@@ -183,5 +184,7 @@ func zeile() -> String:
 		2: return ("%s: %d von %d Säcken" % [ZIELE[ziel].name, saecke, ZIELE[ziel].saecke] if ziel != "bote" else "Stopp den Panzerwagen") + ("   Polizei in %d s" % ceili(alarm) if alarm > 0 else "")
 		3: return "Bring die Säcke in dein Versteck"
 	return ""
-func save() -> Dictionary: return {"g": gelaufen, "r": ruhe}
-func laden(d: Dictionary) -> void: gelaufen = d.g; ruhe = d.r
+func save() -> Dictionary: return {"g": gelaufen, "r": ruhe, "flucht": [ziel, weg, saecke] if phase == 3 else []}
+func laden(d: Dictionary) -> void:
+	gelaufen = d.g; ruhe = d.r
+	if d.flucht.size(): ziel = d.flucht[0]; weg = d.flucht[1]; saecke = d.flucht[2]; phase = 3; alarm = 0

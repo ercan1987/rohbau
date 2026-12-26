@@ -14,6 +14,7 @@ func shot(n: String) -> void:
 	for i in 4: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; RenderingServer.render_loop_enabled = false; get_viewport().get_texture().get_image().save_png("/tmp/p_%s.png" % n)
 func warte(s: float) -> void: var t := 0.0; while t < s: await get_tree().process_frame; t += get_process_delta_time()
+func setz(p: Vector3) -> void: g.player.versetzen(p, g.player.yaw)
 func hin(p: Vector3, y := 0.0) -> void: g.player.versetzen(p, y); await laden(); await warte(.3)
 func info() -> void: var r := RenderingServer; print("  Aufrufe ", r.get_rendering_info(r.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " Dreiecke ", r.get_rendering_info(r.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Leute ", g.people.all().size(), " Autos ", g.traffic.cars().size())
 
@@ -64,7 +65,7 @@ func sz_geschichte() -> void:
 		g.player.hp = 100; g.player.panzer = 100; if g.story.idx >= Story.L.size(): break
 		if g.story.idx != letzte: letzte = g.story.idx; print(letzte, " ", g.story.jetzt().t, "  | ", g.money, " $, ", g.reich.follower, " Follower, ", int(g.reich.ertrag() + g.reich.miete()), "/min"); await warte(3.2)
 		await _loese(str(g.story.jetzt().e)); await warte(.6)
-	st(); print("  Dauer ms ", Time.get_ticks_msec() - t0, " Betriebe ", g.reich.betriebe.size(), " Viertel ", g.reich.viertel); RenderingServer.render_loop_enabled = true; await warte(1); await shot("ende")
+	st(); print("  Dauer ms ", Time.get_ticks_msec() - t0, " Betriebe ", g.reich.betriebe.size(), " Viertel ", g.reich.viertel); await warte(1); await shot("ende")
 func sz_villa() -> void:
 	g.story.idx = 17; await hin(g.gangs.mitte("villen") + Vector3(0, 0, -12)); await warte(2); _waffe("sturmgewehr"); await warte(1); print("  ", g.people.all().map(func(p: Person) -> String: return "%s %s wut %.0f %s" % [p.job, p.gang, p.wut, p.body.pos]))
 	await shot("villa1"); g.gangs.alarm("villen", g.player.pos(), 60); await _kampf(4); await shot("villa2"); print("  ", g.people.all().filter(func(p: Person) -> bool: return p.gang == "villen").map(func(p: Person) -> String: return "wut %.0f hp %.0f %s" % [p.wut, p.hp, p.body.pos])); await hin(g.gangs.ort("villen", Gangs.WER.villen.bossort)); await shot("villa3"); await _kampf(3); await shot("villa4"); print("  ", g.gangs.frei)
@@ -95,6 +96,18 @@ func _loese(e: String) -> void:
 			var c := Vehicle.neu(g, g.jobs.want, "8d99a6", Vector3(16.5, 25.05, 53), 0); g.traffic.add_child(c); g.traffic.besitz(c); await hin(Vector3(9.5, 25.02, 40)); g.police._reset(); g.traffic.einsteigen(c); await warte(2)
 		"betrieb_tresen": await _bau("bar", Vector3(20, 25.02, 13), PI - .3)
 		"betrieb_dj": g.reich.nachbar = true; await _bau("club", Vector3(51, 25.02, 11), PI)
+		"plan_raum_halle": g.versteck.raum_bauen("halle"); await bauzu(); await laden(); await warte(.5)
+		"crew": await hin(g.crew.ort("bau") + Vector3(1.4, 0, 0)); await warte(1.5); var m: Person = g.crew.knoten["bau"]; g.people.anreden(m) if g.people.has_method("anreden") else g.crew.reden(m); g.crew.reden(m); print("    Crew ", g.crew.da.keys()); await warte(.5)
+		"coup_juwelier", "coup_bank": await _coup(v, "tunnel")
+		"coup_bote": await _bote()
+		"raid_ok":
+			if g.versteck.raub.is_empty(): await hin(Vector3(20, 25.02, 9)); await warte(2)
+			_waffe("mp"); g.player.versetzen(Vector3(18, 16.02, 17), -PI * .5); await laden()
+			for i in 40:
+				if g.versteck.raub.is_empty(): break
+				g.player.hp = 100; await warte(2)
+				for m: Variant in g.versteck.raub.get("leute", []): if is_instance_valid(m) and m.tot < 0 and m.body.pos.distance_to(g.player.pos()) < 12: m.treffer(60, g.player.pos(), g.player)
+			print("    Raub vorbei, Beute ", g.versteck.beute, " gewonnen ", g.versteck.gewonnen)
 		"boss_hafen", "boss_neon", "boss_villen", "boss_bank":
 			_waffe("sturmgewehr"); var b: Vector3 = Gangs.WER[v].bossort
 			for p: Vector3 in Gangs.WER[v].posten + [b]:
@@ -114,6 +127,23 @@ func _loese(e: String) -> void:
 		"etage": await _bau("etage", Vector3(-112, 25.02 + g.story.n * 4, 76 + 32 + 0), PI)
 		"plan_krone": await _bau("krone", g.player.pos(), PI)
 		_: await warte(1)
+func sammeln() -> void:
+	for n: Node in g.fx.get_children(): if n.has_meta("drop"): setz(n.position + Vector3(0, .1, 0)); await warte(.4)
+func _coup(z: String, w: String) -> void:
+	if g.coups.phase == 0: g.coups.starten(z); print("    gestartet ", g.coups.ziel, " ", g.coups.bereit(z))
+	g.player.select(1); g.player._waffe_t = 0
+	for i in 3: await hin(g.coups.ort(z, Coups.ZIELE[z].punkte[i][0])); await warte(.6)
+	g.coups.plane(w); print("    ", g.coups.zeile()); await laden(); await hin(g.coups.ort(z, Coups.ZIELE[z].punkte[2][0]) + Vector3(2, 0, 0)); await warte(1); var o := Vector3i(Coups.ZIELE[z].k.x * 32, 0, Coups.ZIELE[z].k.y * 32); var ts: Array = []
+	for x in 32: for q in 32: for y in range(8, 60): if g.world.gb(o.x + x, y, o.z + q) == 57: ts.append(o + Vector3i(x, y, q))
+	for t: Vector3i in ts: g.kampf.explosion(Vector3(t) + Vector3(.5, .5, .5), 1.6, 5, g.player); await warte(.2)
+	for t: Vector3i in ts: setz(Vector3(t) + Vector3(.5, .1, .5)); await warte(.7)
+	print("    ", g.coups.zeile(), " Säcke in der Tasche ", g.player.inv.count(DB.id("beutesack"))); g.police._reset(); await hin(Vector3(14.5, 16.02, 14.5)); g.versteck.abliefern(); await warte(.5); print("    Beute ", g.versteck.beute)
+func _bote() -> void:
+	if g.coups.phase == 0: g.coups.starten("bote")
+	await hin(Vector3(9.5, 25.02, 40)); await warte(3); var b: Vehicle = g.coups.bote; print("    Bote ", b != null, " ", b.body.pos if b else "", " Abstand ", int(b.body.pos.distance_to(g.player.pos())) if b else 0); var p0: Vector3 = b.body.pos; await warte(4); print("    gefahren ", b.body.pos.distance_to(p0)); await shot("bote")
+	await hin(b.body.pos + Vector3(5, 0, 0)); b.schaden(400, g.player); await warte(1); var h: Vector3 = b.body.pos - b.heading() * 3
+	for i in 5: setz(h + Vector3(randf_range(-1, 1), .1, randf_range(-1, 1))); await warte(.7)
+	print("    ", g.coups.zeile(), " Tasche ", g.player.inv.count(DB.id("beutesack")), " Phase ", g.coups.phase); g.police._reset(); g.player.inv.add(DB.id("beutesack"), 1); await hin(Vector3(14.5, 16.02, 14.5)); g.versteck.abliefern(); await warte(.5); print("    Beute ", g.versteck.beute)
 func sz_villa2() -> void:
 	RenderingServer.render_loop_enabled = false; g.story.idx = 17; g.story.beginne(); await warte(3)
 	for i in 3:
@@ -235,3 +265,8 @@ func sz_coup() -> void:
 		for t: Vector3i in ts.slice(0, Coups.ZIELE[z].saecke): g.kampf.explosion(Vector3(t) + Vector3(.5, .5, .5), 1.6, 5, g.player)
 		await warte(.6); print("   danach ", g.coups.zeile(), " Säcke ", g.coups.saecke, " Alarm ", g.coups.alarm, " Phase ", g.coups.phase, " Tasche ", g.player.inv.count(DB.id("beutesack")))
 		if g.coups.phase == 3: g.give(DB.id("beutesack"), g.coups.saecke); var b0 := g.versteck.beute; g.versteck.abliefern(); print("   Beute +", g.versteck.beute - b0, " Phase ", g.coups.phase); g.coups._frisch(z); await laden()
+func sz_altstand() -> void:
+	# Stand aus Version 1: 12 Schritte erledigt, danach kommen die neuen Schritte dazwischen
+	for i in [0, 3, 7, 12, 17, 24]: g.story.laden({"q": i, "qn": 0}); print("  alt ", i, " -> ", g.story.idx, " ", g.story.jetzt().get("t", "ENDE"))
+	g.story.laden({"q": 4, "qn": 0}); await raeume(["halle"]); g.crew.anheuern("bau"); g.versteck.beute = 777; g.versteck.verdacht = 33; g.coups.gelaufen = {"bank": 2}; g.save_test = true; g.save(); var a := [g.story.idx, g.versteck.teile.beutetresor.size(), g.crew.da.size()]
+	var s: Dictionary = g._read(); g.versteck.beute = 0; g.crew.da = {}; g.coups.gelaufen = {}; g.story.idx = 0; g.saved = s; g._apply_save(); print("  gespeichert ", a, " geladen ", [g.story.idx, g.versteck.teile.beutetresor.size(), g.crew.da.size()], " ", g.versteck.beute, " ", g.versteck.verdacht, " ", g.coups.gelaufen)

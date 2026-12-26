@@ -140,9 +140,11 @@ func _aus(von: Vector3, taeter: Node) -> void:
 	if job != "freund": game.fx.geld(body.pos + Vector3(0, .6, 0), geld)
 	if gun != "" and gun != "schlaeger" and randf() < .5: game.fx.drop(body.pos + Vector3(0, .8, 0), DB.id("munition" if gun != "schrotflinte" else "schrot"), randi_range(8, 20) if gun != "schrotflinte" else 5)
 	if boss: game.fx.drop(body.pos + Vector3(0, .8, 0), DB.id(gun), 1)
-	if taeter is Player or (taeter is Vehicle and taeter.rider):
+	var ich: bool = taeter is Player or (taeter is Vehicle and taeter.rider)
+	if ich or taeter is Versteck or taeter is Person and taeter.job == "freund":
 		Bus.quest_event.emit("aus_" + (gang if job == "gang" else job), 1)
 		if boss: Bus.quest_event.emit("boss_" + gang, 1)
+	if ich:
 		if job == "cop": game.police.crime("Angriff auf Beamte", 1)
 		elif job != "gang": game.police.crime("Angriff auf Passanten", 1)
 		else: game.reich.ruhm(8 if not boss else 250, "")
