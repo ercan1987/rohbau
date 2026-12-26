@@ -18,9 +18,21 @@ Zuletzt: 26.12.2026. **Loothattan** ist der Nachfolger der alten Blockwelt „Ro
 - 11 Fahrzeugarten samt Motorrad und Hubschrauber, Drift, Schaden, Fuhrpark mit Lieferung (`vehicle.gd`, `traffic.gd`)
 - 7 Schusswaffen, Granaten, Dynamit, Raketen mit echten Löchern (`kampf.gd`), Zielhilfe am Handy
 - Polizei mit 5 Sternen, SWAT und Hubschrauber. Sie kennt nur gesehene Kleidung und Autos
-- Geschichte: 24 Schritte in 5 Kapiteln (`story.gd`), Vega führt durchs Spiel
+- Geschichte: 28 Schritte in 5 Kapiteln (`story.gd`), Vega führt durchs Spiel
+
+## Großer Ausbau (seit 26.12.2026, Ercan: „ok alles nacheinander“)
+Sein Eindruck von Version 1: gefällt, viel Potenzial, aber eintönig. Leitgedanke: **Was du baust, entscheidet, wie es dir als Gangster geht.** Schleife: Versteck, Crew, Coup planen, Beute heimbringen, verteidigen, bessere Räume.
+1. [x] **Versteck** (`versteck.gd`, `wegfeld.gd`): 7 Räume unter dem eigenen Grundstück, Beutetresor mit Waschen, Geschütze, Stacheln, Überfälle und Razzien. Angreifer suchen echte Wege und hacken sich durch Wände
+2. [x] **Crew** (`crew.gd`): 9 Leute mit Können, Macke, Lieblingsblock, Laune und Lohn. Höchstens zwei kommen mit
+3. [x] **Coups** (`coups.gd`): Juwelier, Geldbote, Casino, Bank, Frachter. Ausspähen, einen von vier Wegen wählen, Säcke heimbringen
+4. [ ] **Schmuggel**: Käse, Lager, Käseschmiede, Lieferungen, Tunnel, Boote
+5. [ ] **Bandenkrieg**: Straßenzüge, Bündnisse, Verrat, Gangs bauen
+6. [ ] **Viertel umbauen**: Abriss, neue Baupläne, eigene Baupläne speichern, Charakter der Gegend
+7. [ ] **Abwechslung**: Tuning, Kisten, Ereignisse, Wetter, kleine Geschichten
 
 ## Entscheidungen
+- Coup-Grundstücke werden danach von selbst repariert (`World.frisch`)
+- Alte Spielstände: Schritte werden über den Titel gemerkt (`story.erledigt`), neue kommen dazwischen
 - Waffen sind erlaubt (früher nicht), aber comichaft: kein Blut, Getroffene fallen um und verschwinden
 - Nach dem Tod Klinik (8 % Geld), nach Verhaftung Wache (12 %)
 - Auf Fahrbahnen darf nicht gebaut werden, sonst überall
