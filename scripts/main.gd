@@ -169,7 +169,7 @@ func _process(dt: float) -> void:
 		return
 	if intro > 0: _intro_cam(dt); return
 	if touch.on: world.budget_us = 9000 if world.pending() > 120 else 5000 if player.riding else 3500
-	else: world.budget_us = 12000 if world.pending() > 60 else 10000 if player.riding else 6000
+	else: world.budget_us = 8000 if world.pending() > 120 else 6500 if player.riding else 4500
 	_place_beam(); world.update_center(player.pos() + (player.riding.body.vel * .8 if player.riding else Vector3.ZERO)); RenderingServer.global_shader_parameter_set("g_far", 480.0)
 	if laeuft(): sky.advance(dt)
 	sky.dome.position = player.pos(); sky.meer.position = Vector3(player.pos().x, 22.5, player.pos().z)
@@ -282,7 +282,7 @@ func next_card() -> void:
 func _intro_cam(dt: float) -> void:
 	_intro_t += dt; var a: Array = {1: [Vector3(70, 78, 60), Vector3(-40, 48, -90), 2.0], 2: [Vector3(-60, 40, 190), Vector3(-30, 34, 110), 1.6], 3: [Vector3(-50, 92, -30), Vector3(-26, 84, -110), 1.4]}[intro]
 	var o: Vector3 = Vector3(sin(_intro_t * .25) * 2.5, _intro_t * .12, cos(_intro_t * .25) * 2.5) * a[2]
-	world.update_center(a[0].lerp(a[1], .35)); player.position = Vector3.ZERO; player.cam.global_position = a[0] + o; player.cam.look_at(a[1]); sky.dome.position = player.cam.global_position
+	player.position = Vector3.ZERO; player.cam.global_position = a[0] + o; player.cam.look_at(a[1]); sky.dome.position = player.cam.global_position
 	RenderingServer.global_shader_parameter_set("g_far", 520.0)
 
 func _make_beam() -> void:

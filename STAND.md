@@ -31,6 +31,7 @@ Zuletzt: 26.12.2026. **Loothattan** ist der Nachfolger der alten Blockwelt „Ro
 ## Geprüft am 26.12.2026
 - Ganze Geschichte automatisch von Schritt 1 bis 24 durchgelaufen, dazu alle Jobs, Verfolgung, Verkehr, Speichern und Laden, alle Baupläne
 - Webfassung in Chrome geladen und losgefahren, Handy-Ansicht mit Touch simuliert
+- Veröffentlichte Seite auf Ercans Rechner geöffnet: Titelbild 120 Bilder je Sekunde in höchster Stufe. Im Spiel selbst nicht messbar, weil der versteckte Browserbereich Seiten auf ein Bild je 600 ms drosselt
 - Rechenzeit der Skripte rund 1 ms je Bild am Rechner, 190 bis 280 Zeichenaufrufe in der Handy-Stufe
 
 ## Nicht geprüft
@@ -50,7 +51,7 @@ Zuletzt: 26.12.2026. **Loothattan** ist der Nachfolger der alten Blockwelt „Ro
 - `docs/insel/`: Weiterleitung zu **Dollopelago** (`ercan1987/dollopelago`). **Nicht löschen**, sonst gehen alte Links und geteilte Inseln ins Leere
 - `docs/bruchbude/`: gehört zu `ercan1987/bruchbude`
 - `hochhaus/`, spielbar unter https://ercan1987.github.io/rohbau/hochhaus/
-- Die alte Blockwelt mit Beton, Strom und Nachtbetrieb: Git-Marke `alte-blockwelt`
+- Die alte Blockwelt mit Beton, Strom und Nachtbetrieb: Commit `3323524`
 
 ## Das Hochhaus (früherer Versuch, bleibt spielbar)
 - Anlass: Ercan wollte, dass Rohbau ein Aufbauspiel bleibt, aber keine Minecraft-Kopie ist. Deshalb keine Würfel, kein Abbauen, keine Egosicht
