@@ -82,7 +82,7 @@ func _ready() -> void:
 	_apply_save()
 	world.budget_us = 24000
 	player.hand.visible = false
-	world.update_center(Vector3(0, 60, 0)); _target = world.pending()
+	world.update_center(player.pos()); _target = world.pending()
 	get_viewport().get_window().focus_exited.connect(func() -> void: if active and not paused: pause())
 
 # ---------- Handy und Bildschirm ----------
@@ -165,7 +165,7 @@ func _process(dt: float) -> void:
 		if not ready_to_play:
 			var pc := clampf(1.0 - float(world.pending()) / maxi(1, _target), 0, 1); loading.text = "Die Stadt wird aufgeschlossen: %d %%" % int(pc * 100); _lade_t += dt
 			if world.pending() < _target * .3 or _lade_t > 12: ready_to_play = true; loading.visible = false; menu_box.visible = true; world.budget_us = 9000
-		else: world.update_center(player.cam.global_position + Vector3(cos(_angle + .5), 0, sin(_angle + .5)) * -30); world.budget_us = 5000
+		else: world.budget_us = 5000
 		return
 	if intro > 0: _intro_cam(dt); return
 	if touch.on: world.budget_us = 9000 if world.pending() > 120 else 5000 if player.riding else 3500

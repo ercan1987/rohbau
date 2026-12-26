@@ -2,7 +2,7 @@ extends Node
 ## Spielt einzelne Szenen an: godot res://tests/probe.tscn -- --test szene …   Bilder landen in /tmp/p_*.png
 var g: Main
 func _ready() -> void:
-	get_tree().root.size = Vector2i(1280, 720); g = load("res://scenes/main.tscn").instantiate(); g.skip_intro = true; add_child(g)
+	get_tree().root.size = Vector2i(1280, 720) if not "touch" in OS.get_cmdline_user_args() else Vector2i(1180, 546); g = load("res://scenes/main.tscn").instantiate(); g.skip_intro = true; add_child(g)
 	for i in 400: await get_tree().process_frame; if g.ready_to_play: break
 	print("Titel nach Bildern, offen ", g.world.pending()); await shot("titel"); g.begin(); g.world.budget_us = 60000; await laden()
 	for a: String in OS.get_cmdline_user_args(): if has_method("sz_" + a): print("== ", a); await call("sz_" + a)
@@ -134,3 +134,9 @@ func sz_speichern() -> void:
 	g = load("res://scenes/main.tscn").instantiate(); g.save_test = true; add_child(g); for i in 600: await get_tree().process_frame; if g.ready_to_play: break
 	print("  gelesen ", g.saved.size(), " Einträge"); g.begin(); await laden(); await warte(1); print("  vorher ", s1, " nachher ", [g.money, g.story.idx, g.reich.follower, g.reich.betriebe.size(), g.world.edits.size(), g.traffic.fuhrpark().size()], " Block Kasse ", DB.blocks[g.world.gv(g.reich.betriebe.keys()[0])].key, " Größe KB ", FileAccess.get_file_as_bytes(Main.SAVE).size() / 1024.0)
 	RenderingServer.render_loop_enabled = true; await warte(.3); await shot("geladen"); DirAccess.remove_absolute(Main.SAVE)
+
+func sz_touch() -> void:
+	await warte(3); await shot("t1"); _waffe("sturmgewehr"); g.player._geladen(); await warte(.5); await shot("t2"); g.traffic.enter(g.traffic.nodes["heiss"]); g.police.report("Test", 2); await warte(1.5); await shot("t3"); g.player.dismount(); g.police._reset(); g.money = 5000
+	g.plan.waehle("imbiss"); await warte(.4); await shot("t4"); g.plan.abbrechen()
+	for k: String in ["karte", "bauen", "markt", "tasche"]: g.open_phone(k); await warte(.3); await shot("t_" + k)
+	g.close_phone(); g.pause(); await warte(.3); await shot("t_pause"); g.resume()

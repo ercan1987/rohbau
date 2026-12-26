@@ -165,7 +165,7 @@ func pending() -> int: return _want.size() + (_want_plots.size() + (1 if _pj els
 
 var _cull_t := 0
 func _process(_d: float) -> void:
-	if gen: work(budget_us)
+	if _bin: work(budget_us)
 	_cull_t -= 1
 	if _cull_t > 0: return
 	_cull_t = 6

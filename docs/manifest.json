@@ -1,13 +1,13 @@
 {
- "name": "Rohbau",
- "short_name": "Rohbau",
+ "name": "Loothattan",
+ "short_name": "Loothattan",
  "lang": "de",
  "start_url": "./index.html",
  "scope": "./",
  "display": "fullscreen",
  "orientation": "landscape",
- "background_color": "#17212c",
- "theme_color": "#17212c",
+ "background_color": "#121a26",
+ "theme_color": "#121a26",
  "icons": [
   {
    "src": "icon-192.png",
